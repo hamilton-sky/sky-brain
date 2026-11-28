@@ -231,7 +231,7 @@ describe("mcp", () => {
   });
 
   it("mcp: an MCP caller is an agent and requireHuman refuses it", async () => {
-    const agent = actorFromMcpClaims({
+    const agent = await actorFromMcpClaims(db, {
       sub: "user123",
       azp: "https://Claude.AI/oauth/client.json",
     });
@@ -240,17 +240,18 @@ describe("mcp", () => {
       agent_id: "mcp/claude.ai",
       on_behalf_of: "user123",
     });
-    // No actor from claims that do not name a person and an HTTPS client.
+    // No actor from claims that do not name a person and a client sky-brain can vouch for.
     for (const bad of [
       { azp: CLAUDE_AI_CLIENT },
       { sub: "user123" },
       { sub: "user123", azp: "http://claude.ai/oauth/client.json" },
       { sub: "user123", azp: "not a url" },
+      { sub: "user123", azp: "unregistered-client-id" },
       { sub: "user123", azp: 42 },
       { sub: "has spaces!", azp: CLAUDE_AI_CLIENT },
       { sub: "", azp: CLAUDE_AI_CLIENT },
     ]) {
-      expect(actorFromMcpClaims(bad)).toBeUndefined();
+      expect(await actorFromMcpClaims(db, bad)).toBeUndefined();
     }
     // Over /mcp, a well-signed token whose claims give no actor gets the same 401.
     for (const bad of [{ sub: undefined }, { azp: "http://claude.ai/x" }]) {

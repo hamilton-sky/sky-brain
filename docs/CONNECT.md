@@ -89,7 +89,8 @@ approves consent.
 
 Add sky-brain as a custom connector with URL `https://sky-brain.vercel.app/mcp`. Muse registers
 itself through DCR; do not paste a client ID by hand. Sign in with Perminister, approve consent,
-then ask Muse to call `whoami`.
+then ask Muse to call `whoami`. Its agent shows as `mcp/<the host Muse returns to>` (D50), whatever
+name it gave itself.
 
 ## Local development
 

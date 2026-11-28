@@ -392,7 +392,9 @@ Better Auth runs inside the server.
   login page is the same Perminister sign-in. Access tokens are JWTs whose audience is
   `https://<host>/mcp`, checked against the server's own keys. Dynamic client registration is
   on for MCP clients that cannot use CIMD (D49); registration only creates the client record,
-  and tokens still need sign-in, access and consent. The scopes
+  and tokens still need sign-in, access and consent. One ClientIdentityResolver names the agent for
+  both kinds of client (D50): `mcp/<host>` from the CIMD URL or from a DCR client's single https
+  redirect host, `mcp/localhost/<tag>` for a DCR client that only returns to loopback. The scopes
   `brain:read` and `brain:write` are advertised but not required on `/mcp` until write tools land.
 - **Headless agents**: a person logs a machine in once, with the OAuth device flow:
   `POST /api/device/code`, the person approves the user code (`POST /api/v1/devices/approve`),
