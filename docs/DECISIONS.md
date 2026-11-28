@@ -828,3 +828,19 @@ that identity without knowing the method.
 401. A DCR client may share an agent id with a CIMD client on the same host; it can only get a
 token by receiving the code at that host, so the name is earned.
 **Keeps:** D49 (DCR on), hard rule 2 (identity from the token and the server's own records).
+
+### D52. An approval link reads "already decided" for items decided elsewhere
+
+**Date:** 2026-11-28. **Decided by:** shammai.
+**Decision:** when the person decides an item somewhere else after an agent asked (the board's
+own Approve, say), the approval request shows that item's outcome instead of "changed since it
+was asked". When every item is decided that way, the request reads `approved` (or `rejected`)
+with no `decided_at`, the page says there is nothing left to approve, and it leaves the waiting
+list. An item whose text changed but is still undecided blocks the request as before.
+The `request_approval` tool reply now carries `next_step`, telling the agent to send the link
+right away, and book chapter 7 says the same. The track-work recipe now keeps the plan or spec in
+the brain (captured and attached to the goal) and has agents claim each task before starting it
+and report it when done, never all at the end.
+**Why:** shammai approved a goal on the board, then opened the link and could not approve it: the
+goal's pin had changed, so the page refused it as changed.
+**Keeps:** D31/D39 (only a person decides; what was shown is what is applied).
