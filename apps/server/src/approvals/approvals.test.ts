@@ -108,6 +108,13 @@ async function askGoal(): Promise<{ goalId: string; id: string }> {
 const decide = (actor: Actor, id: string, action: "approve" | "reject") =>
   server.as(actor).post(`/api/v1/approvals/${id}/${action}`);
 
+/** Changes a goal's text behind the request's back, so its pin no longer matches. */
+const editGoal = (id: string, title: string) =>
+  db
+    .update(goals)
+    .set({ title, updatedAt: new Date(clock.getTime() + 1) })
+    .where(eq(goals.id, id));
+
 async function goalStatus(id: string): Promise<string> {
   const [g] = await db.select().from(goals).where(eq(goals.id, id));
   return g!.status;
@@ -215,13 +222,7 @@ describe("deciding", () => {
         { kind: "goal", id: goal.id },
       ])
     ).body.approval;
-    await db
-      .update(goals)
-      .set({
-        title: "Something else",
-        updatedAt: new Date(clock.getTime() + 1),
-      })
-      .where(eq(goals.id, goal.id));
+    await editGoal(goal.id, "Something else");
     const shown = await server.as(alice).get(`/api/v1/approvals/${id}`);
     expect(shown.body.approval.items[1].changed).toBe(true);
     const res = await decide(alice, id, "approve");
@@ -231,6 +232,60 @@ describe("deciding", () => {
     expect(e!.trust).toBe("proposed");
     const after = await server.as(alice).get(`/api/v1/approvals/${id}`);
     expect(after.body.approval.status).toBe("superseded");
+  });
+
+  it("a goal approved on the board reads as already approved, not as changed", async () => {
+    const { goalId, id } = await askGoal();
+    const board = await server
+      .as(alice)
+      .post(`/api/v1/goals/${goalId}/approve`, {});
+    expect(board.status).toBe(200);
+    const shown = (await server.as(alice).get(`/api/v1/approvals/${id}`)).body
+      .approval;
+    expect(shown.status).toBe("approved");
+    expect(shown.items[0].outcome).toBe("approved");
+    expect(shown.decided_at).toBeNull();
+    // Nothing is left to ask, so it is not listed as waiting.
+    const list = await server.as(alice).get("/api/v1/approvals");
+    expect(list.body.approvals.map((a: { id: string }) => a.id)).not.toContain(
+      id,
+    );
+  });
+
+  it("one item decided on the board leaves the rest of the request to decide", async () => {
+    const goal = await draftGoal();
+    const entry = await proposedEntry();
+    const { id } = (
+      await ask(aliceAgent, [
+        { kind: "goal", id: goal.id },
+        { kind: "entry", id: entry.id },
+      ])
+    ).body.approval;
+    await server.as(alice).post(`/api/v1/goals/${goal.id}/approve`, {});
+    const shown = (await server.as(alice).get(`/api/v1/approvals/${id}`)).body
+      .approval;
+    expect(shown.status).toBe("pending");
+    expect(shown.items[0].outcome).toBe("approved");
+    expect(shown.items[1].outcome).toBeNull();
+    const res = await server.as(alice).post(`/api/v1/approvals/${id}/approve`, {
+      items: [
+        { id: goal.id, action: "skip" },
+        { id: entry.id, action: "approve" },
+      ],
+    });
+    expect(res.status).toBe(200);
+    const [e] = await db.select().from(entries).where(eq(entries.id, entry.id));
+    expect(e!.trust).toBe("approved");
+  });
+
+  it("a goal edited but still a draft still blocks the request", async () => {
+    const { goalId, id } = await askGoal();
+    await editGoal(goalId, "Edited");
+    const shown = (await server.as(alice).get(`/api/v1/approvals/${id}`)).body
+      .approval;
+    expect(shown.status).toBe("pending");
+    expect(shown.items[0].outcome).toBeNull();
+    expect(shown.items[0].changed).toBe(true);
   });
 
   it("an expired request applies nothing", async () => {
