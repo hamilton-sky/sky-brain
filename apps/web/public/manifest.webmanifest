@@ -1,9 +1,33 @@
 {
-  "name": "sky-brain",
-  "short_name": "sky-brain",
+  "id": "/",
+  "name": "skybrain",
+  "short_name": "skybrain",
+  "description": "Your brain, for you and your AI agents.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f3f4fb",
-  "theme_color": "#3b3fb6",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "orientation": "any",
+  "background_color": "#0a0d26",
+  "theme_color": "#0a0d26",
+  "icons": [
+    {
+      "src": "/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }

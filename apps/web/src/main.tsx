@@ -4,6 +4,7 @@ import { App } from "./App.tsx";
 import "panel-frame-ui/styles.css";
 import "./theme.css";
 import "./styles.css";
+import "./safe-area.css";
 
 const root = document.getElementById("root");
 if (!root) {

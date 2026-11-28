@@ -279,6 +279,12 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 - Web: an **Approvals** tab lists what is waiting (refreshed every 20 seconds), and `/a/<id>` shows
   one request with a checkbox, a Reject and (entries) a "Save to" memory per item. A signed-out visit to `/a/<id>` returns there after
   sign-in.
+- **Home Screen app (D51).** `manifest.webmanifest`, the icons and iOS launch screens under
+  `apps/web/public/app/` (drawn by `tools/gen-app-icons.mjs`) and the head tags in
+  `apps/server/src/auth/pages/app-head.ts`, which the sign-in, consent and app pages all carry.
+  It opens full screen; `apps/web/src/safe-area.css` keeps the pages clear of the notch and home
+  bar. On iPhone: Safari, Share, Add to Home Screen. A Home Screen app keeps its own cookies, so
+  the first open asks to sign in once; sign-in is a same-window redirect and stays in the app.
 - **Web push alerts (D36).** On the Approvals tab, "Tell me when an agent asks" turns alerts on
   for that browser (permission asked only after the click; on iPhone after Add to Home Screen,
   with `manifest.webmanifest`). Routes, people only: `GET /api/v1/push/key`,
