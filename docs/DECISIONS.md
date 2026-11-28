@@ -793,3 +793,38 @@ the star brain (opens the brain view), the layers' coloured dots and the page ic
 its name in a tooltip on hover or keyboard focus. The choice is remembered per browser. The
 library's collapse is no longer reachable. Phones keep the drawer.
 **Keeps:** D41 (the brand banner and the layers under it).
+
+### D49. MCP clients register themselves; people only sign in and approve
+
+**Date:** 2026-11-28. **Decided by:** shammai.
+**Decision:** sky-brain keeps CIMD and turns Dynamic Client Registration (DCR) on for MCP
+clients. A client that cannot present a CIMD document, such as Muse's generic connector setup,
+registers itself at `/api/auth/oauth2/register` and receives a `client_id` from sky-brain. The
+person is not asked to paste a client ID; they sign in with Perminister and approve consent.
+Registration only creates the client record. Tokens still need a verified Perminister account
+with sky-brain access, consent, the registered redirect URI and PKCE.
+**Why:** the connection flow should work like other products: click Connect, sign in, approve.
+D18/D19 kept DCR off while claude.ai's CIMD path was the tested route; Muse is the client that
+cannot use that route in its generic setup, so DCR is now needed.
+**Keeps:** CIMD for clients that publish a metadata document; D17/D18's Perminister sign-in and
+Better Auth OAuth server; hats still bind server-side by person and client, never by client input.
+
+### D50. One client identity for CIMD and DCR clients
+
+**Date:** 2026-11-28. **Decided by:** shammai.
+**Decision:** a ClientIdentityResolver (`apps/server/src/mcp/client-identity.ts`) turns a token's
+`azp` into one identity (client id, method, host, agent id, display name), whether the client
+registered with CIMD or DCR, and everything after it (profiles, hats, signatures on writes) uses
+that identity without knowing the method.
+- CIMD: the client id is the https URL of its metadata document; the agent is `mcp/<that host>`.
+- DCR: the host comes from the redirect URIs the client registered, since the authorization code
+  only goes there. One https host gives `mcp/<host>`. Only loopback redirects give
+  `mcp/localhost/<12 hex of sha256(client id)>`, so two local tools never share an agent id.
+  Several hosts, plain http to a remote host or a custom scheme give no identity, and `/mcp`
+  answers 401. A disabled or unknown client gets no identity either.
+- The name a client gives itself (`client_name`) is display text only, never the identity.
+- Bindings (profiles, hats) stay keyed on the client id, so two apps on one host are bound apart.
+**Why:** PR #59 turned DCR on, but `/mcp` only accepted https client ids, so every DCR token got
+401. A DCR client may share an agent id with a CIMD client on the same host; it can only get a
+token by receiving the code at that host, so the name is earned.
+**Keeps:** D49 (DCR on), hard rule 2 (identity from the token and the server's own records).

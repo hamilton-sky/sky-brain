@@ -1,7 +1,10 @@
 // The bar's end-to-end test (spec.md Happy path 1 to 8): a client walks the whole connector flow
 // as claude.ai does, from the 401 challenge through discovery, Perminister sign-in, consent and
-// the PKCE token swap, to `whoami` on /mcp returning the signed-in person's email.
+// the PKCE token swap, to `whoami` on /mcp returning the signed-in person's email; then the same
+// for a client that registered itself (DCR).
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { oauthClient } from "@sky-brain/db/schema";
 import {
   startAuthTestServer,
   type AuthTestServer,
@@ -10,9 +13,11 @@ import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
 import {
   CIMD_DOCUMENTS,
   CLAUDE_CODE_CLIENT,
+  SCOPE,
   callWhoami,
   decodeJwt,
   expectChallenge,
+  mcpInitialize,
   mcpPost,
   signInAndGetToken,
   type FlowOptions,
@@ -106,5 +111,69 @@ describe("claude.ai flow", () => {
     expect(claims.azp).toBe(CLAUDE_CODE_CLIENT);
     expect(me.email).toBe(account.email);
     expect(me.user_id).toBe(claims.sub);
+  });
+});
+
+// A client that registers itself (DCR, D49) walks the same flow and reaches /mcp; the
+// ClientIdentityResolver (D50) names it by the host it returns to, never by the name it chose.
+async function register(name: string, redirectUri: string): Promise<string> {
+  const res = await server.browser().request("/api/auth/oauth2/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      client_name: name,
+      redirect_uris: [redirectUri],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      scope: SCOPE,
+    }),
+  });
+  expect(res.status).toBe(201);
+  return res.body.client_id as string;
+}
+
+describe("dcr flow", () => {
+  it("dcr flow: a self-registered client gets whoami over /mcp, named by its host", async () => {
+    const redirectUri = "https://agent.meta.ai/api/hatch/oauth/callback";
+    // The name it picks for itself is display only: it cannot pass for claude.ai.
+    const clientId = await register("Claude", redirectUri);
+    const account = { subjectId: "subject-muse", email: "muse@example.test" };
+    const { accessToken } = await signInAndGetToken(server, {
+      account,
+      clientId,
+      redirectUri,
+    });
+    expect(decodeJwt(accessToken).azp).toBe(clientId);
+    const me = await callWhoami(server, accessToken);
+    expect(me.email).toBe(account.email);
+    expect(me.agent?.agent_id).toBe("mcp/agent.meta.ai");
+  });
+
+  it("dcr flow: a local client on a loopback redirect gets its own local agent id", async () => {
+    const redirectUri = "http://localhost:53682/callback";
+    const clientId = await register("Some CLI", redirectUri);
+    const { accessToken } = await signInAndGetToken(server, {
+      account: { subjectId: "subject-cli", email: "cli@example.test" },
+      clientId,
+      redirectUri,
+    });
+    const me = await callWhoami(server, accessToken);
+    expect(me.agent?.agent_id).toMatch(/^mcp\/localhost\/[0-9a-f]{12}$/);
+  });
+
+  it("dcr flow: a disabled client's token is refused at /mcp", async () => {
+    const redirectUri = "https://agent.meta.ai/api/hatch/oauth/callback";
+    const clientId = await register("Muse", redirectUri);
+    const { accessToken } = await signInAndGetToken(server, {
+      account: { subjectId: "subject-off", email: "off@example.test" },
+      clientId,
+      redirectUri,
+    });
+    await db
+      .update(oauthClient)
+      .set({ disabled: true })
+      .where(eq(oauthClient.clientId, clientId));
+    expectChallenge(server, await mcpInitialize(server, accessToken));
   });
 });
