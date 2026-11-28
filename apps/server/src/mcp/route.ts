@@ -56,7 +56,7 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
   const handler = requireMcpAuth(
     o.auth,
     async (request, claims) => {
-      const client = actorFromMcpClaims(claims);
+      const client = await actorFromMcpClaims(o.db, claims);
       if (!client) return unauthorized();
       // The role and the hat come from the person's own bindings on the server, never from
       // the client (hard rule 2).

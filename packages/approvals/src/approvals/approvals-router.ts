@@ -96,10 +96,12 @@ export function approvalsRouter({
     const actor = actorOf(req);
     const t = now();
     const rows = await listPending(db, actor, t);
+    const approvals = await Promise.all(
+      rows.map((r) => approvalWire(db, actor, r, t)),
+    );
+    // A request whose items were all decided elsewhere has nothing left to ask.
     res.status(200).json({
-      approvals: await Promise.all(
-        rows.map((r) => approvalWire(db, actor, r, t)),
-      ),
+      approvals: approvals.filter((a) => a.status === "pending"),
     });
   });
 

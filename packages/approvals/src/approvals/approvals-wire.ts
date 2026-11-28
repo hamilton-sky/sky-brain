@@ -80,6 +80,23 @@ async function currentRows(db: DbOrTx, row: ApprovalRow) {
   >([...goalRows, ...entryRows].map((r) => [r.id, r]));
 }
 
+/**
+ * An item someone already decided elsewhere (the board's own Approve, say) after it was asked:
+ * it reads as decided, not as a change that blocks the request. Its pin changed only because of
+ * that decision, so nothing is applied twice and nothing is lost.
+ */
+function decidedAs(state: string): "approved" | "rejected" | null {
+  if (state === "approved") return "approved";
+  if (state === "cancelled" || state === "rejected") return "rejected";
+  return null;
+}
+
+/** A pending request whose every item is already decided reads as done. */
+function settled(items: ApprovalItem[]): ApprovalRequest["status"] {
+  if (!items.every((i) => i.outcome !== null)) return "pending";
+  return items.some((i) => i.outcome === "approved") ? "approved" : "rejected";
+}
+
 export async function approvalWire(
   db: DbOrTx,
   actor: Actor,
@@ -88,8 +105,11 @@ export async function approvalWire(
 ): Promise<ApprovalRequest> {
   const byId = await currentRows(db, row);
   const items: ApprovalItem[] = [];
+  const open = statusAt(row, now) === "pending";
   for (const item of row.items) {
     const current = byId.get(item.id);
+    const changed = (await pinOf(db, item)) !== item.pin;
+    const state = current ? String(current.state) : "gone";
     // Agents never see held text (hard rule 6), not even a title.
     const hidden =
       !current || (actor.kind === "agent" && current.held !== null);
@@ -97,25 +117,24 @@ export async function approvalWire(
       kind: item.kind,
       id: item.id,
       title: hidden ? "(not available)" : current.title,
-      state: current ? String(current.state) : "gone",
-      changed: (await pinOf(db, item)) !== item.pin,
+      state,
+      changed,
       memory_id: current?.memoryId ?? null,
       save_to: item.saveTo ?? null,
-      outcome: item.outcome ?? null,
+      outcome: item.outcome ?? (open && changed ? decidedAs(state) : null),
       saved_as: item.savedAs ?? null,
     });
   }
+  const status = open ? settled(items) : statusAt(row, now);
   return {
     id: row.id,
     workspace_id: row.workspaceId,
-    status: statusAt(row, now),
+    status,
     reason: row.reason,
     requested_by: row.author,
     items,
     targets:
-      statusAt(row, now) === "pending"
-        ? await targetsFor(db, actor, row.workspaceId)
-        : [],
+      status === "pending" ? await targetsFor(db, actor, row.workspaceId) : [],
     path: `/a/${row.id}`,
     created_at: row.createdAt.toISOString(),
     expires_at: row.expiresAt.toISOString(),

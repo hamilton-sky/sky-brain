@@ -107,9 +107,12 @@ describe("mcp approval tools", () => {
     const approval = asked.body.approval;
     expect(approval.status).toBe("pending");
     expect(approval.url).toBe(`${server.url}/a/${approval.id}`);
+    // The reply tells the agent to send the link, so the person is not left without it.
+    expect(asked.body.next_step).toContain(approval.url);
 
     const status = await tool("ann", "approval_status", { id: approval.id });
     expect(status.body.approval.status).toBe("pending");
+    expect(status.body.next_step).toBeUndefined();
 
     const other = await tool("bob", "approval_status", { id: approval.id });
     expect(other.isError).toBe(true);

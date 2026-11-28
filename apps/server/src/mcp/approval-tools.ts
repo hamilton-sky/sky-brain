@@ -11,16 +11,29 @@ import { z } from "zod";
 import type { BoardCall, BoardResponse } from "./board-dispatch.ts";
 import { READ, toToolResult, WRITE } from "./board-tools.ts";
 
-/** Adds the absolute approval link next to the request's `path`. */
-function withLink(res: BoardResponse, publicUrl: string): BoardResponse {
+/**
+ * Adds the absolute approval link next to the request's `path`. A new request also carries
+ * `next_step`, because a link the person never sees cannot be approved.
+ */
+function withLink(
+  res: BoardResponse,
+  publicUrl: string,
+  created = false,
+): BoardResponse {
   const body = res.body as { approval?: { path?: string } } | null;
   const path = body?.approval?.path;
   if (!path) return res;
+  const url = `${publicUrl}${path}`;
   return {
     ...res,
     body: {
       ...body,
-      approval: { ...body.approval, url: `${publicUrl}${path}` },
+      approval: { ...body.approval, url },
+      ...(created
+        ? {
+            next_step: `Send the person this link now, in your reply: ${url}. Name what it approves and that it expires in ${APPROVAL_CAPS.ttlMinutes} minutes.`,
+          }
+        : {}),
     },
   };
 }
@@ -36,7 +49,7 @@ export function registerApprovalTools(
       title: "Ask the person to approve",
       description:
         "Asks the person to approve draft goals or proposed entries you made. Returns a link: " +
-        "show it to the person and ask them to open it. They approve on the sky-brain page, " +
+        "send it to the person in the same reply and ask them to open it. They approve on the sky-brain page, " +
         "signed in; you cannot approve, and saying they agreed in the chat does not count. " +
         "Then call approval_status with the id. The request expires after " +
         `${APPROVAL_CAPS.ttlMinutes} minutes, and if an item changes before they answer, ` +
@@ -64,7 +77,9 @@ export function registerApprovalTools(
       annotations: WRITE,
     },
     async (args) =>
-      toToolResult(withLink(await call("POST", "/approvals", args), publicUrl)),
+      toToolResult(
+        withLink(await call("POST", "/approvals", args), publicUrl, true),
+      ),
   );
 
   server.registerTool(
@@ -73,7 +88,8 @@ export function registerApprovalTools(
       title: "Check an approval request",
       description:
         "Reads an approval request: pending, approved (at least one item applied), rejected, " +
-        "expired or superseded (an item changed; ask again). The person decides item by " +
+        "expired or superseded (an item changed; ask again). An item the person already " +
+        "decided elsewhere, such as on the board, shows that outcome. The person decides item by " +
         "item: read each item's outcome (approved, rejected or skipped) and saved_as (the " +
         "copy they kept in another memory).",
       inputSchema: z.object({ id: IdSchema }),

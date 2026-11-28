@@ -64,6 +64,8 @@ function targetOptions(targets: ApprovalTarget[]) {
 function ItemRow(props: {
   item: ApprovalItem;
   pending: boolean;
+  /** The request was settled outside this page (no one decided it here). */
+  elsewhere: boolean;
   action: Action;
   onAction: (a: Action) => void;
   target: string;
@@ -93,12 +95,14 @@ function ItemRow(props: {
           </Badge>
           <span className="t">{item.title}</span>
           {where && <span className="muted">in {LAYER_WORD[where.layer]}</span>}
-          {item.changed && (
+          {item.changed && !item.outcome && (
             <Badge tone="warning">changed since it was asked</Badge>
           )}
           {item.outcome && (
             <Badge tone={item.outcome === "approved" ? "accent" : "neutral"}>
-              {OUTCOME[item.outcome]}
+              {props.pending || props.elsewhere
+                ? `Already ${OUTCOME[item.outcome].toLowerCase()}`
+                : OUTCOME[item.outcome]}
             </Badge>
           )}
         </div>
@@ -153,6 +157,11 @@ export function ApprovalCard(props: {
 }) {
   const { approval } = props;
   const pending = approval.status === "pending";
+  // Every item was decided elsewhere (the board's own Approve, say) before this link was used.
+  const elsewhere =
+    !pending &&
+    approval.decided_at === null &&
+    (approval.status === "approved" || approval.status === "rejected");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Everything that has not changed starts ticked; a changed item cannot be approved.
@@ -230,6 +239,12 @@ export function ApprovalCard(props: {
         Asked by {agentLabel(approval.requested_by)}
         {pending && ` · expires in ${minutesLeft(approval)} min`}
       </p>
+      {elsewhere && (
+        <p className="muted">
+          You already decided this on the board, so there is nothing left to
+          approve here.
+        </p>
+      )}
       {pending && all > 1 && (
         <label className="approval-all">
           <input
@@ -248,6 +263,7 @@ export function ApprovalCard(props: {
             key={item.id}
             item={item}
             pending={pending}
+            elsewhere={elsewhere}
             action={actions[item.id] ?? "skip"}
             onAction={(a) => setActions((p) => ({ ...p, [item.id]: a }))}
             target={targets[item.id] ?? ""}

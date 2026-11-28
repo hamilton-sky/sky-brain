@@ -195,33 +195,6 @@
       "line": 16
     },
     {
-      "fingerprint": "096d46f85ef9899c03108af2",
-      "provider": "jscpd",
-      "category": "duplication",
-      "type": "duplication",
-      "scope": ".",
-      "file": "auth/discovery.test.ts",
-      "line": 112
-    },
-    {
-      "fingerprint": "096d46f85ef9899c03108af2",
-      "provider": "jscpd",
-      "category": "duplication",
-      "type": "duplication",
-      "scope": ".",
-      "file": "auth/discovery.test.ts",
-      "line": 112
-    },
-    {
-      "fingerprint": "f08b34d2985cf947c585cfe9",
-      "provider": "jscpd",
-      "category": "duplication",
-      "type": "duplication",
-      "scope": ".",
-      "file": "auth/discovery.test.ts",
-      "line": 114
-    },
-    {
       "fingerprint": "6748b32f9a5ea091a8baf9cf",
       "provider": "jscpd",
       "category": "duplication",
@@ -598,6 +571,33 @@
       "scope": ".",
       "file": "guards/secrets.test.ts",
       "line": 58
+    },
+    {
+      "fingerprint": "251159d3d61ba36216f9e794",
+      "provider": "jscpd",
+      "category": "duplication",
+      "type": "duplication",
+      "scope": ".",
+      "file": "auth/discovery.test.ts",
+      "line": 121
+    },
+    {
+      "fingerprint": "251159d3d61ba36216f9e794",
+      "provider": "jscpd",
+      "category": "duplication",
+      "type": "duplication",
+      "scope": ".",
+      "file": "auth/discovery.test.ts",
+      "line": 121
+    },
+    {
+      "fingerprint": "eea4854488923411116dfa8a",
+      "provider": "jscpd",
+      "category": "duplication",
+      "type": "duplication",
+      "scope": ".",
+      "file": "auth/discovery.test.ts",
+      "line": 123
     }
   ]
 }

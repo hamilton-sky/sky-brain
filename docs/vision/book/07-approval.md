@@ -13,7 +13,9 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
    items in one request. `reason` is one line: why these should be approved. For an entry,
    `save_to` is a memory_id you suggest keeping it in (a Notebook, or About me for a fact about
    the person); the person sees it preselected and may pick another.
-3. Show the person the **link** from the reply and ask them to open it. Say what they will see.
+3. Send the person the **link** from the reply (`approval.url`, also in `next_step`) **in the
+   same reply where you asked**, and ask them to open it. Say what they will see and that it
+   expires in 60 minutes. A request the person never sees is never approved.
 4. When they say they are done, call `approval_status { id }`. Do not poll in a loop.
 
 ## What the answer means
@@ -21,7 +23,7 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 | status | Meaning | What you do |
 | --- | --- | --- |
 | `pending` | Not answered yet | Wait for the person; do not ask again |
-| `approved` | At least one item is applied | Read each item's `outcome`; carry on |
+| `approved` | At least one item is applied, here or already elsewhere | Read each item's `outcome`; carry on |
 | `rejected` | The person said no to all of it | Ask what to change. Items they did not reject one by one stay as they were |
 | `expired` | 60 minutes passed | Ask again only if it still matters |
 | `superseded` | An item changed after the request was made | Nothing was applied. Ask again |
@@ -29,6 +31,9 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 The person decides **item by item**: each item's `outcome` is `approved`, `rejected` (the entry
 is rejected, the goal cancelled) or `skipped` (left as it was). An entry they kept in another
 memory has `saved_as`: the id of their own copy there, which points back to yours.
+If the person already decided an item somewhere else (the board's own Approve, say), the item
+shows that `outcome` while the request is still open. When every item is decided that way, the
+request reads `approved` (or `rejected`) and `decided_at` stays empty.
 
 Limits: a request expires after 60 minutes, is decided once, and you may have at most 10 open
 requests. Batch items into one request instead of asking one by one.
