@@ -98,6 +98,17 @@ async function ask(actor: Actor, items: { kind: string; id: string }[]) {
     .post("/api/v1/approvals", { items, reason: "Ready to start" });
 }
 
+/** A draft goal and a proposed entry, asked for together (goal first). */
+async function askGoalAndEntry() {
+  const goal = await draftGoal();
+  const entry = await proposedEntry();
+  const res = await ask(aliceAgent, [
+    { kind: "goal", id: goal.id },
+    { kind: "entry", id: entry.id },
+  ]);
+  return { goal, entry, res, id: res.body.approval.id as string };
+}
+
 /** A draft goal and the id of the agent's request to approve it. */
 async function askGoal(): Promise<{ goalId: string; id: string }> {
   const goal = await draftGoal();
@@ -122,12 +133,7 @@ async function goalStatus(id: string): Promise<string> {
 
 describe("asking", () => {
   it("an agent asks and gets a link to sky-brain's own page", async () => {
-    const goal = await draftGoal();
-    const entry = await proposedEntry();
-    const res = await ask(aliceAgent, [
-      { kind: "goal", id: goal.id },
-      { kind: "entry", id: entry.id },
-    ]);
+    const { res } = await askGoalAndEntry();
     expect(res.status).toBe(201);
     const a = res.body.approval;
     expect(a.status).toBe("pending");
@@ -180,14 +186,7 @@ describe("deciding", () => {
   });
 
   it("the person approves: every item is applied and the agent sees it", async () => {
-    const goal = await draftGoal();
-    const entry = await proposedEntry();
-    const { id } = (
-      await ask(aliceAgent, [
-        { kind: "goal", id: goal.id },
-        { kind: "entry", id: entry.id },
-      ])
-    ).body.approval;
+    const { goal, entry, id } = await askGoalAndEntry();
     const res = await decide(alice, id, "approve");
     expect(res.status).toBe(200);
     expect(res.body.approval.status).toBe("approved");
@@ -253,14 +252,7 @@ describe("deciding", () => {
   });
 
   it("one item decided on the board leaves the rest of the request to decide", async () => {
-    const goal = await draftGoal();
-    const entry = await proposedEntry();
-    const { id } = (
-      await ask(aliceAgent, [
-        { kind: "goal", id: goal.id },
-        { kind: "entry", id: entry.id },
-      ])
-    ).body.approval;
+    const { goal, entry, id } = await askGoalAndEntry();
     await server.as(alice).post(`/api/v1/goals/${goal.id}/approve`, {});
     const shown = (await server.as(alice).get(`/api/v1/approvals/${id}`)).body
       .approval;
