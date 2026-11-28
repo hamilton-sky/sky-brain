@@ -22,7 +22,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification("sky-brain", {
       body: "An agent is waiting for your approval.",
       tag: match ? match[1] : "sky-brain",
-      icon: "/icon.svg",
+      icon: "/app/icon-192.png",
       requireInteraction: true,
       data: { path: match ? match[0] : "/", id: match ? match[1] : null },
       actions: match
@@ -67,7 +67,7 @@ async function approve(id, path) {
       return self.registration.showNotification("sky-brain", {
         body: "Approved. The agent will see it.",
         tag: id,
-        icon: "/icon.svg",
+        icon: "/app/icon-192.png",
       });
     }
   } catch {

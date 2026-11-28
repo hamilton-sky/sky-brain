@@ -1,0 +1,41 @@
+/* Room for the phone's status bar and rounded corners when sky-brain runs from the Home Screen
+   (D51). index.html asks for the whole screen (viewport-fit=cover) and a see-through status bar,
+   so the insets below are the notch, the clock and the home bar. In a normal browser tab they
+   are 0 and nothing moves. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+body {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+/* A night band behind the clock, so the status bar's white text stays readable in light mode
+   and pages scrolling up do not run under it. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  z-index: 2000;
+  background: #0a0d26;
+  pointer-events: none;
+}
+.pf-dashboard-toolbar {
+  top: var(--safe-top);
+}
+.pf-sidebar {
+  top: var(--safe-top);
+  height: calc(100vh - var(--safe-top));
+}
+@media (max-width: 780px) {
+  /* On phones the panel is a drawer over the whole screen. */
+  .pf-sidebar {
+    top: 0;
+    height: 100dvh;
+    padding-top: calc(20px + var(--safe-top));
+    padding-bottom: calc(14px + var(--safe-bottom));
+    padding-left: calc(14px + var(--safe-left));
+  }
+}

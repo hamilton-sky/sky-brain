@@ -82,6 +82,10 @@ body::before {
   background-size: 290px 290px;
 }
 .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+/* From the Home Screen the page runs full screen (viewport-fit=cover, D51): keep clear of the
+   notch and home bar, and lay a night band behind the clock. In a browser tab the insets are 0. */
+body { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+html::after { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 50; background: #0a0d26; pointer-events: none; }
 a { color: inherit; }
 h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; }
 p { margin: 0; }

@@ -3,6 +3,7 @@
 // textContent: the client name comes from a stranger's metadata document. It wears the entry
 // page's look (D27): its stylesheet is /auth-pages/consent.css and a small star brain sits
 // above the card.
+import { appHead } from "./app-head.ts";
 import { brainScript } from "./brain-script.ts";
 import { themeScript } from "./theme-script.ts";
 import { style } from "./consent-style.ts";
@@ -11,7 +12,7 @@ export const html = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${appHead}
     <title>Allow access - sky-brain</title>
     <link rel="stylesheet" href="/auth-pages/consent.css" />
   </head>

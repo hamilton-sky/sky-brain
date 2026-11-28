@@ -3,6 +3,7 @@
 // explanation of each (D27). Served by routes.ts with `default-src 'self'`, so there is no
 // inline script or style (the stylesheet is /auth-pages/sign-in.css), and text is set only
 // with textContent.
+import { appHead } from "./app-head.ts";
 import { brainScript } from "./brain-script.ts";
 import { themeScript } from "./theme-script.ts";
 import { entryScript } from "./entry-script.ts";
@@ -11,7 +12,7 @@ export const html = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${appHead}
     <title>Sign in - sky-brain</title>
     <link rel="stylesheet" href="/auth-pages/sign-in.css" />
   </head>

@@ -793,3 +793,21 @@ the star brain (opens the brain view), the layers' coloured dots and the page ic
 its name in a tooltip on hover or keyboard focus. The choice is remembered per browser. The
 library's collapse is no longer reachable. Phones keep the drawer.
 **Keeps:** D41 (the brand banner and the layers under it).
+
+### D51. sky-brain installs on a phone's Home Screen as an app
+
+**Date:** 2026-11-28. **Decided by:** shammai ("Can I also create the entry to the sky brain app
+with an icon on my phone?" - yes, a proper installable app).
+**Decision:** sky-brain is an installable web app (PWA), not a native app. The manifest names it
+"skybrain", opens `/` full screen (`display: standalone`) on the night sky colour, and lists PNG
+icons (192, 512 and a maskable 512) drawn as a brain of stars coloured by layer, as on the
+sign-in page. iPhones get a 180 px `apple-touch-icon`, the `apple-mobile-web-app-*` tags, a
+see-through status bar with a night band behind the clock, and launch screens for current
+iPhone sizes. The sign-in and consent pages carry the same tags (`app-head.ts`), because a
+signed-out phone lands on `/sign-in` and that is the page someone adds; a test keeps them and
+`apps/web/index.html` in step. Sign-in stays a same-window redirect to Perminister and back (no
+pop-up, no new tab), so it finishes inside the installed app. The images come from
+`tools/gen-app-icons.mjs`.
+**Why:** one tap from the Home Screen, and iPhone push alerts (D36) need the app installed
+anyway. A native app would need app stores and its own sign-in for no gain today.
+**Keeps:** D27 (the sign-in page's look) and D36 (push alerts).
