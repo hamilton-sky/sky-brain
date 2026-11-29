@@ -19,7 +19,7 @@ same four pieces for team documents.
 | Piece | Today (code) | Gap |
 | --- | --- | --- |
 | **Identity** | **Built (D26).** A person creates profiles and binds each connected app to one (`apps/server/src/agents/`). A bound MCP caller is `mcp/<client host>/<slug>` with a `profile` on its actor, recorded by audit rows, task events and entry authors; `whoami` shows it. An unbound app is the Guest agent. | One role per app per person; run tokens (devices) have no profile yet; bylines are not yet drawn as chips on the board. |
-| **Permissions** | Server rules for every agent: no approve, reject, release, delete or global writes (hard rule 3, `actor/require-human.ts`). Run tokens carry verbs (`read`, `plan`, `claim`, `report`) and a role capped at `editor` (`packages/shared/src/run-tokens.ts`, `run-tokens/run-scope.ts`). | Same rights for every agent. No way to say "the Doer may write only to the board of the task it holds" or "the Librarian may read Notebooks but never the board". |
+| **Permissions** | Server rules for every agent: no approve, reject, release, delete or global writes (hard rule 3, `actor/require-human.ts`). Run tokens carry verbs (`read`, `plan`, `claim`, `report`) and a role capped at `editor` (`packages/shared/src/run-tokens.ts`, `run-tokens/run-scope.ts`). | Same rights for every agent. No way to say "the Builder may write only to the board of the task it holds" or "the Librarian may read Notebooks but never the board". |
 | **Skills** | None. Instructions live in each client (`CLAUDE.md`, `.claude/agents/*.md`, `AGENTS.md`). | No shared, versioned "how this agent works", so two models doing the same role drift apart. |
 | **Board triggers** | Every task change writes an append-only `task_events` row (`tasks/task-events.ts`), and every entry change writes an append-only `entry_versions` row (`db/memory-schema.ts`). | Nothing reacts to them, and memory has no event log yet. An agent learns about new work only when a person asks it to call `next_task`. |
 
@@ -41,7 +41,7 @@ that holds identity, scope, skills and triggers together. Agents never create or
 - `Actor` gains an optional `profile`, and `agent_id` becomes `mcp/<client host>/<slug>`, so
   every existing author column names the role: "po via claude.ai, for shammai".
 - Every entry, version, task event and audit row records the profile. The web shows it as the
-  byline chip (You, PO, Librarian, Doer · task 42).
+  byline chip (You, PO, Librarian, Builder · task 42).
 - A token without a profile gets the built-in **Guest agent**: today's rights, nothing more.
   Existing connectors keep working.
 
@@ -62,9 +62,9 @@ Cognitive basis: source monitoring. People misremember *who* told them something
 | Profile | Reads | Proposes into | Never |
 | --- | --- | --- | --- |
 | Product owner (worker) | Board, Notebooks | Goals (as `proposed`), Inbox | Doing tasks, approving |
-| Doer (worker) | Its claimed task and the context packet | That task's board, Inbox | Notebooks directly |
+| Builder (worker; was Doer) | Its claimed task and the context packet | That task's board, Inbox | Notebooks directly |
 | Reviewer (worker) | The task under review and its evidence | Review reports, Inbox | Changing the task's output |
-| Librarian / Consolidator (steward) | Inbox, Notebooks | Proposed gists, links, merges, Digest cards | The board, About me |
+| Secretary, Librarian, Consolidator (Keepers; stored as steward) | Inbox, Notebooks | Proposed gists, links, merges, Digest cards | The board, About me |
 
 ### 3. Skills: how each agent works
 
@@ -118,7 +118,7 @@ not change that measurement, so the suggested order is:
    tokens and audit rows, bylines. Useful at once, because the measurement can then tell which
    role wrote what.
 2. **Scopes**, together with step 6, because the Consolidator is the first agent that needs
-   narrower rights than a Doer.
+   narrower rights than a Builder.
 3. **Skills** (MCP prompts + `get_skills`).
 4. **Triggers and activations**, once two or more profiles are in daily use.
 

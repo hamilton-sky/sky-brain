@@ -1,6 +1,7 @@
 # Brain model: hats, brain parts and agents
 
-**Status:** proposal, D53 in [`docs/DECISIONS.md`](../DECISIONS.md), 29 Nov 2026. Not built.
+**Status:** proposal, D53 in [`docs/DECISIONS.md`](../DECISIONS.md), 29 Nov 2026; shammai's answers to
+its open questions are D54. Not built, except the renames (D54).
 Readable version with a diagram: https://claude.ai/artifact/GDMzFp2CQTTANjb1bQc4xv
 
 It answers three questions shammai raised on 29 Nov 2026:
@@ -255,19 +256,99 @@ fix the recipe first.
 **Not in the slice:** the Librarian, the Consolidator, per-hat Workers, scopes (D25 part 2) and
 triggers (D25 part 4).
 
-## 6. Open questions
+## 6. Decided on 29 Nov (D54)
 
-- May an agent set `memory_type` on its own proposed entries (recommended), or only propose it like
-  `kind`?
-- Should Keepers see across all hats (recommended: yes, with no hat, proposing only), or should
-  each hat get its own Secretary?
-- Do Inbox items get a type when captured, or only when the Secretary routes them (recommended:
-  suggested at capture, settled at routing)?
-- Rename "Stewards" to "Keepers" and "Doer" to "Builder" across the docs and the Agents page?
-- When an approved procedural entry is tagged for a profile, does it become that profile's skill
-  directly (recommended), or does a skill stay a separate record (D25 part 3)?
-- Show the three types in Hebrew in the app (אפיזודי, סמנטי, פרוצדורלי) when the person's language
-  is Hebrew?
+shammai answered all six open questions:
+
+| Question | Decision |
+| --- | --- |
+| Who sets `memory_type` | The writing agent sets it on its own proposed entries. On approved entries it only proposes |
+| Keepers across hats | Yes. Keepers run with no hat and see every hat, and they only propose |
+| When an Inbox item gets its type | Both. At capture the agent suggests a type, and the server records the hat the agent wears (`capture_hat`, already built). That hat is the Secretary's first clue for where the item goes: something captured under the Parent hat goes to a Parent notebook unless the text says otherwise. The Secretary settles the type and the route when it runs |
+| Renames | Stewards are **Keepers** and the Doer is the **Builder**, in the docs and on the Agents page. On the board, "Waiting to start" is **To do** and "Running" is **In progress** (built with D54) |
+| Procedural entries as skills | An approved procedural entry tagged for a profile becomes that profile's skill directly. A skill that improves the Builder does not change the Parent's Workers. Shared learning across all agents comes later |
+| Hebrew labels | Yes: אפיזודי, סמנטי, פרוצדורלי when the person's language is Hebrew |
+
+**New: a debrief when a goal is done.** When the last task of a goal is done, the Librarian looks
+back over it and proposes what is worth keeping: **procedural** lessons ("next time, do Y first")
+tagged for the Worker that did the work, and **semantic** facts or decisions that came out of it.
+This is an after-action review, and it is how episodes turn into know-how (Anderson 1982).
+sky-brain never starts a run itself (hard rule 1), so it comes in two steps:
+
+1. **Now:** the agent that reports the last task follows a book recipe, `goal-debrief`, in the
+   same session. It reads the goal's events and reports, then proposes up to five lessons into the
+   Inbox.
+2. **Later, with triggers (D25 part 4):** `goal.finished` writes an activation for the Librarian,
+   which the person's scheduled routine picks up.
+
+## 7. The architecture
+
+The model adds no new service. Agents still run in the person's own models and reach one server
+over MCP; the server stays plain code; Postgres stays the source of truth. New: the Keepers' daily
+routine (another connected app, with no hat), the `memory_type` field, and scopes and skills on
+agent profiles.
+
+```mermaid
+flowchart TB
+  subgraph apps["Connected models (each app bound to a profile and a hat)"]
+    cc["Claude Code<br/>Builder, dev hat"]
+    cx["Codex<br/>Reviewer, dev hat"]
+    ph["Claude on phone<br/>Parent hat"]
+    rt["Daily routine<br/>Keepers, no hat"]
+    you["You, on web and app<br/>approve and edit"]
+  end
+  subgraph server["sky-brain server: plain code, no LLM"]
+    id["Identity<br/>binding gives profile and hat"]
+    gk["Gatekeeper<br/>scope, hat reach, agents only propose"]
+    rv["Retrieval<br/>hat lens, hybrid search, packet"]
+    em["Embeddings<br/>the only model call"]
+  end
+  subgraph db["Postgres: the source of truth"]
+    mem["Memories<br/>layer and hat"]
+    ent["Entries<br/>kind, trust, hat, memory_type (new)"]
+    brd["Board<br/>goals, tasks, events"]
+    ag["Agents<br/>profiles, bindings, scopes, skills (new)"]
+  end
+  apps -- MCP and the book --> server
+  server -- every query filtered by brain and hat --> db
+```
+
+The memory loop, from capture to skills:
+
+```mermaid
+flowchart LR
+  cap["Capture<br/>agent under a hat"] --> inbox["Inbox<br/>type suggested"]
+  inbox --> sec["Secretary<br/>settles type and route"]
+  sec --> ok["You approve<br/>item by item"]
+  ok --> nb["Notebooks<br/>facts and skills"]
+  ok --> board["Board<br/>goal done"]
+  board --> deb["Librarian<br/>debrief"]
+  deb -- lessons, proposed --> inbox
+  nb -- procedural first, for that Worker only --> next["Next task<br/>skills in the packet"]
+```
+
+## 8. Showing it in the brain view
+
+The brain view (D40) already has the split star brain, a panel per part and sparks for agents at
+work. Recommended: a **Focus** mode on top of it, in the same constellation style. Mock (example
+data): https://claude.ai/artifact/Mt4PRp3HWUkLpVag5LY5qc
+
+1. **Enter.** The part's panel gets a **Focus** button (a double-click does the same). The part
+   flies to the middle and grows; the other three shrink to the corners and stay clickable.
+2. **Types inside the part.** Its stars gather into three clusters, one per memory type, each with
+   its own hue and label (Hebrew labels in Hebrew). On the Board the clusters are goals.
+3. **Keepers on the inner orbit.** The part's Keeper circles close in as a bright star with its
+   name: the Secretary around the Inbox, the Librarian around the Notebooks. About me shows "only
+   you write here".
+4. **Hats on the outer orbit.** Each hat is a coloured arc on a wider ring, with that hat's Workers
+   on it as small stars with initials. A Worker working now sends a spark into the cluster it is
+   writing to. A hat with no Workers in this part shows as a faint arc.
+5. **Hat chips as the lens.** Picking a hat lights its arc and keeps only the stars it can reach
+   bright, which shows that a hat only narrows.
+6. **The panel follows the focus:** the Keeper (last run, proposals waiting), the Workers by hat,
+   and counts per type.
+7. **Leave** with Esc or Back. With reduced motion the orbits stand still; on a phone the orbits'
+   detail moves to the sheet.
 
 ## Sources
 

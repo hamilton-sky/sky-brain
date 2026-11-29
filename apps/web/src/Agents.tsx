@@ -17,9 +17,10 @@ import { api, type AgentProfile, type ConnectedApp, type Hat } from "./api.ts";
 const TEMPLATES: { slug: string; name: string; kind: AgentProfile["kind"] }[] =
   [
     { slug: "po", name: "Product owner", kind: "worker" },
-    { slug: "doer", name: "Doer", kind: "worker" },
+    { slug: "builder", name: "Builder", kind: "worker" },
     { slug: "reviewer", name: "Reviewer", kind: "worker" },
     { slug: "librarian", name: "Librarian", kind: "steward" },
+    { slug: "secretary", name: "Secretary", kind: "steward" },
   ];
 
 /** The Select values for "no role" and "no hat": ids are uuids, so they never collide. */
@@ -150,7 +151,7 @@ export function Agents() {
                 ...data.profiles.map((p) => ({
                   value: p.id,
                   label: p.display_name,
-                  description: p.kind === "steward" ? "Steward" : "Worker",
+                  description: p.kind === "steward" ? "Keeper" : "Worker",
                 })),
               ]}
             />
@@ -233,8 +234,8 @@ function NewProfile(props: { onDone: (created: boolean) => void }) {
           { value: "worker", label: "Worker", description: "Does your work" },
           {
             value: "steward",
-            label: "Steward",
-            description: "Keeps the memory healthy",
+            label: "Keeper",
+            description: "Looks after the brain, under every hat",
           },
         ]}
       />

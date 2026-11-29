@@ -58,7 +58,7 @@ board. Sharing is per memory, never a whole layer, and About me is never shared.
    - Trust level: `quarantined`, `proposed` or `approved`.
 
    Agents write at `proposed` (external text at `quarantined`). Only a person raises trust or
-   changes a kind; Stewards and Workers never can, which extends hard rule 3. Nothing is promoted
+   changes a kind; Keepers and Workers never can, which extends hard rule 3. Nothing is promoted
    automatically. Importance may raise an item's priority, never its trust. Repetition is not
    evidence: only independent sources count.
 3. **Nothing is edited in place.** Changes go to an append-only `entry_versions` table, and a
@@ -183,11 +183,11 @@ off.
 Who each agent is, what it may touch, its skills, and the board events that wake it:
 [AGENTS.md](AGENTS.md) (D25, open). Identity can land during the step 3 measurement, since it
 only adds bylines; scopes must land with step 6, because the Consolidator is the first agent that
-needs narrower rights than a Doer; skills and triggers follow once two profiles are in daily use. The brain model (three memory types,
+needs narrower rights than a Builder; skills and triggers follow once two profiles are in daily use. The brain model (three memory types,
 Keepers and hat Workers, first slice: `memory_type` + the Secretary) is proposed in
 [BRAIN-MODEL.md](BRAIN-MODEL.md) (D53).
 
-### 6. The Consolidator, as one Steward
+### 6. The Consolidator, as one Keeper
 
 - **How it runs:** a scheduled routine in the person's own model, with a budget.
 - **What it does:** works a priority queue (future need, surprise, importance), replays new Inbox
