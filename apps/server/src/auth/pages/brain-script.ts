@@ -93,7 +93,9 @@ export const brainScript = `"use strict";
     q0.oy = q0.reg === "work" ? 0.08 : q0.reg === "short" ? -0.78 : q0.reg === "long" ? (back ? -0.25 : 0.2 + q0.y * 0.12) : 0.02;
     q0.oz = q0.reg === "work" ? 0.42 : q0.reg === "short" ? 0.05 : q0.reg === "long" ? (back ? -0.8 : -0.75) : 0;
   }
-  var ex = 0, exAim = 0, yawCur = -0.9, lastNow = 0, agentCol = {};
+  // data-yaw starts the brain turned to that angle (1.15 is side-on, the front to the right).
+  var yaw0 = parseFloat(canvas.getAttribute("data-yaw")) || -0.9;
+  var ex = 0, exAim = 0, yawCur = yaw0, lastNow = 0, agentCol = {};
   var N = pts.length;
   // ---- links: surface stars to their 2 nearest, inner stars to their 3 nearest --------
   var edges = [], adj = [];
@@ -199,7 +201,7 @@ export const brainScript = `"use strict";
     ex = Math.abs(exAim - ex) < 0.001 ? exAim : ex + (exAim - ex) * (still ? 1 : Math.min(1, dt * 0.004));
     if (!still) yawCur += dt * 0.00016 * (1 - ex);
     if (ex > 0) { var dyw = Math.atan2(Math.sin(1.15 - yawCur), Math.cos(1.15 - yawCur)); yawCur += dyw * (still ? 1 : Math.min(1, dt * 0.004)) * ex; }
-    var yaw = still && !ex ? -0.9 : yawCur + (still ? 0 : Math.sin(el * 0.0004) * 0.12 * ex);
+    var yaw = still && !ex ? yaw0 : yawCur + (still ? 0 : Math.sin(el * 0.0004) * 0.12 * ex);
     tiltX += (aimX - tiltX) * 0.04; tiltY += (aimY - tiltY) * 0.04;
     var pitch = 0.22 + (still ? 0 : tiltX), ya = yaw + (still ? 0 : tiltY);
     var cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(pitch), sp = Math.sin(pitch);

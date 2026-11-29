@@ -263,7 +263,7 @@
 }
 .ab-stage canvas {
   display: block;
-  width: min(500px, 94vw);
+  width: min(640px, 100%);
   aspect-ratio: 50 / 28;
   height: auto;
   cursor: pointer;

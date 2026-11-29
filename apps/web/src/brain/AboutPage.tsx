@@ -1,5 +1,5 @@
 // The About page (D62): the brain whole, as on the sign-in page, with what it is. A click on the
-// brain (or Split into parts, for a phone) splits it into its four parts; picking a part brings its
+// brain (or Show its parts, for a phone) splits it into its four parts; picking a part brings its
 // card into view. Each card carries the sign-in page's guide to that part, and the page ends with
 // how the parts connect. It reads nothing and changes nothing.
 import { Button, PageHeader } from "panel-frame-ui";
@@ -103,6 +103,7 @@ export function AboutPage() {
         <canvas
           ref={canvas}
           data-brain=""
+          data-yaw="1.15"
           data-regions="on"
           data-pick=""
           role="img"
@@ -120,7 +121,7 @@ export function AboutPage() {
             </Button>
           )}
           <Button onClick={() => splitTo(!split)}>
-            {split ? "Whole brain" : "Split into parts"}
+            {split ? "Whole brain" : "Show its parts"}
           </Button>
         </div>
       </div>
