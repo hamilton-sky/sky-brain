@@ -11,6 +11,7 @@ import {
   ENTRY_TOPICS,
   KNOWLEDGE_KINDS,
   MEMORY_LAYERS,
+  MEMORY_TYPES,
   SUMMARY_SOURCES,
   TRUST_LEVELS,
 } from "@sky-brain/shared/memory";
@@ -43,6 +44,7 @@ export const trustLevelEnum = pgEnum("trust_level", TRUST_LEVELS);
 export const entryTopicEnum = pgEnum("entry_topic", ENTRY_TOPICS);
 export const entrySourceEnum = pgEnum("entry_source", ENTRY_SOURCES);
 export const summarySourceEnum = pgEnum("summary_source", SUMMARY_SOURCES);
+export const memoryTypeEnum = pgEnum("memory_type", MEMORY_TYPES);
 
 const tsvector = customType<{ data: string }>({
   dataType() {
@@ -54,6 +56,10 @@ const tsvector = customType<{ data: string }>({
 const entryText = () => ({
   kind: knowledgeKindEnum("kind").notNull(),
   topic: entryTopicEnum("topic"),
+  /** D53: episodic, semantic or procedural; null is "not sorted yet". */
+  memoryType: memoryTypeEnum("memory_type"),
+  /** D54: the profile slug a procedural entry is a skill of. */
+  forAgent: text("for_agent"),
   title: text("title").notNull(),
   body: text("body").notNull(),
   summary: text("summary").notNull(),

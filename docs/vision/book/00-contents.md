@@ -7,8 +7,8 @@ Book version `{version}`. Open a chapter with `book { id }`.
 
 | Layer | Memories |
 | --- | --- |
-| About me | {n} items |
-| Notebooks | {name} ({count}) ... |
+| Self-memory | {n} items |
+| Long-term memory | {name} ({count}) ... |
 | Inboxes | {name} ({proposed} proposed) ... |
 | Boards | {project}: {ready} tasks ready |
 | Waiting | {open} approval requests |
@@ -33,8 +33,8 @@ how to use it, and its APIs.
 | --- | --- | --- | --- |
 | `start-here` | Start here | You are new to this brain | whoami |
 | **Layers** | | | |
-| `about-me` | About me: who the person is | You act for the person | search (core), context |
-| `notebooks` | Notebooks: what lasts | You need a fact or a past decision | list_memories, search, get |
+| `about-me` | Self-memory: who the person is | You act for the person | search (core), context |
+| `notebooks` | Long-term memory: what lasts | You need a fact or a past decision | list_memories, search, get |
 | `inbox` | Inbox: what is new | You want to save something, or see what came in | capture, search, comment |
 | `board` | Board: what is being done | You plan or do work | list_projects, create_project, rename_project, list_goals, get_goal, propose_goal, add_tasks, attach_document, next_task, claim_task, renew_task, release_task, report_task |
 | **Using the brain** | | | |

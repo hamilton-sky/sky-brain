@@ -213,6 +213,8 @@ describe("lessons on done", () => {
         trust: "proposed",
         layer: "short",
         authorKind: "agent",
+        // A lesson is procedural memory unless its writer says otherwise (D56).
+        memoryType: "procedural",
       });
       expect(r.refs).toContain(`task:${c.id}`);
     }

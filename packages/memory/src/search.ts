@@ -64,6 +64,7 @@ function readable(
     query.memory_id ? eq(entries.memoryId, query.memory_id) : undefined,
     query.layer ? eq(entries.layer, query.layer) : undefined,
     query.kind ? eq(entries.kind, query.kind) : undefined,
+    query.type ? eq(entries.memoryType, query.type) : undefined,
     trustFilter,
     // The hat the agent wears narrows what it reads (D44).
     entryInHat(actor),

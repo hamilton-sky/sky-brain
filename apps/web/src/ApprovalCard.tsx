@@ -1,6 +1,6 @@
 // One approval request (D31, D39). The person decides item by item: tick what to approve, mark
 // what to reject, leave the rest as it is. An entry they approve can be kept where the agent
-// suggested or in another memory: About me, a Notebook, or left in the Inbox.
+// suggested or in another memory: Self-memory, a notebook in Long-term memory, or left in the Inbox.
 import { Alert, Badge, Button, Card, Select } from "panel-frame-ui";
 import { useState } from "react";
 import {
@@ -29,8 +29,8 @@ const OUTCOME: Record<NonNullable<ApprovalItem["outcome"]>, string> = {
 };
 
 const LAYER_WORD: Record<ApprovalTarget["layer"], string> = {
-  core: "About me",
-  long: "Notebook",
+  core: "Self-memory",
+  long: "Long-term memory",
   short: "Inbox",
 };
 
@@ -51,12 +51,12 @@ const defaultTarget = (item: ApprovalItem) =>
 function targetOptions(targets: ApprovalTarget[]) {
   return targets.map((t) => ({
     value: t.id,
-    label: t.layer === "core" ? "About me" : t.name,
+    label: t.layer === "core" ? "Self-memory" : t.name,
     description:
       t.layer === "core"
         ? "Who you are; only you write here"
         : t.layer === "long"
-          ? "Notebook: what lasts"
+          ? "Long-term memory: what lasts"
           : "Inbox: stays here and fades",
   }));
 }

@@ -16,10 +16,10 @@ export type Part = EntryLayer | "work";
 export const PARTS: Part[] = ["core", "work", "short", "long"];
 
 export const PART_NAMES: Record<Part, string> = {
-  core: "About me",
+  core: "Self-memory",
   work: "Board",
   short: "Inbox",
-  long: "Notebooks",
+  long: "Long-term memory",
 };
 
 export const PART_ABOUT: Record<Part, string> = {
@@ -118,7 +118,7 @@ function partOfEntries(data: BrainData): Map<string, Part> {
 
 /**
  * The link an item shows: its `entry:<id>` ref into another part ("Came from Inbox"), or an
- * entry elsewhere that points at it ("Kept in About me").
+ * entry elsewhere that points at it ("Kept in Self-memory").
  */
 export function linkOf(
   data: BrainData,

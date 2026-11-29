@@ -924,3 +924,18 @@ by git, not held apart by the board. The book and the tool descriptions ask agen
 branch and to list exact files, not whole folders, since a folder locks every file under it.
 **Keeps:** the overlap rule itself (equal path or folder of it; null or [] overlaps everything)
 and the per-project advisory lock.
+
+### D56. The memory type is built: `memory_type`, skills by `for_agent`, new display names
+
+**Date:** 2026-11-29. **Decided by:** shammai asked to build the brain model (D53 to D55); the
+details below were settled while building ([vision/BRAIN-MODEL-BUILD.md](vision/BRAIN-MODEL-BUILD.md)).
+**Decision:** `entries` and `entry_versions` gain `memory_type` (episodic, semantic, procedural,
+nullable) and `for_agent` (a profile slug, only on procedural entries), both versioned. Agents set
+them on their own capture or lessons; lessons default to procedural. A person changes them as a
+new version from the type chip; a change of only the type keeps the entry's trust. `search` and
+`context` filter by `type`. The packet starts with "How you work here": the caller's own approved
+skills first, then untagged procedural entries, never another profile's. The app shows "About
+me" as Self-memory and "Notebooks" as Long-term memory, in the web, the sign-in page, the book
+and the tool descriptions; stored names and arguments stay. Type labels are Hebrew when the
+browser's language is Hebrew.
+**Keeps:** D22 (kind and trust), D54 (skills per profile), hard rules 3 and 7.

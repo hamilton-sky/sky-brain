@@ -3,6 +3,7 @@
 // Changes stay a draft with undo and redo until Save writes a new version (older versions are
 // kept). A held document reads as plain text; a proposed one can be kept (approved) here.
 import { Alert, Badge, Button, ConfirmDialog, Skeleton } from "panel-frame-ui";
+import { MemoryTypeChip } from "../MemoryTypeChip.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Entry, type EntryComment, type Me } from "../api.ts";
 import { TRUST_BADGE } from "../board/DocList.tsx";
@@ -207,6 +208,15 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
         </Button>
         <span className="doc-meta">
           <Badge tone={trust.tone}>{trust.label}</Badge>
+          <MemoryTypeChip
+            type={entry.memory_type}
+            onChange={(memory_type) =>
+              api.reviseEntry(entry.id, { memory_type }).then(
+                (row) => setEntry(row),
+                (e: Error) => setError(e.message),
+              )
+            }
+          />
           <span>
             By {signer(entry.author_kind, entry.author)} · version {entry.version} ·{" "}
             {ago(entry.updated_at, new Date())}

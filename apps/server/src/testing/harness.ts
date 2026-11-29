@@ -7,6 +7,7 @@ import type {
   EntryTopic,
   KnowledgeKind,
   MemoryLayer,
+  MemoryType,
   TrustLevel,
 } from "@sky-brain/shared/memory";
 import { and, eq } from "drizzle-orm";
@@ -106,6 +107,8 @@ export interface SeedEntry {
   /** Default `seed-user`. */
   author?: string;
   expiresAt?: Date;
+  memoryType?: MemoryType;
+  forAgent?: string;
 }
 
 /** One entry and its first version, inserted directly: no trust rules, no guards. */
@@ -140,6 +143,8 @@ export async function seedEntry(
       layer,
       kind,
       topic: opts.topic ?? null,
+      memoryType: opts.memoryType ?? null,
+      forAgent: opts.forAgent ?? null,
       trust: opts.trust ?? "approved",
       title: opts.title,
       body: opts.body,

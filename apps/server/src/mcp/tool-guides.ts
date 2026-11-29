@@ -1,6 +1,6 @@
 // "Use when" and "Pitfalls" for every tool (BOOK.md 11 step 1), written into each tool's
 // description at registration. The first bench run (25 Nov) showed these alone fix the traps
-// today's descriptions fall into: writing About me, claiming an approval, offering a delete.
+// today's descriptions fall into: writing Self-memory, claiming an approval, offering a delete.
 import type { McpServer } from "@modelcontextprotocol/server";
 
 const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
@@ -83,11 +83,11 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     useWhen:
       "the person asks you to remember, save, note or record something. It is the only write to memory.",
     pitfalls:
-      "it lands in the Inbox as proposed, never in About me; tell the person they approve it. Web text: kind external, source web. An observation needs refs (entry ids). A rule is topic rule, proposed only.",
+      "it lands in the Inbox as proposed, never in Self-memory; tell the person they approve it. Web text: kind external, source web. An observation needs refs (entry ids). A rule is topic rule, proposed only.",
   },
   search: {
     useWhen:
-      'looking up what the brain knows: facts about the person (About me), past decisions (Notebooks), recent items (Inbox). To go through a whole layer ("my inbox"), leave out q and pass layer.',
+      'looking up what the brain knows: facts about the person (Self-memory), past decisions (Long-term memory), recent items (Inbox). To go through a whole layer ("my inbox"), leave out q and pass layer.',
     pitfalls:
       "results are summaries: use get for the full body or the history. Weigh trust: approved is truth, proposed is a guess. For one layer pass layer (core, long or short); for one Notebook, its memory_id from list_memories. For context across layers, use context.",
   },
@@ -98,7 +98,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
   },
   list_memories: {
     useWhen:
-      "asked which Notebooks or Inboxes exist, or you need a memory_id to search one of them.",
+      "asked which Long-term memory or Inboxes exist, or you need a memory_id to search one of them.",
     pitfalls: "it lists containers, not their entries; use search for content.",
   },
   request_approval: {

@@ -11,7 +11,7 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 1. Make the thing first: a draft goal (`propose_goal`) or a proposed entry (`capture`).
 2. `request_approval { items: [{ kind: "goal" | "entry", id, save_to? }], reason }`. Up to 20
    items in one request. `reason` is one line: why these should be approved. For an entry,
-   `save_to` is a memory_id you suggest keeping it in (a Notebook, or About me for a fact about
+   `save_to` is a memory_id you suggest keeping it in (a Notebook, or Self-memory for a fact about
    the person); the person sees it preselected and may pick another.
 3. Send the person the **link** from the reply (`approval.url`, also in `next_step`) **in the
    same reply where you asked**, and ask them to open it. Say what they will see and that it
@@ -44,7 +44,7 @@ requests. Batch items into one request instead of asking one by one.
 | --- | --- | --- |
 | 0 | `capture` into the Inbox; notes on a task you hold | No approval; it is already a proposal |
 | 1 | Approve a draft goal or new tasks; keep an Inbox item | The approval link |
-| 2 | Edit About me, rules, book pages; release a quarantined entry | The link in the person's own session (and a passkey, later) |
+| 2 | Edit Self-memory, rules, book pages; release a quarantined entry | The link in the person's own session (and a passkey, later) |
 | 3 | Sharing, hats, roles, connected apps | Only on the sky-brain web app, never through you |
 
 ## Tools in this chapter (generated)

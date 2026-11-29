@@ -24,12 +24,12 @@ export const html = `<!doctype html>
   </nav>
 
   <header class="hero" id="top">
-    <canvas id="brain" data-brain data-regions="on" role="img" aria-label="A turning brain made of stars, coloured by memory layer: About me at the centre, Board at the front, Inbox deep inside, Notebooks across the rest"></canvas>
+    <canvas id="brain" data-brain data-regions="on" role="img" aria-label="A turning brain made of stars, coloured by memory layer: Self-memory at the centre, Board at the front, Inbox deep inside, Long-term memory across the rest"></canvas>
     <div class="legend" role="group" aria-label="Parts of the brain">
-      <span class="chip-link core" data-layer="core" tabindex="0"><span class="sw core"></span>About me</span>
+      <span class="chip-link core" data-layer="core" tabindex="0"><span class="sw core"></span>Self-memory</span>
       <span class="chip-link work" data-layer="work" tabindex="0"><span class="sw work"></span>Board</span>
       <span class="chip-link short" data-layer="short" tabindex="0"><span class="sw short"></span>Inbox</span>
-      <span class="chip-link long" data-layer="long" tabindex="0"><span class="sw long"></span>Notebooks</span>
+      <span class="chip-link long" data-layer="long" tabindex="0"><span class="sw long"></span>Long-term memory</span>
     </div>
     <h1>One brain for you and every AI you work with</h1>
     <p class="lede">sky-brain keeps what matters to you in four parts of memory, like your own brain. Claude, Codex and your other agents read from it and propose what to remember. You decide what stays.</p>
@@ -55,11 +55,11 @@ export const html = `<!doctype html>
       <p class="muted">Like a person, sky-brain keeps a small core that never changes, a desk for today's work, an inbox of fresh notes, and notebooks of things worth keeping. Point at a ring to light up its part of the brain above, and click it to read about it.</p>
     </div>
     <div class="layers-grid">
-      <svg class="stack rings" viewBox="0 0 400 224" role="group" aria-label="The four memory layers as rings: About me in the centre, then Board, Inbox and Notebooks">
+      <svg class="stack rings" viewBox="0 0 400 224" role="group" aria-label="The four memory layers as rings: Self-memory in the centre, then Board, Inbox and Long-term memory">
         <defs><radialGradient id="core-glow"><stop offset="0" class="cg-in"/><stop offset="1" class="cg-out"/></radialGradient></defs>
-        <g class="layer long" data-layer="long" tabindex="0" role="button" aria-label="Notebooks, long-term memory"><g class="g">
+        <g class="layer long" data-layer="long" tabindex="0" role="button" aria-label="Long-term memory"><g class="g">
         <path class="plane" fill-rule="evenodd" d="M8,112 a192,96.0 0 1,0 384,0 a192,96.0 0 1,0 -384,0 Z M64,112 a136,68.0 0 1,0 272,0 a136,68.0 0 1,0 -272,0 Z"/>
-        <text class="lbl" x="200" y="198.5" text-anchor="middle">Notebooks</text>
+        <text class="lbl" x="200" y="198.5" text-anchor="middle">Long-term memory</text>
         <text class="lbl-sub" x="200" y="34.0" text-anchor="middle">long-term</text>
         </g></g>
         <g class="layer short" data-layer="short" tabindex="0" role="button" aria-label="Inbox, short-term memory"><g class="g">
@@ -72,10 +72,10 @@ export const html = `<!doctype html>
         <text class="lbl" x="200" y="149.0" text-anchor="middle">Board</text>
         <text class="lbl-sub" x="200" y="83.5" text-anchor="middle">working</text>
         </g></g>
-        <g class="layer core" data-layer="core" tabindex="0" role="button" aria-label="About me, core memory"><g class="g">
+        <g class="layer core" data-layer="core" tabindex="0" role="button" aria-label="Self-memory, core memory"><g class="g">
         <ellipse class="glow" cx="200" cy="112" rx="60" ry="30" fill="url(#core-glow)"/>
         <path class="plane" d="M158,112 a42,21.0 0 1,0 84,0 a42,21.0 0 1,0 -84,0 Z"/>
-        <text class="lbl" x="200" y="113" text-anchor="middle">About me</text>
+        <text class="lbl" x="200" y="113" text-anchor="middle">Self-memory</text>
         <text class="lbl-sub" x="200" y="125" text-anchor="middle">core</text>
         </g></g>
         <g class="orbits" aria-hidden="true">
@@ -87,13 +87,13 @@ export const html = `<!doctype html>
         <circle class="mem" r="2.2"><animateMotion dur="34s" begin="-17s" repeatCount="indefinite" path="M364,112 a164,82.0 0 1,1 -328,0 a164,82.0 0 1,1 328,0"/></circle>
         <circle class="mem" r="2.2"><animateMotion dur="34s" begin="-28s" repeatCount="indefinite" path="M364,112 a164,82.0 0 1,1 -328,0 a164,82.0 0 1,1 328,0"/></circle>
         </g></svg>
-      <p class="rings-note muted">The closer to the centre, the more active the memory is right now. New notes land in the Inbox, what you keep moves out to your Notebooks, and the Board pulls in what a task needs. About me sits in the middle and shapes all of it.</p>
+      <p class="rings-note muted">The closer to the centre, the more active the memory is right now. New notes land in the Inbox, what you keep moves out to your Long-term memory, and the Board pulls in what a task needs. Self-memory sits in the middle and shapes all of it.</p>
     </div>
     <div class="parts">
     <article class="part core" id="about-me" aria-labelledby="about-me-h">
       <div class="part-main">
         <p class="eyebrow"><span class="sw core"></span> Core memory · the centre</p>
-        <h3 id="about-me-h">About me</h3>
+        <h3 id="about-me-h">Self-memory</h3>
         <p class="say">Who you are, how you like to work, and the rules your agents must follow. Small, and loaded into every task.</p>
         <dl class="facts">
           <dt>How many</dt><dd>Exactly one per person</dd>
@@ -150,7 +150,7 @@ export const html = `<!doctype html>
     <article class="part long" id="notebooks" aria-labelledby="notebooks-h">
       <div class="part-main">
         <p class="eyebrow"><span class="sw long"></span> Long-term memory · the outer brain</p>
-        <h3 id="notebooks-h">Notebooks</h3>
+        <h3 id="notebooks-h">Long-term memory</h3>
         <p class="say">What is worth keeping: decisions, facts and lessons, organised by topic. Search finds them by words, and later also by meaning.</p>
         <dl class="facts">
           <dt>How many</dt><dd>Many, one by default</dd>
@@ -177,9 +177,9 @@ export const html = `<!doctype html>
     </div>
     <ol class="steps">
       <li class="step"><span class="num">STEP 1</span><span class="chip short">Inbox</span><h3>An agent captures</h3><p>While working with you, Claude saves a note with a one-line summary. It lands in your Inbox as proposed.</p></li>
-      <li class="step"><span class="num">STEP 2</span><span class="chip work">Board</span><h3>A task is claimed</h3><p>When an agent picks up a task from your board, it gets a fenced context packet: About me, your rules and the relevant entries.</p></li>
+      <li class="step"><span class="num">STEP 2</span><span class="chip work">Board</span><h3>A task is claimed</h3><p>When an agent picks up a task from your board, it gets a fenced context packet: Self-memory, your rules and the relevant entries.</p></li>
       <li class="step"><span class="num">STEP 3</span><span class="chip short">Inbox</span><h3>Lessons are proposed</h3><p>When the task is done, the agent reports back and proposes up to three lessons it learned.</p></li>
-      <li class="step"><span class="num">STEP 4</span><span class="chip long">Notebooks</span><h3>You keep what matters</h3><p>Keep a note and it becomes a Notebook entry that points back to where it came from. Drop it and it fades.</p></li>
+      <li class="step"><span class="num">STEP 4</span><span class="chip long">Long-term memory</span><h3>You keep what matters</h3><p>Keep a note and it becomes a Long-term memory entry that points back to where it came from. Drop it and it fades.</p></li>
     </ol>
   </section>
 
@@ -192,7 +192,7 @@ export const html = `<!doctype html>
       <div><h3>Agents propose, you approve</h3><p>Every entry has a trust level. Agents write at proposed. Only you raise it.</p>
         <div class="levels"><span class="lv">quarantined</span><span class="lv">proposed</span><span class="lv ok">approved</span></div></div>
       <div><h3>Knowledge has a type</h3><p>A decision is not a guess. Each entry is a fact, decision, hypothesis, observation or outside source, and every change is kept.</p></div>
-      <div><h3>Share one memory at a time</h3><p>Invite someone to a single memory, like "Family" or "Kitchen remodel". About me is never shared.</p></div>
+      <div><h3>Share one memory at a time</h3><p>Invite someone to a single memory, like "Family" or "Kitchen remodel". Self-memory is never shared.</p></div>
     </div>
     <div class="tools" aria-label="Works with">
       <span class="tool">Claude</span><span class="tool">claude.ai</span><span class="tool">Codex</span><span class="tool">Pathly</span><span class="tool">any MCP client</span>

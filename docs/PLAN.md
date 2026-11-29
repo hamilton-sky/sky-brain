@@ -116,6 +116,8 @@ part that is built.
 | `workspace_id`, `memory_id`, `layer` | the memory it lives in, for life; `layer` is a copy of the memory's, held by a composite foreign key |
 | `kind` | `fact`, `decision`, `hypothesis`, `observation` (needs a ref as evidence), `external` (D22) |
 | `topic` | optional: `rule`, `question`, `answer`, `lesson`, `note`, `artifact` |
+| `memory_type` | optional (D53, D56): `episodic` (what happened), `semantic` (what is true), `procedural` (how to do it); null is "not sorted yet". Versioned with the text |
+| `for_agent` | optional (D54, D56): the profile slug a procedural entry is a skill of; only with `memory_type` procedural |
 | `trust` | `quarantined`, `proposed`, `approved`, `rejected` (D22) |
 | `version`, `title`, `body`, `summary`, `summary_source`, `questions`, `refs` | the current version; every version is also in `entry_versions` |
 | `author_kind`, `author`, `on_behalf_of`, `source` | who wrote it; `source` is `human`, `agent`, `web` or `import` |
@@ -148,6 +150,9 @@ On top of the table:
 - About me is the owner's alone: other members of the workspace never see it.
 - Nothing is edited in place. A person's change is a new version; the old ones stay readable.
 - Only a person approves, rejects or revises, or changes a kind (hard rule 3, D22).
+- An agent sets `memory_type` (and `for_agent`) only on its own capture or lessons; after that only
+  a person changes it (D54, D56). A person's version that changes only the type or the skill tag
+  keeps the entry's trust: sorting is not vetting the text.
 - Web-sourced text, and text that reads like instructions to an agent ("ignore previous",
   tool-call syntax, imperative orders to the reader), lands as `quarantined`. Agents never read
   quarantined or rejected entries; a person releases one by approving it.
@@ -160,7 +165,11 @@ On top of the table:
 **Before work**, the agent claims a task, and `claim_task` returns a `context` packet with it
 (thin step 2). The packet is built from the task's title and body, budgeted to 6,000 characters:
 
-1. About me: approved entries of the person's About me (only the workspace owner gets them).
+0. How you work here (D56): up to 5 approved procedural entries outside Self-memory and the
+   rules: the agent's own profile's skills (`for_agent` = its slug) first, then untagged ones;
+   never another profile's skills.
+1. Self-memory (About me): approved entries of the person's About me (only the workspace owner
+   gets them).
 2. Rules in force: approved entries with topic `rule`, outside About me.
 3. Relevant to this task: up to 4 entries found by hybrid search on the task text (words and,
    when embeddings are on, meaning, fused by RRF; D47), approved or
@@ -171,7 +180,8 @@ On top of the table:
 The text rendering sits between `<sky-brain-context>` and `</sky-brain-context>`. Each entry is
 one line of quoted data with its topic or kind, trust, author, source, date and id; newlines and
 fence tags inside stored text are flattened, so stored text cannot leave the fence. When the
-budget runs out, whole entries are dropped from Relevant first, then Rules. The agent uses `get`
+budget runs out, whole entries are dropped from Relevant first, then Rules, then How you work
+here. The agent uses `get`
 with an id for the full text. Open questions and decisions in force as their own sections come
 later (step 4).
 
@@ -180,7 +190,8 @@ later (step 4).
 **After work**, `report_task` with outcome `done` may carry up to 3 `lessons` (kind, title,
 body, summary). Each is captured into the default Inbox of the task's workspace with topic
 `lesson` and a ref `task:<id>`, in the same transaction as the report: an agent's lessons are
-proposed until the person approves them, and a lesson that is refused (a secret, no summary)
+proposed until the person approves them, and a lesson is `procedural` memory unless it says
+another `memory_type`. A lesson that is refused (a secret, no summary)
 refuses the whole report. A repeated `done` adds no lessons. Other things it learned go in with
 `capture`.
 
@@ -193,7 +204,7 @@ The memory tools are built (step 1). The `context` packet on `claim_task` and le
 |---|---|---|
 | `capture` | `POST /api/v1/entries` | save into an Inbox (or a named memory, for people) with kind, title, body, summary, questions, refs |
 | `search` | `GET /api/v1/entries?q=&layer=` | hybrid search (D47): words (any may match) and, when embeddings are on, the entry vectors nearest to `q`, fused by RRF; returns summaries, not bodies, and `match` (`hybrid`, or `words` with the reason: `embeddings_off` or the provider's error); `layer` (core, long, short) narrows it to one layer |
-| `context` | `GET /api/v1/entries/context?q=` | the fenced context packet for a free question, across every layer: About me, approved rules, relevant entries, what is not known |
+| `context` | `GET /api/v1/entries/context?q=&type=` | the fenced context packet for a free question, across every layer: the caller's skills, Self-memory, approved rules, relevant entries (optionally of one memory `type`), what is not known |
 | `get` | `GET /api/v1/entries/:id` | one entry with its body, every version and the person's comments |
 | `list_memories` | `GET /api/v1/memories` | About me, Notebooks, Inboxes |
 | `book` | none (built-in text) | the book of this brain (D37, D38): no id gives the contents with a live "Your brain now"; an id gives a chapter, or the chapter that documents a tool |

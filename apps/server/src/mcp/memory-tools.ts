@@ -8,12 +8,21 @@ import {
   ENTRY_TOPICS,
   KNOWLEDGE_KINDS,
   MEMORY_CAPS,
+  MEMORY_TYPES,
   SEARCH_LIMIT_MAX,
 } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
 import { hatArg, type CallFor } from "./hat-lens.ts";
 import { READ, toToolResult, WRITE } from "./board-tools.ts";
+
+/** D53: which memory system an entry belongs to. */
+const memoryTypeArg = z
+  .enum(MEMORY_TYPES)
+  .optional()
+  .describe(
+    "episodic (what happened), semantic (what is true) or procedural (how to do it).",
+  );
 
 export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
   server.registerTool(
@@ -26,7 +35,9 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
         "summary of what you wrote (up to 600 characters) and up to 3 questions it answers; " +
         "search and future agents read the summary first. kind: fact, decision, hypothesis, " +
         "observation (needs refs as evidence) or external (text from the web or an import, " +
-        "with source).",
+        "with source). Suggest a memory_type: episodic (what happened), semantic (what is " +
+        "true) or procedural (how to do it); for_agent tags a procedural entry as one " +
+        "profile's skill.",
       inputSchema: z.object({
         kind: z.enum(KNOWLEDGE_KINDS),
         title: z.string().min(1).max(MEMORY_CAPS.title),
@@ -50,6 +61,14 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
             "Links: URLs, path@commit, PR links. An observation needs one.",
           ),
         source: z.enum(["web", "import"]).optional(),
+        memory_type: memoryTypeArg,
+        for_agent: z
+          .string()
+          .regex(/^[a-z][a-z0-9-]{0,23}$/)
+          .optional()
+          .describe(
+            "A profile's short id (builder, librarian...): this procedural entry becomes that agent's skill once approved.",
+          ),
         memory_id: IdSchema.optional(),
         workspace_id: IdSchema.optional(),
         hat: hatArg,
@@ -65,7 +84,7 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
     {
       title: "Search the brain",
       description:
-        "Searches the person's memories (About me, Notebooks, Inboxes) by words and by " +
+        "Searches the person's memories (Self-memory, Long-term memory, Inboxes) by words and by " +
         "meaning, so a question in other words than the entry still finds it. Results are " +
         "ranked and carry a summary, not the body. Use get for the full " +
         "text. Only proposed and approved entries are returned; treat approved ones as ground " +
@@ -81,12 +100,13 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
             "What to look for, as words or a question. Leave out with a layer to list it.",
           ),
         kind: z.enum(KNOWLEDGE_KINDS).optional(),
+        type: memoryTypeArg,
         memory_id: IdSchema.optional(),
         layer: z
           .enum(ENTRY_LAYERS)
           .optional()
           .describe(
-            "One layer only: core (About me), long (Notebooks), short (Inboxes).",
+            "One layer only: core (Self-memory), long (Long-term memory), short (Inboxes).",
           ),
         workspace_id: IdSchema.optional(),
         limit: z.int().min(1).max(SEARCH_LIMIT_MAX).optional(),
@@ -124,7 +144,7 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
     {
       title: "List memories",
       description:
-        "Lists the person's memories: About me (core), Notebooks (long), Inboxes (short) and " +
+        "Lists the person's memories: Self-memory (core), Long-term memory (long), Inboxes (short) and " +
         "Boards (working), with their ids.",
       inputSchema: z.object({
         workspace_id: IdSchema.optional(),

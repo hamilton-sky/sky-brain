@@ -11,7 +11,7 @@ import { BOOK_CHAPTERS } from "./book-chapters.ts";
 /** Server instructions (at most 512 characters, BOOK.md 11): built-in text only. */
 export function serverInstructions(hasContext: boolean): string {
   return (
-    "sky-brain is the person's brain: About me, Notebooks, Inbox and Board. Call book first. " +
+    "sky-brain is the person's brain: Self-memory, Long-term memory, Inbox and Board. Call book first. " +
     (hasContext
       ? "For a request that needs the person's context from several layers, call context. "
       : "") +
@@ -70,8 +70,8 @@ async function brainNow(call: BoardCall): Promise<string> {
   return [
     "| Layer | Memories |",
     "| --- | --- |",
-    `| About me | ${of("core")} |`,
-    `| Notebooks | ${of("long")} |`,
+    `| Self-memory | ${of("core")} |`,
+    `| Long-term memory | ${of("long")} |`,
     `| Inboxes | ${of("short")} |`,
     `| Boards | ${boards.join("; ") || "no projects"} |`,
   ].join("\n");

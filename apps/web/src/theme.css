@@ -24,6 +24,10 @@
   --l-work: #0b6b62;
   --l-short: #6d55d8;
   --l-long: #2f5fd0;
+  /* Memory types (D56): episodic, semantic, procedural. */
+  --t-episodic: #b4246b;
+  --t-semantic: #2a5bc4;
+  --t-procedural: #1f7a3d;
 
   --pf-font:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -66,6 +70,9 @@
   --l-work: #5fd3c4;
   --l-short: #b3a6ff;
   --l-long: #86a8ff;
+  --t-episodic: #f59ac4;
+  --t-semantic: #93b4ff;
+  --t-procedural: #8fe0a6;
   --pf-text: #eef1ff;
   --pf-muted: #a9b0d6;
   --pf-border: rgba(190, 200, 255, 0.16);

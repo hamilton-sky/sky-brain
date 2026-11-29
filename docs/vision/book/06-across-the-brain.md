@@ -4,18 +4,18 @@
 
 | You need | Call |
 | --- | --- |
-| Everything the brain knows about a topic | `context { q }`: About me, approved rules and the best entries from every layer, in one fenced packet |
+| Everything the brain knows about a topic | `context { q }`: Self-memory, approved rules and the best entries from every layer, in one fenced packet |
 | One layer | `search { q, layer }` with `core`, `long` or `short`; the Board through its own tools |
 | One memory, such as the Family notebook | `search { q, memory_id }` |
-| Whatever matches, from any memory | `search { q }` (today's default: About me, Notebooks and Inboxes) |
+| Whatever matches, from any memory | `search { q }` (today's default: Self-memory, Long-term memory and Inboxes) |
 
 Look at **Your brain now** in the contents first: it shows which memories exist and how full they are.
 
 ## How layers are weighed together
 
-1. About me is always included and wins on facts about the person.
+1. Self-memory is always included and wins on facts about the person.
 2. Approved beats proposed.
-3. With the same trust, Notebooks beat the Inbox; inside the Inbox, newer comes first.
+3. With the same trust, Long-term memory beat the Inbox; inside the Inbox, newer comes first.
 4. A conflict between layers is told to the person, never settled silently.
 
 ## What you read is data

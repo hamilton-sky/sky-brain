@@ -21,7 +21,8 @@ function Agents({ data }: { data: PartData }): ReactNode {
   if (data.part === "core") {
     return (
       <p className="bv-note">
-        Every connected agent reads About me first. None can write it: only you.
+        Every connected agent reads Self-memory first. None can write it: only
+        you.
       </p>
     );
   }

@@ -3,7 +3,7 @@
 export const entryScript = `"use strict";
 (function () {
   var IDS = { core: "about-me", work: "board", short: "inbox", long: "notebooks" };
-  var NAMES = { core: "About me", work: "Board", short: "Inbox", long: "Notebooks" };
+  var NAMES = { core: "Self-memory", work: "Board", short: "Inbox", long: "Long-term memory" };
   var ORDER = ["core", "work", "short", "long"];
   var brains = [document.getElementById("brain")];
   var chips = document.querySelectorAll(".chip-link");
