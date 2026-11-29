@@ -11,6 +11,7 @@ import {
   type Goal,
 } from "../api.ts";
 import type { EntryLayer } from "../router.ts";
+import type { MemoryType } from "../memoryType.ts";
 
 export type Part = EntryLayer | "work";
 export const PARTS: Part[] = ["core", "work", "short", "long"];
@@ -44,6 +45,10 @@ export interface PartItem {
   authorKind: "human" | "agent";
   at: string;
   refs: string[];
+  /** Entries: the memory type (D56); goals: none. */
+  type: MemoryType | null;
+  /** Goals: how many tasks they hold (the focus view draws one star per task). */
+  size: number;
 }
 
 interface PartAgent {
@@ -168,6 +173,8 @@ export function entryItem(e: EntrySummary): PartItem {
     authorKind: e.author_kind,
     at: e.created_at,
     refs: e.refs,
+    type: e.memory_type,
+    size: 1,
   };
 }
 
@@ -186,6 +193,8 @@ function goalItem(g: Goal): PartItem {
     authorKind: g.author_kind,
     at: g.created_at,
     refs: [],
+    type: null,
+    size: Math.max(1, total),
   };
 }
 

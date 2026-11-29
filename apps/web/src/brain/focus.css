@@ -1,0 +1,137 @@
+/* Focus mode (D59): the focus drawing sits over the hidden star brain, with the hat lens on top
+   and a tabbed panel on the right. */
+.bv-focused .bv-stage canvas[data-brain] {
+  visibility: hidden;
+}
+.bv-focused .bv-tip {
+  display: none;
+}
+.fp-lens {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 76px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fp-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--pf-border);
+}
+.fp-tabs button {
+  border: none;
+  background: none;
+  color: var(--pf-muted);
+  font: inherit;
+  padding: 8px 10px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fp-tabs button[aria-selected="true"] {
+  color: var(--pf-text);
+  border-bottom-color: var(--pf-accent);
+}
+.fp-tabs button:focus-visible,
+.fp-agent:focus-visible {
+  outline: 2px solid var(--pf-focus, var(--pf-accent));
+  border-radius: 8px;
+}
+.fp-clusters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.fp-clusters li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fp-clusters i,
+.fp-hat strong i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.fp-clusters span {
+  flex: 1;
+  min-width: 0;
+}
+.fp-hat strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.fp-agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+.fp-agent small {
+  display: block;
+  color: var(--pf-muted);
+}
+.fp-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fp-who > span:nth-child(2) {
+  flex: 1;
+}
+.fp-who small {
+  display: block;
+  color: var(--pf-muted);
+}
+.fp-doing,
+.fp-instructions ol,
+.fp-instructions ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.fp-instructions summary {
+  cursor: pointer;
+  color: var(--pf-muted);
+}
+.fp-instructions li {
+  margin: 4px 0;
+}
+@media (max-width: 760px) {
+  .bv-focused .bv-title h2 {
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fp-lens {
+    top: auto;
+    bottom: 52px;
+    left: 12px;
+    right: 12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
