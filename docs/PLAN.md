@@ -331,7 +331,9 @@ the text that was approved, every dependency is done, and it is pending (or its 
 A claim also waits while another live lease in the project holds an overlapping file. A browser
 session's writes must send `application/json` (415 `json_required` otherwise), so a cross-site
 form cannot approve anything. The web page at `/` is built for fast review. "Today" is a digest
-of up to ten goals waiting for the person (drafts and held goals, longest-waiting first) with a
+of up to ten goals waiting for the person (drafts, held goals, and approved goals whose tasks
+were added or changed after approval, shown as "N new tasks to approve" from the goal's
+`awaiting_approval`; longest-waiting first) with a
 one-line summary of the last day; "All goals" is a card board with four columns (Needs you,
 Waiting to start, Running, Done, in the order a goal moves); hovering a card shows its summary and opening one shows its
 tasks in a dialog, as a numbered list or as a diagram of nodes (each dependency a line; layout

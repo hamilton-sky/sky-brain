@@ -60,30 +60,38 @@ export async function findGoal(
 const visibleTasks = (actor: Actor): SQL | undefined =>
   isAgent(actor) ? isNull(tasks.quarantinedBecause) : undefined;
 
+interface GoalCounts {
+  counts: Record<TaskStatus, number>;
+  /** Open tasks whose text is not the approved text (added or edited after approve). */
+  awaiting: number;
+}
+
 async function countsFor(
   db: DbOrTx,
   actor: Actor,
   goalIds: string[],
   now: Date,
-): Promise<Map<string, Record<TaskStatus, number>>> {
+): Promise<Map<string, GoalCounts>> {
   const rows = goalIds.length
     ? await db
         .select({
           goalId: tasks.goalId,
           status: tasks.status,
           leaseExpiresAt: tasks.leaseExpiresAt,
+          textHash: tasks.textHash,
+          approvedHash: tasks.approvedHash,
         })
         .from(tasks)
         .where(and(inArray(tasks.goalId, goalIds), visibleTasks(actor)))
     : [];
   return new Map(
-    goalIds.map((id) => [
-      id,
-      countTasks(
-        rows.filter((r) => r.goalId === id),
-        now,
-      ),
-    ]),
+    goalIds.map((id) => {
+      const mine = rows.filter((r) => r.goalId === id);
+      const awaiting = mine.filter(
+        (r) => r.status === "pending" && r.approvedHash !== r.textHash,
+      ).length;
+      return [id, { counts: countTasks(mine, now), awaiting }];
+    }),
   );
 }
 
@@ -93,8 +101,8 @@ export async function goalWire(
   goal: GoalRow,
   now: Date,
 ): Promise<Goal> {
-  const counts = await countsFor(db, actor, [goal.id], now);
-  return toWireGoal(goal, counts.get(goal.id)!);
+  const c = (await countsFor(db, actor, [goal.id], now)).get(goal.id)!;
+  return toWireGoal(goal, c.counts, c.awaiting);
 }
 
 /** A project's goals, newest first; an agent sees no held goal. */
@@ -120,7 +128,10 @@ export async function listGoals(
     rows.map((g) => g.id),
     now,
   );
-  return rows.map((g) => toWireGoal(g, counts.get(g.id)!));
+  return rows.map((g) => {
+    const c = counts.get(g.id)!;
+    return toWireGoal(g, c.counts, c.awaiting);
+  });
 }
 
 /** The goal's tasks by position, each with its dependencies; an agent sees no held task. */

@@ -199,6 +199,11 @@ export interface Goal {
   on_behalf_of: string;
   /** Tasks by effective status. */
   counts: Record<TaskStatus, number>;
+  /**
+   * Tasks whose text is not what the person approved: added or changed after the goal's last
+   * approve. They wait until the person approves the goal again.
+   */
+  awaiting_approval: number;
   created_at: string;
   updated_at: string;
 }

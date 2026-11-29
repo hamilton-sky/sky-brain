@@ -47,6 +47,11 @@ export function stateBadge(goal: Goal): { tone: Tone; label: string } {
   if (isHeld(goal)) return { tone: "danger", label: "held" };
   if (goal.status === "draft")
     return { tone: "warning", label: "needs approval" };
+  if (goal.status === "approved" && goal.awaiting_approval > 0)
+    return {
+      tone: "warning",
+      label: `${goal.awaiting_approval} new ${goal.awaiting_approval === 1 ? "task" : "tasks"} to approve`,
+    };
   if (goal.status === "cancelled")
     return { tone: "neutral", label: "rejected" };
   return columnOf(goal) === "done"

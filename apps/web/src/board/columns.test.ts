@@ -26,10 +26,24 @@ function goal(over: Partial<Goal> = {}): Goal {
     author_kind: "agent",
     author: "mcp/claude.ai/po",
     counts: { ...zero },
+    awaiting_approval: 0,
     created_at: "2026-11-24T08:00:00.000Z",
     ...over,
   };
 }
+
+describe("tasks added after approval", () => {
+  it("bring an approved goal back to Needs you, approvable from its card", () => {
+    const g = goal({
+      counts: { ...zero, done: 2, pending: 1 },
+      awaiting_approval: 1,
+    });
+    expect(columnOf(g)).toBe("needs");
+    expect(canBulkApprove(g)).toBe(true);
+    expect(canBulkApprove({ ...g, quarantined_because: "x" })).toBe(false);
+    expect(columnOf({ ...g, awaiting_approval: 0 })).toBe("run");
+  });
+});
 
 describe("columnOf", () => {
   it("puts drafts and held goals in Needs you", () => {
