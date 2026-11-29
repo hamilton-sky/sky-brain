@@ -365,7 +365,7 @@ never starts a run (hard rule 1). Packages import only downward: kernel, memory,
 
 The brain view (D40) already has the split star brain, a panel per part and sparks for agents at
 work. Recommended: a **Focus** mode on top of it, in the same constellation style. Mock (example
-data): https://claude.ai/artifact/Mt4PRp3HWUkLpVag5LY5qc
+data): https://claude.ai/artifact/Mt4PRp3HWUkLpVag5LY5qc (copy in [brain-model/brain-focus.html](brain-model/brain-focus.html), screenshots beside it)
 
 1. **Enter.** The part's panel gets a **Focus** button (a double-click does the same). The part
    flies to the middle and grows; the other three shrink to the corners and stay clickable.

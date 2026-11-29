@@ -1,0 +1,563 @@
+<title>Brain Focus Mode</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: the sky-brain brain view (Constellation Night) with a focus mode; canvas left, panel right, stacked on phones. Single dark look on purpose. */
+:root {
+  --night: #0a0d24;
+  --night-2: #12163a;
+  --panel: #161a45;
+  --line: #2b3170;
+  --ink: #eef0ff;
+  --ink-2: #a9aed8;
+  --accent: #b9a6ff;
+  --episodic: #ff9fb8;
+  --semantic: #8fc3ff;
+  --procedural: #9be7a6;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--night); color: var(--ink); font-family: var(--font-body); }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; min-height: 560px; }
+.stage { position: relative; min-width: 0; background: radial-gradient(ellipse at 50% 50%, #1b2160 0%, var(--night) 62%); overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.head { position: absolute; top: 16px; left: max(20px, env(safe-area-inset-left, 0px)); right: 20px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
+.head h1 { margin: 0; font: 600 24px/1.2 var(--font-display); }
+.head p { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; max-width: 46ch; }
+.head .tag { align-self: flex-start; font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.chips { position: absolute; left: max(20px, env(safe-area-inset-left, 0px)); right: 20px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { font: 500 13px var(--font-body); color: var(--ink); background: rgba(22, 26, 69, .85); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.chips .label { font-size: 12px; color: var(--ink-2); letter-spacing: .06em; text-transform: uppercase; }
+aside { background: var(--panel); border-left: 1px solid var(--line); padding-block: 24px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+aside h2 { margin: 0; font: 600 24px/1.2 var(--font-display); display: flex; gap: 10px; align-items: center; }
+aside h2 .dot { width: 12px; height: 12px; border-radius: 50%; }
+aside p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+aside h3 { margin: 0 0 8px; font: 600 12px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.btn { font: 600 14px var(--font-body); color: #12163a; background: var(--accent); border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.list li { display: flex; gap: 12px; align-items: flex-start; }
+.av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--font-body); border: 2px solid; }
+.list small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.list .on { color: #ffd479; font-style: normal; font-size: 12.5px; }
+.list li.picked .av { box-shadow: 0 0 0 3px rgba(185, 166, 255, .45); }
+.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.types div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.types b { display: block; font: 600 20px var(--font-display); font-variant-numeric: tabular-nums; }
+.types span { font-size: 12px; color: var(--ink-2); }
+.list li[data-pick] { cursor: pointer; border-radius: 10px; }
+.list li[data-pick]:hover { background: rgba(185, 166, 255, .08); }
+.agent { border: 1px solid var(--accent); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: rgba(185, 166, 255, .06); }
+.agent-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.btn.small { padding: 6px 12px; font-size: 13px; }
+.now-title { color: var(--ink) !important; font-weight: 600; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.steps li { display: flex; gap: 8px; color: var(--ink-2); }
+.steps li span { width: 14px; flex: none; text-align: center; }
+.steps li.done span { color: var(--procedural); }
+.steps li.run { color: var(--ink); }
+.steps li.run span { color: #ffd479; }
+details { border: 1px solid var(--line); border-radius: 10px; }
+summary { cursor: pointer; padding: 10px 12px; font-weight: 600; font-size: 14px; }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prompt { margin: 0; padding: 0 14px 4px 32px; font-size: 13px; line-height: 1.5; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
+.hint { font-size: 12px !important; padding: 0 12px 12px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { font: 600 13.5px var(--font-body); color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.note { font-size: 13px; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height: auto; }
+  aside { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .head { left: max(16px, env(safe-area-inset-left, 0px)); right: 16px; }
+  .head .tag { display: none; }
+  .chips { left: max(16px, env(safe-area-inset-left, 0px)); right: 16px; bottom: 12px; }
+  .chips .label, .chips .sep { display: none; }
+  .chip { padding: 6px 11px; font-size: 12.5px; }
+}
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Your brain, split into its parts. Click a part, then Focus." role="img"></canvas>
+    <div class="head">
+      <div>
+        <h1 id="headTitle">Your brain</h1>
+        <p id="headSub">Click a part, then Focus. Sparks are agents working now.</p>
+      </div>
+      <span class="tag">Mock · example data</span>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+
+<script>
+(() => {
+  const PARTS = {
+    core:  { name: "Self-memory",  color: "#f5c76b", about: "Who you are. Always loaded, and only you write here.", keepers: [], note: "No Keeper here: only you write your self-memory." },
+    work:  { name: "Board",     color: "#5fd0c0", about: "What is being done now: goals and their tasks. When a goal is done, the Coach debriefs it.", keepers: [{ n: "Coach", job: "Debriefs finished goals, improves agents", last: "ran 2 h ago", waiting: 2 }] },
+    short: { name: "Inbox",     color: "#b9a6ff", about: "Where new things land, unchecked. Each item's type is only a suggestion until the Secretary settles it and you keep it.", keepers: [{ n: "Secretary", job: "Types and routes new items", last: "ran today 08:00", waiting: 5 }] },
+    long:  { name: "Long-term memory", color: "#7aa2ff", about: "What you kept, in notebooks: facts, decisions, and how you work. Every type here is confirmed.", keepers: [{ n: "Librarian", job: "Encodes, types and links", last: "ran today 08:05", waiting: 3 }, { n: "Consolidator", job: "Later: episodes into facts", last: "not built yet", waiting: 0, later: true }] },
+  };
+  const ORDER = ["core", "work", "short", "long"];
+  const HATS = {
+    developer: { name: "Developer", color: "#ffb454" },
+    parent:    { name: "Parent",    color: "#ff7aa8" },
+    personal:  { name: "Personal",  color: "#7fdbff" },
+    spouse:    { name: "Spouse",    color: "#c792ff", custom: true },
+  };
+  const HAT_ORDER = ["developer", "parent", "spouse", "personal"];
+  // Workers per part and hat. `live` sends sparks into the cluster it writes to.
+  const WORKERS = {
+    core:  {},
+    work:  { spouse: [{ n: "Home planner", i: "HP", does: "runs the home board" }], developer: [{ n: "Builder", i: "BU", live: "procedural", does: "does dev tasks" }, { n: "Reviewer", i: "RE", does: "checks the work" }, { n: "PO", i: "PO", does: "proposes goals" }] },
+    short: { developer: [{ n: "Builder", i: "BU", live: "episodic", does: "captures notes" }, { n: "Reviewer", i: "RE", does: "captures findings" }] },
+    long:  { spouse: [{ n: "Home planner", i: "HP", does: "reads dates, gifts and shared chores" }], developer: [{ n: "Builder", i: "BU", live: "procedural", does: "reads how you code" }, { n: "Reviewer", i: "RE", does: "reads review rules" }] },
+  };
+  // What the panel shows for an agent: its instructions (made from approved procedural entries
+  // tagged for it) and what it is doing now. Example content.
+  const AGENT_INFO = {
+    Secretary: { kind: "Keeper", hat: "No hat: sees every hat, only proposes",
+      prompt: ["You are shammai's Secretary. You look after the Inbox. You propose; shammai decides.", "For each new item: suggest a type (episodic, semantic or procedural).", "Use the hat it was captured under as your first clue for where it belongs.", "Route it: a notebook in long-term memory, a task on a project's board, a suggestion for Self-memory, or let it fade.", "Send all routes as one approval request, one item each, with Save to filled in."],
+      now: { title: "Triaging 5 new Inbox items", steps: [["done", "Read 5 items captured since 08:00"], ["done", "\"Dinner with Noa on the 14th\" → Spouse notebook"], ["run", "\"pnpm health before every PR\" → procedural, Developer"], ["todo", "Send the approval request"]] } },
+    Librarian: { kind: "Keeper", hat: "No hat: sees every hat, only proposes",
+      prompt: ["You are shammai's Librarian. You look after long-term memory. You propose; shammai decides.", "Give each entry a type and a summary of up to 600 characters, plus up to 3 questions it answers.", "Link related entries and say why in one line.", "Spot duplicates and stale entries. Propose a merge or archive; never delete.", "File new lessons from the Coach in the right notebook, tagged for their agent."],
+      now: { title: "Sorting 4 entries kept this morning", steps: [["done", "Typed \"Keepers see all hats\" as semantic"], ["done", "Linked it to D54 and the hats decision"], ["run", "Found a duplicate of \"run pnpm health\", proposing a merge"], ["todo", "Send for approval"]] } },
+    Consolidator: { kind: "Keeper (later)", hat: "No hat: sees every hat, only proposes",
+      prompt: ["You are shammai's Consolidator. You run once a night with a budget of 30 items. You propose; shammai decides.", "Replay the day's new episodes next to the long-term entries they relate to.", "When 3 or more independent episodes agree, propose one semantic entry that links back to them. Count sources by where they came from, not by repetition.", "When the same lesson shows up twice, propose one procedural entry.", "When a new episode contradicts an approved entry, raise a \"still true?\" card. Never change the entry.", "Fill the morning Digest with at most 10 cards: open goals first, then surprises, then importance."],
+      now: { title: "Not built yet: runs nightly once built", steps: [["todo", "Last night (example): 12 episodes replayed, 2 facts and 1 habit proposed"]] } },
+    Coach: { kind: "Keeper", hat: "No hat: sees every hat, only proposes",
+      prompt: ["You are shammai's Coach. You make the other agents better. You propose; shammai decides.", "When a goal is done, read its task reports, failures, retries and review comments.", "Propose up to 5 lessons as procedural entries, each tagged for the agent that did the work.", "Once a week, look at each agent's accepted and rejected proposals and its failed tasks.", "Propose changes to an agent's instructions as old line, new line, and the evidence. Never change them yourself.", "A change stays only if that agent's next 5 tasks do not get worse; otherwise propose rolling it back."],
+      now: { title: "Debriefing the goal \"Brain model\"", steps: [["done", "Read the goal's 6 task reports and 1 retry"], ["run", "Proposing 3 lessons for the Builder"], ["todo", "Proposing one instruction change for the Reviewer"]] } },
+    Builder: { kind: "Worker", hat: "Developer hat",
+      prompt: ["You are the Builder under shammai's Developer hat.", "Before a PR, run pnpm health.", "Keep files under 400 lines; one file, one concern.", "Claim each task before you start it and report it when done."],
+      now: { title: "Task: rename the board columns", steps: [["done", "Changed To do and In progress labels"], ["run", "Running the web tests"], ["todo", "Report the task with the PR link"]] } },
+    Reviewer: { kind: "Worker", hat: "Developer hat", prompt: ["You are the Reviewer under shammai's Developer hat.", "Review against docs/PLAN.md and the hard rules.", "A permission change needs an allowed and a refused test."], now: null },
+    PO: { kind: "Worker", hat: "Developer hat", prompt: ["You are the product owner under shammai's Developer hat.", "Propose goals with what done looks like; never approve them."], now: null },
+    "Home planner": { kind: "Worker", hat: "Spouse hat (a hat shammai made)",
+      prompt: ["You are the Home planner under shammai's Spouse hat.", "Read the Spouse notebook and Self-memory as a spouse only.", "Plan dates, gifts and shared chores as tasks on the Home board.", "Never read the Developer or Parent notebooks."],
+      now: { title: "Planning the anniversary dinner", steps: [["done", "Read \"Noa likes quiet places\" (semantic)"], ["run", "Proposing 3 restaurants as a task"], ["todo", "Ask shammai to pick one"]] } },
+  };
+  const TYPES = ["episodic", "semantic", "procedural"];
+  const TYPE_NAMES = {
+    en: { episodic: "Episodic", semantic: "Semantic", procedural: "Procedural" },
+    he: { episodic: "אפיזודי", semantic: "סמנטי", procedural: "פרוצדורלי" },
+  };
+  const TYPE_COL = { episodic: "#ff9fb8", semantic: "#8fc3ff", procedural: "#9be7a6" };
+  const GOALS = ["Hats as lenses", "Phone app", "Brain model"];
+
+  // Seeded random, so the stars are the same on every load.
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+  const COUNTS = { core: 26, work: 46, short: 40, long: 70 };
+  const stars = {};
+  for (const p of ORDER) {
+    const list = [];
+    for (let k = 0; k < COUNTS[p]; k++) {
+      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd());
+      const type = p === "core" ? (rnd() < .8 ? "semantic" : rnd() < .5 ? "procedural" : "episodic")
+        : p === "short" ? (rnd() < .6 ? "episodic" : rnd() < .5 ? "semantic" : "procedural")
+        : TYPES[Math.floor(rnd() * 3)];
+      const hr = rnd();
+      const hat = p === "core" ? (hr < .6 ? null : HAT_ORDER[Math.floor(rnd() * 4)]) : hr < .45 ? "developer" : hr < .6 ? "parent" : hr < .72 ? "spouse" : hr < .85 ? "personal" : null;
+      const cluster = p === "work" ? Math.floor(rnd() * 3) : TYPES.indexOf(type);
+      const ca = rnd() * Math.PI * 2, cd = Math.sqrt(rnd());
+      const cang = -Math.PI / 2 + cluster * (Math.PI * 2 / 3) + a * .05;
+      list.push({ ox: Math.cos(cang) * .48 + Math.cos(ca) * cd * .5, oy: (Math.sin(cang) * .48 + Math.sin(ca) * cd * .5) * .85, type, hat, cluster, cx: Math.cos(ca) * cd, cy: Math.sin(ca) * cd, tw: rnd() * 6.28, x: 0, y: 0 });
+    }
+    // Links: each star to its nearest earlier star in the same cluster.
+    list.forEach((s, i) => {
+      let best = -1, bd = 9;
+      for (let j = 0; j < i; j++) {
+        if (list[j].cluster !== s.cluster) continue;
+        const d = (list[j].cx - s.cx) ** 2 + (list[j].cy - s.cy) ** 2;
+        if (d < bd) { bd = d; best = j; }
+      }
+      s.link = best;
+    });
+    stars[p] = list;
+  }
+
+  const state = { selected: "short", focus: null, t: 0, hat: "all", lang: "en", picked: null };
+  const anim = { from: 0, to: 0, start: 0 };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  addEventListener("resize", resize);
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  // Where each part sits: the split view, or the focus view with one part in the middle.
+  function overviewPos(p) {
+    const m = Math.min(W, H);
+    const at = { long: [.3, .42], work: [.74, .46], core: [.52, .5], short: [.5, .76] }[p];
+    const r = { long: .2, work: .14, core: .08, short: .1 }[p] * m;
+    return { x: at[0] * W, y: at[1] * H, r };
+  }
+  function focusPos(p, f) {
+    const m = Math.min(W, H);
+    if (p === f) return { x: W / 2, y: H * .52, r: m * .2 };
+    const others = ORDER.filter(q => q !== f);
+    const i = others.indexOf(p);
+    const spots = [[.1, .3], [.9, .3], [.9, .74]];
+    return { x: spots[i][0] * W, y: spots[i][1] * H, r: m * .045 };
+  }
+  function partPos(p, k) {
+    const a = overviewPos(p);
+    if (!state.focus && k === 0) return a;
+    const b = focusPos(p, state.focus || "short");
+    return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), r: lerp(a.r, b.r, k) };
+  }
+  function clusterCentre(p, c, pos) {
+    const ang = -Math.PI / 2 + c * (Math.PI * 2 / 3);
+    return { x: pos.x + Math.cos(ang) * pos.r * .52, y: pos.y + Math.sin(ang) * pos.r * .52 };
+  }
+  const reaches = s => state.hat === "all" || s.hat === null || s.hat === state.hat;
+
+  const sparks = [];
+  let lastSpark = 0;
+
+  function frame(now) {
+    state.t = now / 1000;
+    const k = anim.start ? ease(Math.min(1, (now - anim.start) / 900)) : anim.to;
+    const kk = lerp(anim.from, anim.to, k);
+    ctx.clearRect(0, 0, W, H);
+
+    for (const p of ORDER) {
+      const pos = partPos(p, kk);
+      const focused = state.focus === p;
+      const fk = focused ? kk : 0;
+      const dimPart = state.focus && !focused ? .55 : 1;
+      const col = PARTS[p].color;
+      // Stars move from their spot in the part to their type cluster as focus grows.
+      for (const s of stars[p]) {
+        const cc = clusterCentre(p, s.cluster, pos);
+        const bx = pos.x + s.ox * pos.r, by = pos.y + s.oy * pos.r;
+        const fx = cc.x + s.cx * pos.r * .3, fy = cc.y + s.cy * pos.r * .3;
+        s.x = lerp(bx, fx, fk); s.y = lerp(by, fy, fk);
+      }
+      ctx.lineWidth = 1;
+      for (const s of stars[p]) {
+        if (s.link < 0) continue;
+        const o = stars[p][s.link];
+        const a = (reaches(s) && reaches(o) ? .35 : .08) * dimPart;
+        ctx.strokeStyle = hexA(focused ? lerpCol(col, TYPE_COL[s.type], p === "work" ? 0 : fk) : col, a);
+        ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(s.x, s.y); ctx.stroke();
+      }
+      for (const s of stars[p]) {
+        const tw = reduce ? 1 : .75 + .25 * Math.sin(state.t * 2 + s.tw);
+        const on = reaches(s);
+        const c = focused && p !== "work" ? lerpCol(col, TYPE_COL[s.type], fk) : col;
+        ctx.fillStyle = hexA(c, (on ? .95 : .18) * tw * dimPart);
+        ctx.beginPath(); ctx.arc(s.x, s.y, (focused ? 2.2 : 1.6) * (on ? 1 : .8), 0, 7); ctx.fill();
+      }
+      // Part label.
+      ctx.textAlign = "center";
+      const sel = !state.focus && state.selected === p;
+      ctx.fillStyle = hexA(col, sel ? 1 : .8);
+      ctx.font = `600 ${state.focus && !focused ? 12 : 17}px "Space Grotesk", system-ui, sans-serif`;
+      const ly = state.focus && !focused ? pos.y + pos.r + 18 : pos.y - pos.r - 14;
+      if (!focused || kk < .5) ctx.fillText(PARTS[p].name, pos.x, ly);
+      if (sel) {
+        ctx.strokeStyle = hexA(col, .55); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(pos.x, pos.y, pos.r * 1.12, 0, 7); ctx.stroke();
+      }
+      if (focused && kk > .3) drawFocus(p, pos, Math.min(1, (kk - .3) / .7));
+    }
+    drawSparks(now);
+    requestAnimationFrame(frame);
+  }
+
+  const hit = [];
+  function drawFocus(p, pos, a) {
+    hit.length = 0;
+    ctx.globalAlpha = a;
+    // Cluster labels.
+    ctx.font = '600 14px "Space Grotesk", system-ui, sans-serif';
+    for (let c = 0; c < 3; c++) {
+      const cc = clusterCentre(p, c, pos);
+      const label = p === "work" ? GOALS[c] : TYPE_NAMES[state.lang][TYPES[c]];
+      const n = stars[p].filter(s => s.cluster === c).length;
+      ctx.fillStyle = p === "work" ? "#bff3ea" : TYPE_COL[TYPES[c]];
+      const dy = c === 0 ? -pos.r * .36 : pos.r * .42;
+      ctx.fillText(label, cc.x, cc.y + dy);
+      ctx.font = '400 12px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = "#a9aed8";
+      ctx.fillText(p === "work" ? `${n} steps` : p === "short" ? `${n} suggested` : `${n} kept`, cc.x, cc.y + dy + 16);
+      ctx.font = '600 14px "Space Grotesk", system-ui, sans-serif';
+    }
+    const rot = reduce ? 0 : state.t * .12;
+    // Inner orbit: the Keepers of this part.
+    const r1 = pos.r * 1.22;
+    ctx.setLineDash([2, 6]); ctx.strokeStyle = "rgba(185,166,255,.35)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, r1, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    const ks = PARTS[p].keepers;
+    if (!ks.length) {
+      ctx.fillStyle = "#a9aed8"; ctx.font = '400 13px "Inter", system-ui, sans-serif';
+      ctx.fillText("Only you write here", pos.x, pos.y + r1 + 22);
+    }
+    ks.forEach((kp, i) => {
+      const ang = rot + Math.PI * .75 + i * Math.PI;
+      const x = pos.x + Math.cos(ang) * r1, y = pos.y + Math.sin(ang) * r1;
+      glow(x, y, kp.later ? "#8a86b8" : "#ffffff", kp.later ? 5 : 7, kp.later ? .5 : 1);
+      ctx.fillStyle = kp.later ? "#8a86b8" : "#eef0ff";
+      ctx.font = '600 13px "Inter", system-ui, sans-serif';
+      ctx.fillText(kp.n, x, y - 14);
+      hit.push({ x, y, r: 16, kind: "keeper", n: kp.n });
+      if (!kp.later) keeperAtWork(p, kp.n, x, y, pos);
+    });
+    // Outer orbit: one arc per hat, its Workers on it.
+    const r2 = pos.r * 1.62;
+    HAT_ORDER.forEach((h, hi) => {
+      const seg = Math.PI * 2 / HAT_ORDER.length;
+      const a0 = -Math.PI / 2 + hi * seg + .14 + rot * .25, a1 = a0 + seg - .28;
+      const ws = (WORKERS[p][h] || []);
+      const lit = state.hat === "all" || state.hat === h;
+      ctx.strokeStyle = hexA(HATS[h].color, (ws.length ? .8 : .25) * (lit ? 1 : .25));
+      ctx.lineWidth = ws.length ? 3 : 1.5;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r2, a0, a1); ctx.stroke();
+      const mid = (a0 + a1) / 2;
+      ctx.fillStyle = hexA(HATS[h].color, lit ? 1 : .35);
+      ctx.font = '600 12px "Inter", system-ui, sans-serif';
+      const lx = pos.x + Math.cos(mid) * (r2 + 34), ly = pos.y + Math.sin(mid) * (r2 + 34);
+      ctx.fillText(W < 600 ? HATS[h].name : HATS[h].name + " hat" + (ws.length ? "" : " · no Workers here"), lx, ly);
+      ws.forEach((w, wi) => {
+        const wa = a0 + (a1 - a0) * (wi + 1) / (ws.length + 1);
+        const x = pos.x + Math.cos(wa) * r2, y = pos.y + Math.sin(wa) * r2;
+        ctx.fillStyle = "#161a45"; ctx.strokeStyle = hexA(HATS[h].color, lit ? 1 : .3); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = lit ? "#eef0ff" : "rgba(238,240,255,.35)";
+        ctx.font = '600 10.5px "Inter", system-ui, sans-serif';
+        ctx.fillText(w.i, x, y + 4);
+        if (state.picked === w.n + h) { ctx.strokeStyle = "rgba(185,166,255,.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 19, 0, 7); ctx.stroke(); }
+        hit.push({ x, y, r: 16, kind: "worker", n: w.n, hat: h, live: w.live });
+        w._x = x; w._y = y; w._lit = lit;
+      });
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // A Keeper at work: the Librarian links two entries; the Secretary routes an item out.
+  function keeperAtWork(p, n, kx, ky, pos) {
+    const list = stars[p], period = 3.4;
+    const cyc = reduce ? 3 : Math.floor(state.t / period), u = reduce ? .85 : (state.t % period) / period;
+    const A = list[(cyc * 7 + 3) % list.length];
+    const reach = Math.min(1, u / .35);
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(lerp(kx, A.x, reach), lerp(ky, A.y, reach)); ctx.stroke();
+    if (u < .35) return;
+    glow(A.x, A.y, "#ffffff", 3.5, .9);
+    let bx, by, label;
+    if (n === "Librarian") {
+      const B = list.filter(s => s.cluster !== A.cluster)[(cyc * 5) % 20];
+      bx = B.x; by = B.y; label = "link proposed";
+      glow(B.x, B.y, "#ffffff", 3, u > .75 ? .9 : .3);
+    } else {
+      const dest = focusPos(n === "Secretary" ? "long" : "work", p);
+      bx = dest.x; by = dest.y; label = "route to Long-term memory?";
+    }
+    const g = Math.min(1, (u - .35) / .4);
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(lerp(A.x, bx, g), lerp(A.y, by, g)); ctx.stroke(); ctx.setLineDash([]);
+    if (u > .6) {
+      ctx.fillStyle = "rgba(238,240,255,.9)"; ctx.font = '500 12px "Inter", system-ui, sans-serif';
+      ctx.fillText(label, (A.x + bx) / 2, (A.y + by) / 2 - 8);
+    }
+  }
+
+  function drawSparks(now) {
+    const f = state.focus;
+    if (f && !reduce && now - lastSpark > 900) {
+      lastSpark = now;
+      for (const h of HAT_ORDER) for (const w of (WORKERS[f][h] || [])) {
+        if (!w.live || !w._lit || w._x === undefined) continue;
+        const targets = stars[f].filter(s => (f === "work" ? s.cluster === 2 : s.type === w.live) && reaches(s));
+        const s = targets[Math.floor(Math.random() * targets.length)];
+        if (s) sparks.push({ x0: w._x, y0: w._y, s, born: now, col: HATS[h].color });
+      }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i], u = (now - sp.born) / 1100;
+      if (u >= 1 || !f) { sparks.splice(i, 1); continue; }
+      const e = ease(u);
+      const x = lerp(sp.x0, sp.s.x, e), y = lerp(sp.y0, sp.s.y, e);
+      const tx = lerp(sp.x0, sp.s.x, Math.max(0, e - .12)), ty = lerp(sp.y0, sp.s.y, Math.max(0, e - .12));
+      const g = ctx.createLinearGradient(tx, ty, x, y);
+      g.addColorStop(0, hexA(sp.col, 0)); g.addColorStop(1, hexA(sp.col, .9));
+      ctx.strokeStyle = g; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+      glow(x, y, sp.col, 3, 1);
+    }
+  }
+
+  function glow(x, y, col, r, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3);
+    g.addColorStop(0, hexA(col, a)); g.addColorStop(.35, hexA(col, a * .5)); g.addColorStop(1, hexA(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill();
+  }
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`;
+  }
+  function lerpCol(a, b, t) {
+    const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+    const c = [16, 8, 0].map(s => Math.round(lerp((x >> s) & 255, (y >> s) & 255, t)));
+    return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+  }
+
+  // Focus in and out.
+  function setFocus(p) {
+    if (p) { state.focus = p; anim.from = 0; anim.to = 1; }
+    else { anim.from = 1; anim.to = 0; }
+    anim.start = reduce ? 0 : performance.now();
+    if (reduce) anim.from = anim.to;
+    if (!p) setTimeout(() => { if (anim.to === 0) { state.focus = null; render(); } }, reduce ? 0 : 900);
+    state.picked = null;
+    render();
+  }
+
+  cv.addEventListener("click", e => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (state.focus) {
+      const h = hit.find(o => Math.hypot(o.x - x, o.y - y) < o.r);
+      if (h) { state.picked = h.kind === "worker" ? h.n + h.hat : h.n; render(); return; }
+      for (const p of ORDER) {
+        if (p === state.focus) continue;
+        const pos = focusPos(p, state.focus);
+        if (Math.hypot(pos.x - x, pos.y - y) < pos.r * 1.6) { state.selected = p; setFocus(p); return; }
+      }
+      return;
+    }
+    for (const p of ["core", "short", "work", "long"]) {
+      const pos = overviewPos(p);
+      if (Math.hypot(pos.x - x, pos.y - y) < pos.r * 1.1) { state.selected = p; render(); return; }
+    }
+  });
+  cv.addEventListener("dblclick", () => { if (!state.focus) setFocus(state.selected); });
+  addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.focus) setFocus(null);
+    if (!state.focus && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      const i = ORDER.indexOf(state.selected) + (e.key === "ArrowRight" ? 1 : -1);
+      state.selected = ORDER[(i + 4) % 4]; render();
+    }
+    if (!state.focus && e.key === "Enter") setFocus(state.selected);
+  });
+
+  // Hat chips and the language chip.
+  const chipsEl = document.getElementById("chips");
+  function renderChips() {
+    const hats = [["all", "All hats", "#b9a6ff"], ...HAT_ORDER.map(h => [h, HATS[h].name, HATS[h].color])];
+    chipsEl.innerHTML = `<span class="label">Hat lens</span>` +
+      hats.map(([id, n, c]) => `<button class="chip" id="hat-${id}" data-hat="${id}" aria-pressed="${state.hat === id}"><span class="dot" style="background:${c}"></span>${n}</button>`).join("") +
+      `<span class="sep"></span><button class="chip" id="lang" aria-pressed="${state.lang === "he"}">עברית</button>`;
+  }
+  chipsEl.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "lang") state.lang = state.lang === "en" ? "he" : "en";
+    else state.hat = b.dataset.hat;
+    render();
+  });
+
+  const panel = document.getElementById("panel");
+  panel.addEventListener("click", e => {
+    const t = e.target.closest("[data-tab]");
+    if (t) { if (t.dataset.tab !== "agent") { state.picked = null; state.tab = t.dataset.tab; } render(); return; }
+    const li = e.target.closest("li[data-pick]"); if (!li) return;
+    state.picked = li.dataset.pick; render(); panel.scrollTop = 0;
+  });
+  function pickedAgent() {
+    if (!state.picked) return null;
+    const n = Object.keys(AGENT_INFO).find(k => state.picked === k || HAT_ORDER.some(h => state.picked === k + h));
+    return n ? { n, ...AGENT_INFO[n] } : null;
+  }
+  function agentDetail() {
+    const a = pickedAgent();
+    if (!a) return "";
+    const mark = { done: "✓", run: "●", todo: "○" };
+    const now = a.now
+      ? `<p class="now-title">${a.now.title}</p><ul class="steps">${a.now.steps.map(([st, t]) => `<li class="${st}"><span>${mark[st]}</span>${t}</li>`).join("")}</ul>`
+      : `<p class="note">Not working on anything right now.</p>`;
+    return `<section class="agent">
+      <div class="agent-head"><h2>${a.n}</h2><button class="btn ghost small" id="unpick">Close</button></div>
+      <p>${a.kind} · ${a.hat}</p>
+      <h3>Doing now</h3>${now}
+      <details id="prompt"><summary>Instructions</summary><ol class="prompt">${a.prompt.map(l => `<li>${l}</li>`).join("")}</ol><p class="hint">Made from approved procedural entries tagged for ${a.n}. Only this agent gets them.</p></details>
+    </section>`;
+  }
+
+  function render() {
+    renderChips();
+    const p = state.focus || state.selected, P = PARTS[p];
+    const focused = !!state.focus && anim.to === 1;
+    document.getElementById("headTitle").textContent = focused ? P.name : "Your brain";
+    document.getElementById("headSub").textContent = focused
+      ? "Keepers circle close in. Each hat's Workers sit on the outer ring. Esc to go back."
+      : "Click a part, then Focus. Sparks are agents working now.";
+    const counts = TYPES.map((t, i) => stars[p].filter(s => (p === "work" ? s.cluster === i : s.type === t) && reaches(s)).length);
+    const keepers = P.keepers.length
+      ? `<ul class="list">${P.keepers.map(k => `<li data-pick="${k.n}" class="${state.picked === k.n ? "picked" : ""}"><span class="av" style="border-color:${k.later ? "#5a5f96" : "#eef0ff"};color:#eef0ff">${k.n.slice(0, 2).toUpperCase()}</span><span>${k.n}${k.later ? " (later)" : ""}<small>${k.job} · ${k.last}</small>${k.waiting ? `<em class="on">${k.waiting} proposals wait for you</em>` : ""}</span></li>`).join("")}</ul>`
+      : `<p class="note">${P.note}</p>`;
+    const workers = HAT_ORDER.map(h => {
+      const ws = WORKERS[p][h] || [];
+      if (state.hat !== "all" && state.hat !== h) return "";
+      if (!ws.length) return `<li><span class="av" style="border-color:${HATS[h].color};opacity:.5">—</span><span>${HATS[h].name} hat<small>No Workers in this part yet</small></span></li>`;
+      return ws.map(w => `<li data-pick="${w.n + h}" class="${state.picked === w.n + h ? "picked" : ""}"><span class="av" style="border-color:${HATS[h].color}">${w.i}</span><span>${w.n} · ${HATS[h].name} hat<small>${w.does}</small>${w.live ? `<em class="on">working here now</em>` : ""}</span></li>`).join("");
+    }).join("");
+    const typeBox = p === "work"
+      ? GOALS.map((g, i) => `<div><b>${counts[i]}</b><span>${g}</span></div>`).join("")
+      : TYPES.map((t, i) => `<div style="border-color:${TYPE_COL[t]}55"><b style="color:${TYPE_COL[t]}">${counts[i]}</b><span>${TYPE_NAMES[state.lang][t]}</span></div>`).join("");
+    const tab = state.picked ? "agent" : state.tab === "agents" ? "agents" : "part";
+    const a = pickedAgent();
+    const tabs = `<div class="tabs" role="tablist">
+      <button role="tab" class="tab" data-tab="part" aria-selected="${tab === "part"}">${P.name}</button>
+      <button role="tab" class="tab" data-tab="agents" aria-selected="${tab === "agents"}">Agents</button>
+      ${a ? `<button role="tab" class="tab" data-tab="agent" aria-selected="true">${a.n}</button>` : ""}
+    </div>`;
+    if (tab === "agent") { panel.innerHTML = tabs + agentDetail(); wire(p); return; }
+    if (tab === "agents") {
+      panel.innerHTML = tabs + `<p>Click an agent to open its card.</p>
+      <section><h3>Keepers · every hat</h3>${keepers}</section>
+      <section><h3>Workers by hat</h3>${p === "core" ? `<p class="note">Workers read your self-memory first. None can write it.</p>` : `<ul class="list">${workers}</ul>`}</section>`;
+      wire(p); return;
+    }
+    panel.innerHTML = tabs + `
+      <h2><span class="dot" style="background:${P.color}"></span>${P.name}</h2>
+      <p>${P.about}</p>
+      <div class="row">${focused
+        ? `<button class="btn ghost" id="back">Back to the whole brain</button>`
+        : `<button class="btn" id="focus">Focus on ${P.name}</button>`}</div>
+      <section><h3>${p === "work" ? "Goals" : "By memory type"}${state.hat !== "all" ? ` · ${HATS[state.hat].name} hat` : ""}</h3><div class="types">${typeBox}</div></section>
+      <section><h3>Agents here</h3><p>${P.keepers.filter(k => !k.later).map(k => k.n).join(", ") || "No Keeper"} · ${HAT_ORDER.flatMap(h => (WORKERS[p][h] || []).map(w => w.n)).filter((v, i, x) => x.indexOf(v) === i).join(", ") || "no Workers"}</p><button class="btn ghost small" data-tab="agents">See all agents</button></section>`;
+    wire(p);
+  }
+  function wire(p) {
+    const f = document.getElementById("focus"); if (f) f.onclick = () => setFocus(p);
+    const b = document.getElementById("back"); if (b) b.onclick = () => setFocus(null);
+    const u = document.getElementById("unpick"); if (u) u.onclick = () => { state.picked = null; state.tab = "agents"; render(); };
+  }
+
+  resize();
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
