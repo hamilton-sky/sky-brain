@@ -411,6 +411,8 @@ summary, tags, links, duplicates, stale entries. It does not debrief.
    (approval rate, rework). Otherwise the Coach proposes the rollback. Every instruction version is
    kept.
 
+Part 10 (D63) refines the numbers and signals in points 1 to 3 after research.
+
 **Consolidator instructions** (recommended, build step 6): nightly, at most 30 entries a run;
 replay recent episodes next to old entries; propose a semantic entry only when at least three
 independent episodes agree (sources counted by lineage, so copies do not count twice); a lesson
@@ -430,6 +432,27 @@ skills and that hat's part of the brain. A bound app skips the menu.
 
 **Open:** deep research on agent self-improvement (Reflexion, Voyager's skill library, ExpeL,
 DSPy prompt optimization, after-action reviews) before the Coach is built.
+
+## 10. The Coach after research (D63)
+
+A deep research round ([COACH-RESEARCH.md](COACH-RESEARCH.md)) found that agents get better from
+small changes backed by outside signals, and worse from big rewrites, self-graded lessons and
+decisions made on a handful of tasks. shammai agreed to three changes to part 9:
+
+1. **At most 2 lessons per Worker per goal**, each "when X, do Y" with outside evidence; zero is a
+   normal answer. Debriefs cover successes too, with four questions: what was meant, what
+   happened, why, what next.
+2. **Learn from rejections with reasons, redone or failed tasks and comments**, not from the
+   approval rate (people approve most of what they see). An instruction change needs at least two
+   independent signals, and an agent has at most one change being checked at a time.
+3. **Check a change after 5, 10 and 20 tasks.** Five tasks cannot show a change helped; the Coach
+   proposes the rollback only when redoing clearly rose, and at once when the person says the
+   change made things worse.
+
+The Coach never grades its own proposals, never counts them as evidence, and never proposes
+changes to its own instructions or to anyone's rights. Later steps from the research, not built
+yet: an instruction version on every task, a server check that refuses whole rewrites, a rework
+count per version, and replaying past tasks on another model before a big change.
 
 ## Sources
 
