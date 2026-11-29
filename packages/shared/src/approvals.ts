@@ -162,8 +162,9 @@ export const PushUnsubscribeRequestSchema = z.strictObject({
 export interface ApprovalPush {
   title: string;
   body: string;
-  /** `/a/<id>` on sky-brain's own origin. */
+  /** `/a/<id>` on sky-brain's own origin, or `/schedules` for a Keeper asking to run (D65). */
   path: string;
-  approval_id: string;
+  /** Absent on a Keeper's ask, which is not an approval request. */
+  approval_id?: string;
   items: number;
 }

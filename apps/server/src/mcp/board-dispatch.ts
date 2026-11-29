@@ -17,6 +17,8 @@ import { entriesRouter, memoriesRouter } from "@sky-brain/memory/memory-router";
 import { projectsRouter } from "@sky-brain/board/projects/projects-router";
 import { goalsRouter } from "@sky-brain/board/tasks/goals-router";
 import { tasksRouter } from "@sky-brain/board/tasks/tasks-router";
+import { keepersRouter } from "@sky-brain/board/keepers/keepers-router";
+import { keeperOnCaptured } from "@sky-brain/board/keepers/keeper-triggers";
 
 /** Copies the methods of `obj`'s own class prototype onto `obj` itself. */
 function pinOwnMethods(obj: object): void {
@@ -72,7 +74,18 @@ export function boardDispatcher(options: BoardDispatchOptions) {
   app.use("/api/v1/goals", goalsRouter({ db, now, limiter }));
   app.use("/api/v1/tasks", tasksRouter({ db, now, limiter, ...semantic }));
   app.use("/api/v1/memories", memoriesRouter({ db, now, limiter }));
-  app.use("/api/v1/entries", entriesRouter({ db, now, limiter, ...semantic }));
+  app.use("/api/v1/keepers", keepersRouter({ db, now, limiter }));
+  app.use(
+    "/api/v1/entries",
+    entriesRouter({
+      db,
+      now,
+      limiter,
+      ...semantic,
+      // MCP captures wake the Secretary too (D60, D65).
+      onCaptured: keeperOnCaptured(db, now),
+    }),
+  );
   app.use(
     "/api/v1/approvals",
     approvalsRouter({ db, now, limiter, ...(push ? { push } : {}) }),

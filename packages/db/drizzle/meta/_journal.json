@@ -141,6 +141,13 @@
       "when": 1795961904509,
       "tag": "0019_goal-archived",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795964443363,
+      "tag": "0020_keeper-settings",
+      "breakpoints": true
     }
   ]
 }

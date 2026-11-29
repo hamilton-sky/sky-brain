@@ -31,7 +31,8 @@ import {
   cancelGoal,
   findGoal,
 } from "@sky-brain/board/tasks/goals-service";
-import { afterKept, bestEffort } from "@sky-brain/board/keepers/keeper-jobs";
+import { bestEffort } from "@sky-brain/board/keepers/keeper-jobs";
+import { afterKept } from "@sky-brain/board/keepers/keeper-triggers";
 import {
   assertTarget,
   findApproval,

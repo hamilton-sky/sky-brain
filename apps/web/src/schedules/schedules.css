@@ -1,0 +1,71 @@
+/* The Schedules page (D65): Keeper cards in a grid that is one column on a phone. */
+.schedules {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+.schedules > .pf-card + .pf-card {
+  margin-top: 0;
+}
+.schedules > .pf-alert,
+.schedules > .pf-card:first-of-type {
+  grid-column: 1 / -1;
+}
+.keeper-card .views {
+  margin: 4px 0 6px;
+}
+.keeper-card .pf-badge {
+  margin-left: 8px;
+}
+.keeper-times {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+}
+.keeper-times dt {
+  color: var(--pf-muted);
+}
+.keeper-times dd {
+  margin: 0;
+}
+.waiting-job {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pf-border);
+}
+.waiting-job > span {
+  flex: 1 1 200px;
+}
+.day-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.day-chip {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pf-border);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--pf-muted);
+}
+.day-chip[aria-pressed="true"] {
+  color: var(--pf-accent-contrast);
+  background: var(--pf-accent);
+  border-color: var(--pf-accent);
+}
+.day-chip:focus-visible {
+  outline: 2px solid var(--pf-focus);
+  outline-offset: 2px;
+}
+.routine {
+  white-space: pre-wrap;
+  padding: 12px;
+  border-radius: var(--pf-radius-md);
+  border: 1px solid var(--pf-border);
+  background: var(--pf-surface);
+  font-size: 13px;
+}

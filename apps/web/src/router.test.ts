@@ -8,6 +8,7 @@ describe("routes", () => {
     expect(parseRoute("/agents")).toEqual({ page: "agents" });
     expect(parseRoute("/about")).toEqual({ page: "about" });
     expect(routePath({ page: "about" })).toBe("/about");
+    expect(parseRoute("/schedules")).toEqual({ page: "schedules" });
     expect(parseRoute("/book")).toEqual({ page: "book" });
     expect(parseRoute("/book/board")).toEqual({
       page: "book",
@@ -24,6 +25,7 @@ describe("routes", () => {
     expect(parseRoute(`/a/${id}`)).toEqual({ page: "approval", id });
     expect(routePath({ page: "approval", id })).toBe(`/a/${id}`);
     expect(routePath({ page: "agents" })).toBe("/agents");
+    expect(routePath({ page: "schedules" })).toBe("/schedules");
     expect(routePath({ page: "board" })).toBe("/");
   });
   it("reads a layer page of the brain", () => {

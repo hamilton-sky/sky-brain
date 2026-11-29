@@ -4,6 +4,7 @@
 // releasing, deleting, rules, Self-memory and sharing stay with people (CLAUDE.md hard rule 3).
 import type { McpServer } from "@modelcontextprotocol/server";
 import { CommentCreateRequestSchema } from "@sky-brain/shared/comments";
+import { HeartbeatRequestSchema } from "@sky-brain/shared/keepers";
 import { ProjectRenameRequestSchema } from "@sky-brain/shared/projects";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
@@ -66,5 +67,21 @@ export function registerEverydayTools(
           await callFor(identity ?? hat)
         )("POST", `/entries/${entry_id}/comments`, body),
       ),
+  );
+
+  server.registerTool(
+    "keeper_heartbeat",
+    {
+      title: "Keeper heartbeat",
+      description:
+        "The hourly check-in of the person's heartbeat routine (D65). Queues the Keeper jobs " +
+        "whose schedule is due, in each Keeper's mode, and returns the jobs ready to claim " +
+        "(ready, with the Keepers project id) and how many wait for the person's Approve. " +
+        "workspace_id defaults to the person's own brain.",
+      inputSchema: HeartbeatRequestSchema,
+      annotations: WRITE,
+    },
+    async (args) =>
+      toToolResult(await call("POST", "/keepers/heartbeat", args)),
   );
 }
