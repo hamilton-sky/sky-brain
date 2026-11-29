@@ -2,6 +2,7 @@
 // into its layers: Self-memory in the middle, the Board in front, the Inbox below, the Long-term memory
 // behind. Clicking a part shows its agents and what it holds; clicking an item goes there.
 // The stars are brain.js's own (public, same as the sign-in page); this file feeds it data.
+// Focus mode (D58) zooms into one part: FocusCanvas draws it, FocusPanel lists it.
 import { Alert, Button } from "panel-frame-ui";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,13 @@ import {
   type PartLink,
 } from "./brainData.ts";
 import { makeOverlay, type OverlayState } from "./brainOverlay.ts";
+import { FocusCanvas } from "./FocusCanvas.tsx";
+import { sceneOf } from "./focusModel.ts";
+import { FocusPanel, type FocusTab } from "./FocusPanel.tsx";
+import { useFocus } from "./useFocus.ts";
+import { labelLanguage } from "../memoryType.ts";
 import "./brain.css";
+import "./focus.css";
 
 interface BrainCanvas extends HTMLCanvasElement {
   skyBrain?: {
@@ -91,6 +98,30 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     null,
   );
   const [split, setSplit] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [lens, setLens] = useState<string | null>(null);
+  const [agent, setAgent] = useState<string | null>(null);
+  const [tab, setTab] = useState<FocusTab>("part");
+  const focusData = useFocus(focus);
+  const focused = focus && picked !== null;
+  const scene = useMemo(
+    () =>
+      data && picked && focusData
+        ? sceneOf(
+            data,
+            picked,
+            focusData.agents,
+            focusData.hats,
+            { lens, picked: agent },
+            labelLanguage(),
+          )
+        : null,
+    [data, picked, focusData, lens, agent],
+  );
+  const pickAgent = (id: string) => {
+    setAgent(id);
+    setTab("agent");
+  };
   const overlay = useRef<OverlayState>({
     labels: Object.fromEntries(
       PARTS.map((p) => [p, { name: PART_NAMES[p], count: "" }]),
@@ -184,12 +215,16 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   // On <body>, so the view sits above the shell and its tooltips, not inside its main area.
   return createPortal(
     <div
-      className="bv"
+      className={focused ? "bv bv-focused" : "bv"}
       role="dialog"
       aria-modal="true"
       aria-label="Your brain"
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (e.key === "Escape") {
+          if (focused) setFocus(false);
+          else onClose();
+          return;
+        }
         if ((e.target as HTMLElement).tagName === "INPUT") return;
         const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
           e.key
@@ -226,6 +261,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
             );
           }}
           onPointerLeave={() => setTip(null)}
+          onDoubleClick={() => picked && setFocus(true)}
           onTouchStart={(e) =>
             (swipeFrom.current = e.touches[0]?.clientX ?? null)
           }
@@ -236,14 +272,38 @@ export function BrainView({ onClose }: { onClose: () => void }) {
             if (from !== null && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
           }}
         />
+        {focused && scene && (
+          <FocusCanvas
+            scene={scene}
+            onPickAgent={pickAgent}
+            onPickPart={(p) => pick(p)}
+          />
+        )}
         <div className="bv-title">
-          <h2>Your brain</h2>
+          <h2>{focused ? `Focus: ${PART_NAMES[picked]}` : "Your brain"}</h2>
           <p>
-            {split
-              ? "Click a part, or use the arrow keys. Coloured sparks are agents working now."
-              : "Opening…"}
+            {focused
+              ? "Keepers circle the part; each hat is an arc with its Workers. Esc goes back."
+              : split
+                ? "Click a part, or use the arrow keys. Double-click to focus. Coloured sparks are agents working now."
+                : "Opening…"}
           </p>
         </div>
+        {focused && focusData && focusData.hats.length > 0 && (
+          <div className="fp-lens" aria-label="Hat lens">
+            {[null, ...focusData.hats].map((h) => (
+              <button
+                key={h?.id ?? "all"}
+                type="button"
+                className="bv-chip"
+                aria-pressed={lens === (h?.id ?? null)}
+                onClick={() => setLens(h?.id ?? null)}
+              >
+                {h ? h.name : "All hats"}
+              </button>
+            ))}
+          </div>
+        )}
         <Button variant="secondary" className="bv-close" onClick={onClose}>
           Close
         </Button>
@@ -277,26 +337,53 @@ export function BrainView({ onClose }: { onClose: () => void }) {
       </div>
       <aside className="bv-panel" aria-live="polite">
         {error && <Alert tone="error">{error}</Alert>}
-        <BrainPanel
-          data={data && picked ? data[picked] : null}
-          intro={data !== null}
-          query={query}
-          onQuery={setQuery}
-          results={results}
-          linkOf={linkFor}
-          onLink={showLink}
-          onItem={(it) =>
-            go(
-              it.kind === "entry"
-                ? { page: "doc", entryId: it.id }
-                : { page: "board", goal: it.id },
-            )
-          }
-          onOpen={(p) =>
-            go(p === "work" ? { page: "board" } : { page: "layer", layer: p })
-          }
-          onReview={() => go({ page: "approvals" })}
-        />
+        {focused ? (
+          scene ? (
+            <FocusPanel
+              part={picked}
+              tab={tab}
+              onTab={setTab}
+              clusters={scene.clusters}
+              keepers={scene.keepers}
+              hats={scene.hats}
+              agents={focusData?.agents ?? []}
+              picked={agent}
+              onPick={pickAgent}
+              onOpen={() =>
+                go(
+                  picked === "work"
+                    ? { page: "board" }
+                    : { page: "layer", layer: picked },
+                )
+              }
+              onLeave={() => setFocus(false)}
+            />
+          ) : (
+            <p className="bv-note">Reading your agents…</p>
+          )
+        ) : (
+          <BrainPanel
+            data={data && picked ? data[picked] : null}
+            intro={data !== null}
+            query={query}
+            onQuery={setQuery}
+            results={results}
+            linkOf={linkFor}
+            onLink={showLink}
+            onItem={(it) =>
+              go(
+                it.kind === "entry"
+                  ? { page: "doc", entryId: it.id }
+                  : { page: "board", goal: it.id },
+              )
+            }
+            onOpen={(p) =>
+              go(p === "work" ? { page: "board" } : { page: "layer", layer: p })
+            }
+            onReview={() => go({ page: "approvals" })}
+            onFocus={() => setFocus(true)}
+          />
+        )}
       </aside>
     </div>,
     document.body,

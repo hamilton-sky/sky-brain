@@ -943,3 +943,17 @@ only to re-type it. The Agents page shows each role's hat, what it is doing now 
 instructions. Keepers run as book recipes in the person's model; the Coach's recipes are a first
 version until the research on agent self-improvement (D55, still open) refines them.
 **Keeps:** hard rules 1 to 3 and 7; D26 (a role adds no rights); generic tables.
+
+### D58. The brain view's Focus mode is built
+
+**Date:** 2026-11-29. **Decided by:** shammai asked to build the brain model and its focus mock
+([vision/brain-model/brain-focus.html](vision/brain-model/brain-focus.html)); details settled while
+building ([vision/BRAIN-MODEL-BUILD.md](vision/BRAIN-MODEL-BUILD.md)).
+**Decision:** the brain view gets a Focus mode on one part, drawn on its own 2D canvas in the same
+star style: clusters by memory type (on the Board, the newest goals), the part's Keepers on the
+inner orbit, each hat as an arc with its Workers, the other parts small in the corners, and a hat
+lens. The panel has three tabs (part, Agents, the picked agent with Doing now and its instructions
+folded away). It reads only existing routes, the agents' activity for the first 20 profiles, and
+changes nothing. On a phone the drawing sits above the panel and the hat chips sit above the
+part chips.
+**Keeps:** D40 (the brain view reads, never writes), D57 (activity is the person's own).

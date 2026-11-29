@@ -389,7 +389,7 @@ entry. Whoever may read the entry reads its comments (`GET /entries/:id/comments
 
 The brain view (D40) shows the layers. Clicking the sidebar's brand banner (the star brain and
 the name), or the brain in the phone's top bar, opens it over the page: the brain forms, then splits into
-About me in the middle, the Board in front, the Inbox below and the Notebooks behind, each in its
+Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind, each in its
 layer's colour with its name and count. A slow ring marks a part with something waiting for the
 person, and coloured sparks mark agents working there now: they wrote there in the last ten minutes, or
 hold a Board task (a live lease, read from the goals with running tasks). The view reads again
@@ -400,10 +400,22 @@ items; an item linked to another layer by an `entry:<id>` ref says so, and hover
 arc between the two parts. An item opens its document (`/docs/<id>`) or, for a goal, the Board with that goal open
 (`/goals/<id>`, which picks the goal's project); "Open" goes to
 the layer's own page, `/brain/about-me`, `/brain/notebooks` or `/brain/inbox`, which lists and
-searches it. The banner's arrow drops the layers down under it in the sidebar (About me, Notebooks,
+searches it. The banner's arrow drops the layers down under it in the sidebar (Self-memory, Long-term memory,
 Inbox, Board, each in its colour, the current one marked; open by default, remembered per
 browser, D41), so each layer is one click away. The view reads only existing routes (`GET /entries?layer=`, projects and goals,
 approvals) and changes nothing.
+
+**Focus mode** (D58) zooms into one part: the part panel's Focus button, or a double-click on the
+brain. The picked part fills the middle with its stars gathered into clusters, one per memory type
+(plus "Not sorted" when anything is), or on the Board one per newest goal with a star per task. Its
+Keepers circle it on the inner orbit (Self-memory has none: only the person writes there), and each
+hat is an arc on the outer orbit with that hat's Workers on it; a Worker holding a task sends
+sparks into the part. The other three parts sit small in the corners and stay clickable, a row of
+hat chips dims every hat but one (the hat lens), and Esc or "Whole brain" goes back. The panel has
+three tabs: the part (counts per type, its Keepers, its Workers by hat), every agent, and the
+picked agent (its job, what it is doing now, what waits for the person, and its instructions and
+skills folded away). Focus reads `GET /agents`, `GET /agents/hats` and each profile's
+`/activity` (the first 20), every 20 seconds while open, and changes nothing.
 
 On wide screens a button at the left of the top bar folds the side panel to a rail of icons
 (the brain, the layers' coloured dots, the pages) and opens it again; each icon shows its name on

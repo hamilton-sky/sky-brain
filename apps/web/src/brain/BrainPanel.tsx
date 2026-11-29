@@ -60,6 +60,8 @@ export function BrainPanel(props: {
   onItem: (item: PartItem) => void;
   onOpen: (part: Part) => void;
   onReview: () => void;
+  /** Zooms into this part: Focus mode. */
+  onFocus: () => void;
 }) {
   const d = props.data;
   if (!d) {
@@ -144,9 +146,12 @@ export function BrainPanel(props: {
           })}
         </ul>
       )}
-      <Button variant="secondary" onClick={() => props.onOpen(d.part)}>
-        Open {d.part === "work" ? "the Board" : name}
-      </Button>
+      <div className="row">
+        <Button onClick={props.onFocus}>Focus</Button>
+        <Button variant="secondary" onClick={() => props.onOpen(d.part)}>
+          Open {d.part === "work" ? "the Board" : name}
+        </Button>
+      </div>
     </div>
   );
 }
