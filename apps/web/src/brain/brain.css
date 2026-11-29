@@ -24,6 +24,8 @@
   backdrop-filter: blur(6px);
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  /* Nothing in the view may scroll it sideways on a phone (that hid its left edge). */
+  overflow: hidden;
 }
 .bv-stage {
   position: relative;
@@ -135,7 +137,7 @@
 .bv-panel {
   width: 380px;
   flex: none;
-  overflow: auto;
+  overflow: hidden auto;
   border-left: 1px solid var(--pf-border);
   background: var(--glass-strong);
   padding: 22px;

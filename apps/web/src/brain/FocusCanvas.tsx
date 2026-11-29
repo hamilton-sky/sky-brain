@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react";
 import { PART_NAMES, PARTS, type Part } from "./brainData.ts";
 import { pill } from "./brainOverlay.ts";
-import { rgba, seeded } from "./canvasUtil.ts";
+import { drawLabels, rgba, seeded } from "./canvasUtil.ts";
 import { isLive, type FocusScene } from "./focusModel.ts";
 
 type Hit =
@@ -85,7 +85,7 @@ export function FocusCanvas(props: {
       const m = Math.min(W, H);
       const phone = W < 600;
       const cx = W / 2;
-      const cy = H * 0.52;
+      const cy = H * (phone ? 0.56 : 0.52);
       const R = m * (phone ? 0.22 : 0.2);
       const col = css(LAYER_VAR[s.part]);
       ctx.textAlign = "center";
@@ -197,22 +197,27 @@ export function FocusCanvas(props: {
         ctx.arc(p.x, p.y, 2.2, 0, 7);
         ctx.fill();
       }
-      s.clusters.forEach((c, i) => {
-        const at = centre(i);
-        const dy = i === 0 ? -spread - 22 : spread + 14;
-        ctx.fillStyle = c.hue;
-        ctx.font = `600 ${phone ? 12 : 14}px ${font}`;
-        ctx.fillText(c.label, at.x, at.y + dy);
-        ctx.fillStyle = muted;
-        ctx.font = `400 12px ${font}`;
-        ctx.fillText(
-          s.part === "work"
-            ? `${c.count} tasks`
-            : `${c.count} ${s.part === "short" ? "new" : "kept"}`,
-          at.x,
-          at.y + dy + 16,
-        );
-      });
+      drawLabels(
+        ctx,
+        s.clusters.map((c, i) => {
+          const at = centre(i);
+          return {
+            text: c.label,
+            sub:
+              s.part === "work"
+                ? `${c.count} ${c.count === 1 ? "task" : "tasks"}`
+                : `${c.count} ${s.part === "short" ? "new" : "kept"}`,
+            x: at.x,
+            y: at.y + (i === 0 ? -spread - 22 : spread + 14),
+            up: i === 0,
+            color: c.hue,
+          };
+        }),
+        W,
+        phone ? 12 : 14,
+        font,
+        muted,
+      );
       if (s.stars.length === 0) {
         ctx.fillStyle = muted;
         ctx.font = `400 13px ${font}`;
