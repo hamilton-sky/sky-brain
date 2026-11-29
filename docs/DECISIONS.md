@@ -975,7 +975,7 @@ part chips.
 
 **Date:** 2026-11-29. **Decided by:** shammai asked for moving rings around a focused part, and
 for a button that shows how all the parts connect.
-**Decision:** a Connections button in the split brain draws the brain model's five flows between
+**Decision:** a Connections button draws the brain model's five flows between
 the parts as moving arrows with their names (numbers on a phone, listed in the panel). Focus mode
 moves more (clusters turn, stars drift, orbits turn faster). Everything stays still under reduced
 motion, and nothing is written.
@@ -990,6 +990,7 @@ is in focus.
 **Decision:** a new page, `/about`, after Book in the sidebar: the whole brain at the sign-in
 page's size, Split into parts / Whole brain, part chips that pick a part and bring its card into
 view, one card per part with the sign-in page's guide, and the list of connections. The brain view
-keeps splitting by itself and its part panel stays short. The split brain draws no rings around the
+keeps splitting by itself and its part panel stays short; the fixed Connections map moves to this
+page, and the brain view will later show only live flows (what is moving now). The split brain draws no rings around the
 picked part; Focus mode's orbits are the rings. The part chips wrap to two rows on a phone.
 **Keeps:** D40 (only reads), D60.

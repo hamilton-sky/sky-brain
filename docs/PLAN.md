@@ -424,17 +424,16 @@ skills folded away). Focus reads `GET /agents`, `GET /agents/hats` and each prof
 and their stars drift, so the part reads as alive; on a phone the hat chips (in each hat's colour)
 name the hats instead of labels on the drawing.
 
-In the split brain, a **Connections**
-button (D60) draws the five flows between the parts as moving arrows: Self-memory and Long-term
-memory feed the Board, a finished task sends lessons to the Inbox, and the Inbox is kept into
-Long-term memory (or by the Consolidator at night) and into Self-memory. On a phone the arrows
-carry numbers and the panel lists them. Reduced motion keeps all of it still. Turning rings belong to Focus
-mode only (D61).
+Turning rings belong to Focus mode only, and the fixed map of how the parts connect lives on the
+About page (D61).
 
 **About your brain** (`/about`, in the sidebar after Book, D61) shows the brain whole, sized as on
 the sign-in page, with the sign-in page's story. A click on the brain, or Split into parts (for a
 phone), splits it; a part chip picks a part and brings its card into view; Whole brain puts it
-back, and Connections draws the flows. A card per part gives its kind of memory, who writes it,
+back, and **Connections** (D60) draws the five flows between the parts as moving arrows:
+Self-memory and Long-term memory feed the Board, a finished task sends lessons to the Inbox, and the
+Inbox is kept into Long-term memory (or by the Consolidator at night) and into Self-memory. On a
+phone the arrows carry numbers. Reduced motion keeps all of it still. A card per part gives its kind of memory, who writes it,
 whether it fades, an example, and the part of a person's brain it copies; the page ends with how
 the parts connect. It reads nothing and changes nothing.
 

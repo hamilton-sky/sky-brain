@@ -22,7 +22,7 @@ import {
 } from "./brainData.ts";
 import { makeOverlay } from "./brainOverlay.ts";
 import { useOverlay } from "./useOverlay.ts";
-import { ConnectionList, HatLens } from "./BrainChips.tsx";
+import { HatLens } from "./BrainChips.tsx";
 import { useSearch } from "./useSearch.ts";
 import { FocusCanvas } from "./FocusCanvas.tsx";
 import { sceneOf } from "./focusModel.ts";
@@ -78,7 +78,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     setAgent(id);
     setTab("agent");
   };
-  const { overlay, flows, setFlows } = useOverlay();
+  const { overlay } = useOverlay();
   const results = useSearch(data, picked, query);
   // The part under the pointer, as brain.js last reported it.
   const hovered = useRef<Part | null>(null);
@@ -95,7 +95,6 @@ export function BrainView({ onClose }: { onClose: () => void }) {
       splitRef.current = on;
       setSplit(on);
       pick(p);
-      if (!on) setFlows(false);
     },
     [pick],
   );
@@ -255,16 +254,6 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           <HatLens hats={scene?.hats ?? []} lens={lens} onLens={setLens} />
         )}
         <div className="bv-actions">
-          {split && !focused && (
-            <Button
-              variant="secondary"
-              aria-pressed={flows}
-              onClick={() => setFlows((v) => !v)}
-              title="Show how the parts feed each other"
-            >
-              {flows ? "Hide" : "Connections"}
-            </Button>
-          )}
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
@@ -299,7 +288,6 @@ export function BrainView({ onClose }: { onClose: () => void }) {
       </div>
       <aside className="bv-panel" aria-live="polite">
         {error && <Alert tone="error">{error}</Alert>}
-        {flows && !focused && <ConnectionList />}
         {focused ? (
           scene ? (
             <FocusPanel

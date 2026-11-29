@@ -330,5 +330,9 @@
 @media (max-width: 760px) {
   .ab-legend {
     display: flex;
+    flex-wrap: wrap;
+  }
+  .ab-split canvas {
+    aspect-ratio: 1 / 1;
   }
 }
