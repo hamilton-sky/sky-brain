@@ -1,4 +1,4 @@
-// Connected apps on the Agents page: one tile per app, with the role it acts as and the hat it
+// Connected apps on the Agents page: one tile per app, with the role it acts as and the identity (hat) it
 // wears side by side. An app that registers itself (DCR) gets a new client each time it
 // connects, so two tiles can share a name; the tile's subtitle tells them apart.
 import { Card, Select } from "panel-frame-ui";
@@ -44,8 +44,8 @@ export function ConnectedApps(props: {
     <Card>
       <h2>Connected apps</h2>
       <p className="muted">
-        Each app acts as one role. Pin it to a hat, or let it pick the hat that
-        fits each chat.
+        Each app acts as one role. Pin it to an identity, or let it pick the
+        identity that fits each chat.
       </p>
       {apps.length === 0 && (
         <p className="muted">
@@ -56,7 +56,7 @@ export function ConnectedApps(props: {
       {doubled && (
         <p className="muted small">
           An app listed twice connected twice. Each connection keeps its own
-          role and hat.
+          role and identity.
         </p>
       )}
       <div className="app-tiles">
@@ -96,7 +96,7 @@ export function ConnectedApps(props: {
                 />
                 {hats.length > 0 && (
                   <Select
-                    label="Hat"
+                    label="Identity"
                     value={app.hat_id ?? ANY_HAT}
                     onValueChange={(id) =>
                       props.bindHat(app.client_id, id === ANY_HAT ? null : id)
@@ -106,12 +106,12 @@ export function ConnectedApps(props: {
                         value: ANY_HAT,
                         label: "Picks per chat",
                         description:
-                          "The agent chooses the hat that fits, or asks",
+                          "The agent chooses the identity that fits, or asks",
                       },
                       ...hats.map((h) => ({
                         value: h.id,
                         label: `Always ${h.name}`,
-                        description: "Never sees your other hats",
+                        description: "Never sees your other identities",
                       })),
                     ]}
                   />

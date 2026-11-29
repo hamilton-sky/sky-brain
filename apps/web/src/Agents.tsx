@@ -63,8 +63,8 @@ export function Agents() {
         </div>
         <p className="muted">
           A role names what an agent does for you. Keepers look after the brain
-          under every hat; Workers belong to a hat. Agents still only propose;
-          you approve.
+          under every identity; Workers belong to an identity. Agents still only
+          propose; you approve.
         </p>
         {adding && (
           <NewProfile
@@ -164,7 +164,7 @@ function NewProfile(props: { onDone: (created: boolean) => void }) {
           {
             value: "steward",
             label: "Keeper",
-            description: "Looks after the brain, under every hat",
+            description: "Looks after the brain, under every identity",
           },
         ]}
       />

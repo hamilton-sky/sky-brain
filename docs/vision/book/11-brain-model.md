@@ -26,7 +26,7 @@ semantic, a lesson procedural (lessons from `report_task` are procedural unless 
 
 Every agent is a **role** the person made on the Agents page, usually from a template.
 
-**Keepers** look after the brain itself. They have no hat, see every hat, and only propose:
+**Keepers** look after the brain itself. They have no identity, see every identity, and only propose:
 
 | Keeper | Part | Job | Recipe |
 | --- | --- | --- | --- |
@@ -35,16 +35,16 @@ Every agent is a **role** the person made on the Agents page, usually from a tem
 | Coach | Board | Debriefs finished goals; proposes better instructions for every agent | `goal-debrief`, `coach-instructions` |
 | Consolidator | Inbox to Long-term memory | Nightly: episodes into facts and habits, one Digest | `consolidate` |
 
-**Workers** do the person's work and belong to a **hat**: under the Developer hat, the Builder,
-the Reviewer and the Product owner. A hat picks both the part of the brain in focus and the
-Workers that appear.
+**Workers** do the person's work and belong to an **identity**: under the Developer identity, the
+Builder, the Reviewer and the Product owner. An identity picks both the part of the brain in focus
+and the Workers that appear.
 
 ## Your role in this session
 
-1. `whoami` returns `menu`: each hat with its Workers, then the Keepers. If `menu.suggested` is
+1. `whoami` returns `menu`: each identity with its Workers, then the Keepers. If `menu.suggested` is
    set, the person bound this app to that role: use it and skip the menu.
 2. Otherwise offer the person the menu, mark the role that fits their request, and let them pick.
-3. `role { slug }` loads the pick: its job, hat, numbered instructions and skills. Follow them.
+3. `role { slug }` loads the pick: its job, identity, numbered instructions and skills. Follow them.
 4. The person may ask you to switch at any time ("be the Librarian"): call `role` again.
 
 A role changes **how you work, never who you are**: your writes stay signed by the app's own
@@ -61,8 +61,8 @@ rose, or at once when the person says the change made things worse (D63).
 
 ## Its APIs (generated)
 
-- **whoami** · read-only → `menu { hats[{ hat, workers }], keepers, unhatted, suggested }`.
-- **role** · read-only · `slug` → `role { slug, kind, hat, job, recipe, instructions[], skills[] }`
+- **whoami** · read-only → `menu { identities[{ identity, workers }], keepers, no_identity, suggested }`.
+- **role** · read-only · `slug` → `role { slug, kind, identity, job, recipe, instructions[], skills[] }`
   and a text card with the skills fenced as quoted data.
 - **capture** · writes · `memory_type?`, `for_agent?` (procedural only).
 - **search**, **context** · read-only · `type?`.

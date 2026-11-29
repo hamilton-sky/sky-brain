@@ -1,7 +1,8 @@
-// The hat lens (D30, D44): an agent may pass `hat` on a memory call to work under one of the
-// person's hats for that call, picked from the session's context (whoami lists them). A lens only
-// narrows what the agent sees, so it is safe to take from the model. An app the person bound to
-// a hat is walled in: it may name only that hat, and any other is refused.
+// The identity lens (D30, D44, D64): an agent may pass `identity` on a memory call to work under
+// one of the person's identities for that call, picked from the session's context (whoami lists
+// them). Identities are stored as hats; `hat` stays accepted as the old name of the argument. A
+// lens only narrows what the agent sees, so it is safe to take from the model. An app the person
+// bound to an identity is walled in: it may name only that one, and any other is refused.
 import type { Actor } from "@sky-brain/shared/actor";
 import { HatSlugSchema } from "@sky-brain/shared/hats";
 import { eq } from "drizzle-orm";
@@ -10,14 +11,21 @@ import { hats } from "@sky-brain/db/schema";
 import { hatsOwnedBy } from "../agents/agent-roster.ts";
 import type { BoardCall } from "./board-dispatch.ts";
 
-/** The `hat` argument every memory tool takes. */
-export const hatArg = HatSlugSchema.optional().describe(
-  "The hat (from whoami's hats) to work under for this call: you see the shared self plus " +
-    "that hat's part, and what you capture records it. Pick the one that fits the person's " +
-    "request; ask them when you cannot tell. Leave out for no hat.",
-);
+/** The `identity` argument every memory tool takes (and `hat`, its old name). */
+export const identityArgs = {
+  identity: HatSlugSchema.optional().describe(
+    "The identity (from whoami's identities) to work under for this call: you see the shared " +
+      "self plus that identity's part, and what you capture records it. Pick the one that fits " +
+      "the person's request; ask them when you cannot tell. Leave out for none.",
+  ),
+  hat: HatSlugSchema.optional().describe("Old name of identity; use identity."),
+};
 
-/** The caller for one call, under the hat it names (or as it is, when it names none). */
+/** The identity a call names, under either name of the argument. */
+export const identityOf = (args: { identity?: string; hat?: string }) =>
+  args.identity ?? args.hat;
+
+/** The caller for one call, under the identity it names (or as it is, when it names none). */
 export type CallFor = (hat: string | undefined) => Promise<BoardCall>;
 
 const refuse =
@@ -38,8 +46,8 @@ export function hatLens(
         ? plain
         : refuse(
             403,
-            "hat_bound",
-            `This app always works under the ${actor.hat.name} hat; the person set that on the Agents page.`,
+            "identity_bound",
+            `This app always works under the ${actor.hat.name} identity; the person set that on the Agents page.`,
           );
     }
     // Only a hat of a brain the person owns (hard rule 4).
@@ -49,7 +57,11 @@ export function hatLens(
       eq(hats.slug, slug),
     ).limit(1);
     if (!hat) {
-      return refuse(404, "no_such_hat", "No hat by that name; see whoami.");
+      return refuse(
+        404,
+        "no_such_identity",
+        "No identity by that name; see whoami.",
+      );
     }
     return forActor({ ...actor, hat });
   };

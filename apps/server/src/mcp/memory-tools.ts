@@ -13,7 +13,7 @@ import {
 } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
-import { hatArg, type CallFor } from "./hat-lens.ts";
+import { identityArgs, type CallFor } from "./hat-lens.ts";
 import { READ, toToolResult, WRITE } from "./board-tools.ts";
 
 /** D53: which memory system an entry belongs to. */
@@ -71,12 +71,16 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
           ),
         memory_id: IdSchema.optional(),
         workspace_id: IdSchema.optional(),
-        hat: hatArg,
+        ...identityArgs,
       }),
       annotations: WRITE,
     },
-    async ({ hat, ...args }) =>
-      toToolResult(await (await callFor(hat))("POST", "/entries", args)),
+    async ({ identity, hat, ...args }) =>
+      toToolResult(
+        await (
+          await callFor(identity ?? hat)
+        )("POST", "/entries", args),
+      ),
   );
 
   server.registerTool(
@@ -110,16 +114,16 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
           ),
         workspace_id: IdSchema.optional(),
         limit: z.int().min(1).max(SEARCH_LIMIT_MAX).optional(),
-        hat: hatArg,
+        ...identityArgs,
       }),
       annotations: READ,
     },
-    async ({ hat, ...args }) => {
+    async ({ identity, hat, ...args }) => {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(args)) {
         if (value !== undefined) params.set(key, String(value));
       }
-      const call = await callFor(hat);
+      const call = await callFor(identity ?? hat);
       return toToolResult(await call("GET", `/entries?${params.toString()}`));
     },
   );
@@ -132,11 +136,15 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
         "Returns one entry with its full body, its version history (nothing is edited in " +
         "place, so older versions show what was believed before) and the person's comments " +
         "on it (`quote` is the passage a comment is on; resolved ones are settled).",
-      inputSchema: z.object({ entry_id: IdSchema, hat: hatArg }),
+      inputSchema: z.object({ entry_id: IdSchema, ...identityArgs }),
       annotations: READ,
     },
-    async ({ entry_id, hat }) =>
-      toToolResult(await (await callFor(hat))("GET", `/entries/${entry_id}`)),
+    async ({ entry_id, identity, hat }) =>
+      toToolResult(
+        await (
+          await callFor(identity ?? hat)
+        )("GET", `/entries/${entry_id}`),
+      ),
   );
 
   server.registerTool(
@@ -148,14 +156,14 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
         "Boards (working), with their ids.",
       inputSchema: z.object({
         workspace_id: IdSchema.optional(),
-        hat: hatArg,
+        ...identityArgs,
       }),
       annotations: READ,
     },
-    async ({ workspace_id, hat }) =>
+    async ({ workspace_id, identity, hat }) =>
       toToolResult(
         await (
-          await callFor(hat)
+          await callFor(identity ?? hat)
         )(
           "GET",
           `/memories${workspace_id ? `?workspace_id=${workspace_id}` : ""}`,

@@ -1,6 +1,6 @@
 # sky-brain: the book of this brain
 
-You are connected to **{person}'s brain** in sky-brain, as **{role} via {app}**{, under the hat {hat}}.
+You are connected to **{person}'s brain** in sky-brain, as **{role} via {app}**{, under the identity {identity}}.
 Book version `{version}`. Open a chapter with `book { id }`.
 
 ## Your brain now (generated, data)
@@ -28,7 +28,7 @@ Book version `{version}`. Open a chapter with `book { id }`.
 
 Open one with `book { id }`. The brain has four layers; each layer's chapter says what it is for,
 how to use it, and its APIs. Across the layers, entries have a memory type (episodic, semantic,
-procedural), and Keepers and hat Workers look after them (`brain-model`).
+procedural), and Keepers and identity Workers look after them (`brain-model`).
 
 | id | Chapter | Read it when | APIs |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ procedural), and Keepers and hat Workers look after them (`brain-model`).
 
 ## Most used recipes for {role}
 
-- `recipe:pick-role`: offer the hat and agent menu, then load the role
+- `recipe:pick-role`: offer the identity and agent menu, then load the role
 - `recipe:next-task`: do the next ready task, from claim to report
 - `recipe:save-decision`: keep a decision the person just made
 - `recipe:session-start`: start a session in this brain
