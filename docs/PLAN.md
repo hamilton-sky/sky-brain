@@ -276,6 +276,26 @@ the Librarian's standing goal: the click is the person's approval. `POST /:id/ar
 `/:id/unarchive` (people only) set and clear `goals.archived_at`; the board hides archived goals
 behind "Show N archived" under Done.
 
+**Keeper modes and schedules (D64).** Each Keeper (Secretary, Librarian, Coach, Consolidator)
+has a mode and a schedule per brain (`keeper_settings`; no row means the defaults: Ask me, with
+Secretary daily 08:00, Librarian only when there is work, Coach Sundays 18:00, Consolidator daily
+03:00). **Ask me** queues jobs unpinned, so each waits for the person's Approve on the Schedules
+page; **On its own** pins them at insert (choosing it approves the Keeper's standing goal);
+**Off** and **Paused** queue nothing; a rejected standing goal still means Off. Schedules are
+presets (every N hours, daily, weekly, or only when there is work) in the person's time zone
+(`keeper_heartbeats.time_zone`, set by the web page from the browser). Triggers: 5 new Inbox
+items since the Secretary's last job (or one waiting 24 hours, seen at the heartbeat), items kept
+in Long-term memory, and a goal whose last task is done outside the Keepers project (Coach
+`goal-debrief` and Librarian `file-goal`). MCP captures go through the same hook as REST ones. An
+Ask me job pushes "A Keeper is asking to run" to `/schedules`, at most 3 a day and none from
+22:00 to 07:00. `POST /api/v1/keepers/heartbeat` (MCP `keeper_heartbeat`; agents and people who
+can write the brain) records the check-in, queues each Keeper's newest due slot once (missed
+slots collapse into one), and returns the ready jobs and how many wait for the person. People
+only: `POST /api/v1/keepers/:slug` (`mode`, `schedule`, `paused`), `POST /time-zone`,
+`POST /jobs/:id/approve` (pins the job and approves the standing goal) and `POST /jobs/:id/skip`
+(deletes a waiting job). `GET /api/v1/keepers` is the page view. Every route answers 404 for a
+brain the caller's person is not a member of.
+
 **Hats (D30, D42, D44).** A person can also name the hats of the brain they own (Parent,
 Engineer...) and bind a connected app to one (`hat_bindings`, keyed like `agent_bindings`). A
 bound app's actor carries that `hat`, the hat is recorded on every entry version it writes

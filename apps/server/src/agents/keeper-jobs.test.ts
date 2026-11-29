@@ -1,7 +1,7 @@
-// Keeper jobs (D60): a capture into the Inbox queues the Secretary, items the person keeps in
-// Long-term memory queue the Librarian, and a done goal can be archived or sent to Long-term
-// memory. Jobs wait on the Board in the brain's Keepers project; the person turns a Keeper on by
-// approving its standing goal once, and only a person archives or sends a goal.
+// Keeper jobs (D60, D64): five new Inbox items make the Secretary ask to run, items the person
+// keeps in Long-term memory make the Librarian ask, and a done goal can be archived or sent to
+// Long-term memory. Jobs wait on the Board in the brain's Keepers project; in Ask me mode each
+// job waits for the person's Approve, and only a person archives or sends a goal.
 import type { Actor } from "@sky-brain/shared/actor";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -9,12 +9,13 @@ import { goals, memories, projects, tasks } from "@sky-brain/db/schema";
 import * as h from "../testing/harness.ts";
 import { seedGoal, seedTask } from "../testing/task-seeds.ts";
 import {
-  alice,
-  aliceAgent,
-  bob,
-  seedTwoBrains,
-} from "../testing/two-brains.ts";
+  closeKeeperWorld,
+  keeperWorld,
+  type KeeperWorld,
+} from "../testing/keeper-world.ts";
+import { alice, aliceAgent, bob } from "../testing/two-brains.ts";
 
+let w: KeeperWorld | undefined;
 let db: h.Db;
 let server: h.TestServer;
 let clock = new Date("2026-11-29T12:00:00Z");
@@ -28,14 +29,10 @@ const appAgent = (id: string): Actor => ({
 });
 
 beforeAll(async () => {
-  db = await h.createTestDb();
-  wsA = await seedTwoBrains(db);
-  workProject = (
-    await h.seedProject(db, { workspaceId: wsA, slug: "work", name: "Work" })
-  ).id;
-  server = await h.startTestServer({ db, now: () => clock });
+  w = await keeperWorld(() => clock);
+  ({ db, server, wsA, workProject } = w);
 }, 60_000);
-afterAll(() => server?.close().then(() => h.closeTestDb(db)));
+afterAll(() => closeKeeperWorld(w));
 // A fresh hour each test, so no approval request from an earlier one is still open.
 beforeEach(() => void (clock = new Date(+clock + 7_200_000)));
 
@@ -99,30 +96,42 @@ async function expectOneDraftJob(title: string, lane: string, lock: string) {
 const SECRETARY = "Secretary: triage the Inbox";
 const LIBRARIAN = "Librarian: file into Long-term memory";
 
-describe("an Inbox capture queues the Secretary", () => {
-  it("the first capture makes the Keepers project, a draft standing goal and one job", async () => {
-    expect((await capture(aliceAgent, "Kids' school starts at 8")).status).toBe(
-      201,
-    );
+/** Captures `n` Inbox items as `who`, one after another. */
+async function captureMany(who: Actor, n: number, prefix: string) {
+  for (let i = 0; i < n; i++) {
+    expect((await capture(who, `${prefix} ${i + 1}`)).status).toBe(201);
+  }
+}
+
+describe("a few new Inbox items make the Secretary ask to run", () => {
+  it("four captures queue nothing; the fifth makes the Keepers project and one waiting job", async () => {
+    await captureMany(aliceAgent, 4, "School note");
+    expect(await keepersProject(wsA)).toBeUndefined();
+    await capture(aliceAgent, "Kids' school starts at 8");
     const project = await keepersProject(wsA);
     expect(project).toMatchObject({ name: "Keepers" });
     await expectOneDraftJob(SECRETARY, "secretary", "sky-brain:inbox");
-    // A draft Keeper is off: nothing is ready yet.
+    // Ask me: the job waits for the person's Approve, so nothing is ready yet.
+    const goal = await standing(SECRETARY);
+    const [job] = await jobsOf(goal!.id, "pending");
+    expect(job!.approvedHash).toBeNull();
     expect((await ready(aliceAgent, project!.id)).body.tasks).toHaveLength(0);
   });
 
-  it("a second capture while the job waits queues nothing more", async () => {
-    await capture(aliceAgent, "Dentist on Tuesday");
+  it("more captures while the job waits queue nothing more", async () => {
+    await captureMany(aliceAgent, 5, "Dentist");
     const goal = await standing(SECRETARY);
     expect(await jobsOf(goal!.id, "pending")).toHaveLength(1);
   });
 
-  it("once the person approves the Secretary, its jobs are ready at once", async () => {
+  it("only the person approves a waiting job; then it is ready", async () => {
     const goal = await standing(SECRETARY);
-    const res = await server
-      .as(alice)
-      .post(`/api/v1/goals/${goal!.id}/approve`, {});
-    expect(res.status).toBe(200);
+    const [job] = await jobsOf(goal!.id, "pending");
+    const path = `/api/v1/keepers/jobs/${job!.id}/approve`;
+    expect((await server.as(aliceAgent).post(path, {})).status).toBe(403);
+    expect((await server.as(bob).post(path, {})).status).toBe(404);
+    expect((await server.as(alice).post(path, {})).status).toBe(200);
+    expect(await standing(SECRETARY)).toMatchObject({ status: "approved" });
     const project = await keepersProject(wsA);
     const list = (await ready(aliceAgent, project!.id)).body.tasks;
     expect(list).toHaveLength(1);
@@ -132,28 +141,29 @@ describe("an Inbox capture queues the Secretary", () => {
   it("the Secretary's own captures while it holds the job queue nothing", async () => {
     const goal = await standing(SECRETARY);
     const [job] = await jobsOf(goal!.id, "pending");
-    const secretary = aliceAgent;
     const claim = await server
-      .as(secretary)
+      .as(aliceAgent)
       .post(`/api/v1/tasks/${job!.id}/claim`, {});
     expect(claim.status).toBe(200);
-    await capture(secretary, "Inbox has two school notes", {
-      kind: "observation",
-      refs: [`task:${job!.id}`],
-    });
+    for (let i = 0; i < 5; i++) {
+      await capture(aliceAgent, `Inbox summary ${i}`, {
+        kind: "observation",
+        refs: [`task:${job!.id}`],
+      });
+    }
     expect(await jobsOf(goal!.id, "pending")).toHaveLength(0);
-    // Another app's capture is new work: one job, pinned, ready behind the running one.
-    await capture(appAgent("mcp/codex"), "Book the car service");
+    // Another app's captures are new work: one more job, waiting for Approve.
+    await captureMany(appAgent("mcp/codex"), 5, "Book the car service");
     const waiting = await jobsOf(goal!.id, "pending");
     expect(waiting).toHaveLength(1);
-    expect(waiting[0]!.approvedHash).toBe(waiting[0]!.textHash);
+    expect(waiting[0]!.approvedHash).toBeNull();
   });
 
-  it("a capture outside the Inbox, or a rejected Secretary, queues nothing", async () => {
+  it("a rejected Secretary queues nothing, and no new standing goal appears", async () => {
     const goal = await standing(SECRETARY);
     await server.as(alice).post(`/api/v1/goals/${goal!.id}/cancel`, {});
     await db.delete(tasks).where(eq(tasks.goalId, goal!.id));
-    await capture(appAgent("mcp/codex"), "Renew the passport");
+    await captureMany(appAgent("mcp/codex"), 6, "Renew the passport");
     expect(await jobsOf(goal!.id, "pending")).toHaveLength(0);
     const fresh = await standing(SECRETARY);
     expect(fresh!.id).toBe(goal!.id);

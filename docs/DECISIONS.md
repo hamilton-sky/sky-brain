@@ -1013,3 +1013,22 @@ keeps splitting by itself and its part panel stays short; the fixed Connections 
 page, and the brain view will later show only live flows (what is moving now). The split brain draws no rings around the
 picked part; Focus mode's orbits are the rings. The part chips wrap to two rows on a phone.
 **Keeps:** D40 (only reads), D61.
+
+### D64. Keeper modes, schedules and the hourly heartbeat
+
+**Date:** 2026-11-29. **Decided by:** shammai asked for a schedule per agent, a suggestion when a
+goal finishes or a few Inbox items arrive with an approval to spawn the Keeper, and a sidebar
+section to manage schedules; a PO, designer and researcher review shaped the details.
+**Decision:** each Keeper has a mode, **Ask me** (default: each job waits for the person's
+Approve on the Schedules page), **On its own** (jobs are ready at once; picking it approves the
+standing goal) or **Off**, plus Pause, and a preset schedule (never cron) in the person's time
+zone. The Secretary asks after 5 new Inbox items or one waiting 24 hours; a finished goal makes
+the Coach ask to debrief it and the Librarian to file it. Asks push at most 3 times a day and
+never 22:00 to 07:00. The person's hourly routine calls `keeper_heartbeat`, which queues each due
+slot once (missed slots collapse) and lists the jobs it may claim. A new **Schedules** page in
+the sidebar shows the heartbeat's health, each Keeper's mode, schedule, last and next run, and
+the waiting jobs with Approve and Skip.
+**Later:** run history, Run now, snooze, auto-pause after failures.
+**Keeps:** hard rule 1 (the heartbeat only answers; the routine runs the jobs), hard rule 3
+(only people change modes, schedules, approve or skip), D20, D60.
+

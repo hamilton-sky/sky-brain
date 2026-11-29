@@ -64,6 +64,12 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "when a task cannot be done, report it failed before adding replacement tasks with add_tasks.",
   },
+  keeper_heartbeat: {
+    useWhen:
+      "you run the person's hourly heartbeat routine: it queues the Keeper jobs that are due and lists the ones you may claim now (book recipe heartbeat).",
+    pitfalls:
+      "it starts nothing; claim each ready job with claim_task and follow its recipe. Jobs waiting for the person stay waiting: never try to approve them.",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:

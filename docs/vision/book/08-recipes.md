@@ -83,18 +83,28 @@ record made at the end.
 5. The person may say "be the Librarian" at any time: `role` again. Your writes are still signed
    by the app's own binding, and a role adds no rights.
 
-## keeper-jobs: do the Keepers' waiting jobs (D60)
-Every capture into an Inbox queues a Secretary job; items the person keeps in Long-term memory,
-and a done goal they send there, queue a Librarian job. The jobs wait on the Board in the brain's
-**Keepers** project and run only once the person approved that Keeper's standing goal. Run this
-recipe when the person asks, or from their scheduled routine (hourly is plenty).
+## keeper-jobs: do the Keepers' waiting jobs (D60, D64)
+Five new Inbox items (or one waiting a day) queue a Secretary job; items the person keeps in
+Long-term memory queue a Librarian job; a goal whose last task is done queues the Coach's debrief
+and the Librarian's filing; and each Keeper's schedule queues its regular job. The jobs wait on the
+Board in the brain's **Keepers** project. Each Keeper has a mode the person picks on the
+Schedules page: **Ask me** (a job waits for their Approve there), **On its own** (a job is ready
+at once) or **Off**. Run this recipe when the person asks; their hourly routine runs `heartbeat`.
 1. `list_projects`, and take the project with slug `keepers` (none: nothing has been queued yet)
 2. `next_task { project_id }` (stop if `null`), then `claim_task { task_id }`
-3. Do what the job says: its body names the recipe (`triage-inbox`, `sort-long-term` or
-   `file-goal`) and the role to load with `role`. What you capture while you hold the job does not
-   queue another one.
+3. Do what the job says: its body names the recipe (`triage-inbox`, `sort-long-term`,
+   `file-goal`, `goal-debrief`, `coach-instructions` or `consolidate`) and the role to load with
+   `role`. What you capture while you hold the job does not queue another one.
 4. `report_task { outcome: "done", proof: { summary: "<approval id or what you found>" } }`, and
    give the person any approval link. Then back to step 2.
+Pitfall: a job waiting for the person's Approve is not yours to start; never ask to approve it.
+
+## heartbeat: the hourly check-in (D64)
+The person's scheduled routine runs this every hour. sky-brain never starts anything itself.
+1. `keeper_heartbeat {}`: it queues what is due and returns `ready` jobs and the Keepers
+   `keepers_project_id`.
+2. For each job in `ready`: `claim_task { task_id }`, follow `keeper-jobs` step 3 and 4.
+3. Nothing ready: stop. `waiting_for_you` jobs wait for the person on the Schedules page.
 
 ## triage-inbox: the Secretary goes through the Inbox
 1. `role { slug: "secretary" }` (if the person has that role)

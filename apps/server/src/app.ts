@@ -29,7 +29,9 @@ import { runTokenResolver } from "@sky-brain/kernel/run-tokens/resolver";
 import { verbMiddleware } from "@sky-brain/kernel/run-tokens/verbs";
 import { goalsRouter } from "@sky-brain/board/tasks/goals-router";
 import { tasksRouter } from "@sky-brain/board/tasks/tasks-router";
-import { afterCapture } from "@sky-brain/board/keepers/keeper-jobs";
+import { keeperOnCaptured } from "@sky-brain/board/keepers/keeper-triggers";
+import { keepersRouter } from "@sky-brain/board/keepers/keepers-router";
+import { setKeeperNotify } from "@sky-brain/board/keepers/keeper-settings";
 
 export interface AppOptions {
   db: Db;
@@ -130,6 +132,8 @@ export function createApp(options: AppOptions): express.Express {
   // clock; the board's routers and the MCP board tools share it.
   const boardLimiter = createRateLimiter({ now: () => now().getTime() });
   const push = options.push ?? noPush;
+  // A Keeper asking to run is pushed like an approval (D64); board cannot import approvals.
+  setKeeperNotify((tx, userId, message) => push.notify(tx, userId, message));
 
   // Before /api/v1, the /api 404, express.static and the catch-all, which would shadow it.
   if (options.auth) {
@@ -179,6 +183,7 @@ export function createApp(options: AppOptions): express.Express {
   app.use("/api/v1/agents", agentsRouter({ db }));
   app.use("/api/v1/projects", projectsRouter({ db, limiter: boardLimiter }));
   app.use("/api/v1/goals", goalsRouter({ db, now, limiter: boardLimiter }));
+  app.use("/api/v1/keepers", keepersRouter({ db, now, limiter: boardLimiter }));
   const semantic = options.semantic ? { semantic: options.semantic } : {};
   app.use(
     "/api/v1/tasks",
@@ -195,10 +200,7 @@ export function createApp(options: AppOptions): express.Express {
       now,
       limiter: boardLimiter,
       ...semantic,
-      // Something new in an Inbox queues the Secretary's job (D60).
-      onCaptured: async (actor, entry) => {
-        await db.transaction((tx) => afterCapture(tx, actor, entry, now()));
-      },
+      onCaptured: keeperOnCaptured(db, now),
     }),
   );
   app.use(

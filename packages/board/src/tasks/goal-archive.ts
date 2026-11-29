@@ -7,12 +7,8 @@ import { eq } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { goals, projects } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
-import {
-  fileGoalJob,
-  KEEPERS_PROJECT,
-  queueKeeperJob,
-  type QueueResult,
-} from "../keepers/keeper-jobs.ts";
+import { fileGoalJob, KEEPERS_PROJECT } from "../keepers/keeper-catalog.ts";
+import { queueKeeperJob, type QueueResult } from "../keepers/keeper-jobs.ts";
 import { audit, goalWire } from "./goals-service.ts";
 import type { GoalRow } from "./wire.ts";
 

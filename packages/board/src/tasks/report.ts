@@ -23,7 +23,8 @@ import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { goals, taskDeps, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { captureInTx } from "@sky-brain/memory/entries-service";
-import { afterCapture, bestEffort } from "../keepers/keeper-jobs.ts";
+import { bestEffort } from "../keepers/keeper-jobs.ts";
+import { afterCapture, afterGoalDone } from "../keepers/keeper-triggers.ts";
 import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
 import { LEASE_SECONDS } from "./claim.ts";
 import { eligibleTask, runScopeOf } from "./eligibility.ts";
@@ -306,6 +307,10 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
         });
         await auditStatus(tx, f.req, row, "done", "done");
         lessons = await proposeLessons(tx, f, task, body.lessons ?? []);
+        // The goal's last task done wakes the Coach and the Librarian (D64).
+        await bestEffort(tx, (sp) =>
+          afterGoalDone(sp, actorOf(f.req), row!, f.t),
+        );
       }
       return { row, ready: await newlyReady(tx, f.req, row.id, f.t), lessons };
     },
