@@ -971,24 +971,25 @@ changes nothing. On a phone the drawing sits above the panel and the hat chips s
 part chips.
 **Keeps:** D40 (the brain view reads, never writes), D57 (activity is the person's own).
 
-### D60. The brain moves: turning rings on the picked part, and Connections
+### D60. The brain moves: Connections, and a livelier Focus mode
 
-**Date:** 2026-11-29. **Decided by:** shammai asked for the rings around a picked part to move,
-and for a button that shows how all the parts connect.
-**Decision:** the whole-brain view draws two dashed rings turning around the picked part, and a
-Connections button draws the brain model's five flows between the parts as moving arrows with
-their names (numbers on a phone, listed in the panel). Focus mode moves more (clusters turn,
-stars drift). Everything stays still under reduced motion, and nothing is written.
+**Date:** 2026-11-29. **Decided by:** shammai asked for moving rings around a focused part, and
+for a button that shows how all the parts connect.
+**Decision:** a Connections button in the split brain draws the brain model's five flows between
+the parts as moving arrows with their names (numbers on a phone, listed in the panel). Focus mode
+moves more (clusters turn, stars drift, orbits turn faster). Everything stays still under reduced
+motion, and nothing is written.
 **Keeps:** D40 (the brain view only reads), D59.
 
-### D61. The brain view opens whole, as "About your brain"
+### D61. "About your brain" is its own page; rings only in Focus
 
-**Date:** 2026-11-29. **Decided by:** shammai asked for an "about the brain" section that shows the
-brain in full, splits it into its parts on a click (a button on a phone), and carries the sign-in
-page's information.
-**Decision:** the brain view no longer splits by itself. It opens whole, with the sign-in page's
-story in the panel (the four parts, what each is like in a person's head, how they connect). A click
-on the brain, a part chip or Split splits it, picking that part; "Whole" puts it back. Each part's
-panel shows that part's guide (kind of memory, who writes, whether it fades, an example). The rings
-around the picked part now hug it, and the part chips wrap to two rows on a phone.
-**Keeps:** D40 (the brain view only reads), D60.
+**Date:** 2026-11-29. **Decided by:** shammai asked for an about section in the sidebar (like
+Agents and Approvals) that shows the brain in full as on the sign-in page, splits it on a click
+(a button on a phone), and carries the sign-in page's information; and for rings only when a part
+is in focus.
+**Decision:** a new page, `/about`, after Book in the sidebar: the whole brain at the sign-in
+page's size, Split into parts / Whole brain, part chips that pick a part and bring its card into
+view, one card per part with the sign-in page's guide, and the list of connections. The brain view
+keeps splitting by itself and its part panel stays short. The split brain draws no rings around the
+picked part; Focus mode's orbits are the rings. The part chips wrap to two rows on a phone.
+**Keeps:** D40 (only reads), D60.

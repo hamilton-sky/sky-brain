@@ -252,3 +252,83 @@
     display: none;
   }
 }
+
+/* The About page (D61): the whole brain sized as on the sign-in page, wider once it splits. */
+.ab-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.ab-stage canvas {
+  display: block;
+  width: min(500px, 94vw);
+  aspect-ratio: 50 / 28;
+  height: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ab-split canvas {
+  width: min(900px, 100%);
+  aspect-ratio: 16 / 10;
+  cursor: default;
+}
+.ab-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ab-legend {
+  position: static;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.ab-rings {
+  max-width: 720px;
+  margin: 0 auto 20px;
+  text-align: center;
+}
+.ab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.ab-grid .ab-guide {
+  margin: 0;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.ab-guide h3 {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--part);
+}
+.ab-kind {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pf-muted);
+}
+.ab-guide .pf-button {
+  justify-self: start;
+  margin-top: 10px;
+}
+.ab-on {
+  border-color: var(--part);
+  box-shadow: 0 0 0 1px var(--part);
+}
+.ab-flows .bv-flows {
+  border-bottom: none;
+}
+@media (max-width: 760px) {
+  .ab-legend {
+    display: flex;
+  }
+}

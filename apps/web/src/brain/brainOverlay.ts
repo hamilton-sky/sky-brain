@@ -1,7 +1,7 @@
 // What the brain view draws over the split star brain (brain.js calls it every frame, through
 // canvas.skyBrainOverlay): each part's name and count, a slow ring around a part with something
-// waiting for the person, a moving arc between two parts when an item links them, turning rings
-// around the picked part, and (Connections on) every way things flow between the parts.
+// waiting for the person, a moving arc between two parts when an item links them, and
+// (Connections on) every way things flow between the parts. Turning rings are Focus mode's (D61).
 import type { Part } from "./brainData.ts";
 
 interface Centre {
@@ -136,48 +136,6 @@ function link(ctx: CanvasRenderingContext2D, f: OverlayFrame, s: OverlayState) {
   dot(ctx, along(a, m, b, (f.time % 1600) / 1600), 3.5);
 }
 
-/** Two dashed rings turning opposite ways, with a star riding each, around the picked part. */
-function picked(
-  ctx: CanvasRenderingContext2D,
-  f: OverlayFrame,
-  s: OverlayState,
-) {
-  const c = f.highlight ? f.centers[f.highlight] : undefined;
-  if (!c || !f.highlight) return;
-  // Hug the part: never wider than a third of the screen, so the rings stay on it.
-  const base = Math.min(
-    ctx.canvas.clientWidth * 0.3,
-    ctx.canvas.clientHeight * 0.22,
-    Math.max(40, (c.bottom - c.top) * 0.5),
-  );
-  const turn = s.still ? 0 : f.time / 1000;
-  ctx.strokeStyle = f.colors[f.highlight];
-  ctx.fillStyle = f.colors[f.highlight];
-  ctx.lineWidth = 1.5;
-  [
-    { r: base, dir: 1, dash: [4, 7] },
-    { r: base * 1.18, dir: -1, dash: [14, 10] },
-  ].forEach((ring, i) => {
-    const a = turn * 0.6 * ring.dir;
-    ctx.globalAlpha = (0.75 - i * 0.25) * f.split;
-    ctx.setLineDash(ring.dash);
-    ctx.lineDashOffset = -a * ring.r;
-    ctx.beginPath();
-    ctx.ellipse(c.x, c.y, ring.r, ring.r * 0.82, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 0.95 * f.split;
-    dot(
-      ctx,
-      {
-        x: c.x + Math.cos(a + i * 2) * ring.r,
-        y: c.y + Math.sin(a + i * 2) * ring.r * 0.82,
-      },
-      3,
-    );
-  });
-}
-
 /** Every flow as a curved arrow with signals running along it and its name at the bend. */
 function flows(
   ctx: CanvasRenderingContext2D,
@@ -254,7 +212,6 @@ export function makeOverlay(state: () => OverlayState) {
     if (f.split <= 0.3) return;
     const s = state();
     rings(ctx, f, s);
-    picked(ctx, f, s);
     flows(ctx, f, s);
     link(ctx, f, s);
     labels(ctx, f, s);

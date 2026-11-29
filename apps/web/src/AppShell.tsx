@@ -14,7 +14,7 @@ import {
 import { RailTips, RailToggle, useRail } from "./SidebarRail.tsx";
 import "./rail.css";
 
-export type Page = "board" | "approvals" | "agents" | "book";
+export type Page = "board" | "approvals" | "agents" | "book" | "about";
 
 declare global {
   interface Window {
@@ -48,6 +48,12 @@ const BOOK_ICON = (
     <path d="M10 5.5v11.4" />
   </svg>
 );
+const ABOUT_ICON = (
+  <svg viewBox="0 0 20 20" aria-hidden="true" data-icon>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M10 9v4.5M10 6.5h.01" />
+  </svg>
+);
 const SIGN_OUT_ICON = (
   <svg viewBox="0 0 20 20" aria-hidden="true" className="btn-icon">
     <path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8M12 6.5 15.5 10 12 13.5M15.5 10H8" />
@@ -59,6 +65,7 @@ const PAGES: { id: Page; label: string; icon: ReactNode }[] = [
   { id: "approvals", label: "Approvals", icon: APPROVALS_ICON },
   { id: "agents", label: "Agents", icon: AGENTS_ICON },
   { id: "book", label: "Book", icon: BOOK_ICON },
+  { id: "about", label: "About your brain", icon: ABOUT_ICON },
 ];
 
 /** Signs out, then shows the sign-in page with the brain, never the app's own frame. */

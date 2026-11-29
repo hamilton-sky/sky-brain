@@ -20,9 +20,9 @@ import {
   type PartItem,
   type PartLink,
 } from "./brainData.ts";
-import { makeOverlay, type OverlayState } from "./brainOverlay.ts";
+import { makeOverlay } from "./brainOverlay.ts";
+import { useOverlay } from "./useOverlay.ts";
 import { ConnectionList, HatLens } from "./BrainChips.tsx";
-import { AboutBrain } from "./BrainAbout.tsx";
 import { useSearch } from "./useSearch.ts";
 import { FocusCanvas } from "./FocusCanvas.tsx";
 import { sceneOf } from "./focusModel.ts";
@@ -41,6 +41,7 @@ interface BrainCanvas extends HTMLCanvasElement {
   skyBrainOverlay?: ReturnType<typeof makeOverlay>;
 }
 
+const SPLIT_AFTER_MS = 900;
 const REFRESH_MS = 20_000;
 
 export function BrainView({ onClose }: { onClose: () => void }) {
@@ -77,19 +78,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     setAgent(id);
     setTab("agent");
   };
-  const overlay = useRef<OverlayState>({
-    labels: Object.fromEntries(
-      PARTS.map((p) => [p, { name: PART_NAMES[p], count: "" }]),
-    ) as OverlayState["labels"],
-    waiting: {},
-    link: null,
-    still: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    flows: false,
-  });
-  const [flows, setFlows] = useState(false);
-  useEffect(() => {
-    overlay.current.flows = flows;
-  }, [flows]);
+  const { overlay, flows, setFlows } = useOverlay();
   const results = useSearch(data, picked, query);
   // The part under the pointer, as brain.js last reported it.
   const hovered = useRef<Part | null>(null);
@@ -111,7 +100,8 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     [pick],
   );
 
-  // Draw the brain whole and hang the overlay on it; a click on it splits it into its parts.
+  // Draw the brain, hang the overlay on it, and split it once it has formed. (The whole brain,
+  // with what each part is, is the About page, D61.)
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
@@ -128,7 +118,9 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     };
     c.addEventListener("brain:pick", onPick);
     c.addEventListener("brain:hover", onHover);
+    const t = setTimeout(() => splitTo(true), SPLIT_AFTER_MS);
     return () => {
+      clearTimeout(t);
       c.removeEventListener("brain:pick", onPick);
       c.removeEventListener("brain:hover", onHover);
     };
@@ -220,7 +212,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           data-regions="on"
           data-pick=""
           role="img"
-          aria-label="Your brain made of stars. Split, it shows Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind. Use the arrow keys to move between parts."
+          aria-label="Your brain made of stars, split into Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind. Use the arrow keys to move between parts."
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             const part = split ? hovered.current : null;
@@ -231,7 +223,6 @@ export function BrainView({ onClose }: { onClose: () => void }) {
             );
           }}
           onPointerLeave={() => setTip(null)}
-          onClick={() => !splitRef.current && splitTo(true)}
           onDoubleClick={() => picked && setFocus(true)}
           onTouchStart={(e) =>
             (swipeFrom.current = e.touches[0]?.clientX ?? null)
@@ -251,40 +242,28 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           />
         )}
         <div className="bv-title">
-          <h2>
-            {focused
-              ? `Focus: ${PART_NAMES[picked]}`
-              : split
-                ? "Your brain"
-                : "About your brain"}
-          </h2>
+          <h2>{focused ? `Focus: ${PART_NAMES[picked]}` : "Your brain"}</h2>
           <p>
             {focused
               ? "Keepers circle the part; each hat is an arc with its Workers. Esc goes back."
               : split
                 ? "Click a part, or use the arrow keys. Double-click to focus. Coloured sparks are agents working now."
-                : "Four parts of memory, like your own. Click the brain to split it into its parts."}
+                : "Opening…"}
           </p>
         </div>
         {focused && focusData && focusData.hats.length > 0 && (
           <HatLens hats={scene?.hats ?? []} lens={lens} onLens={setLens} />
         )}
         <div className="bv-actions">
-          {!split && <Button onClick={() => splitTo(true)}>Split</Button>}
           {split && !focused && (
-            <>
-              <Button
-                variant="secondary"
-                aria-pressed={flows}
-                onClick={() => setFlows((v) => !v)}
-                title="Show how the parts feed each other"
-              >
-                {flows ? "Hide" : "Connections"}
-              </Button>
-              <Button variant="secondary" onClick={() => splitTo(false)}>
-                Whole
-              </Button>
-            </>
+            <Button
+              variant="secondary"
+              aria-pressed={flows}
+              onClick={() => setFlows((v) => !v)}
+              title="Show how the parts feed each other"
+            >
+              {flows ? "Hide" : "Connections"}
+            </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
             Close
@@ -345,8 +324,6 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           ) : (
             <p className="bv-note">Reading your agents…</p>
           )
-        ) : !split ? (
-          <AboutBrain onSplit={(p) => splitTo(true, p)} />
         ) : (
           <BrainPanel
             data={data && picked ? data[picked] : null}

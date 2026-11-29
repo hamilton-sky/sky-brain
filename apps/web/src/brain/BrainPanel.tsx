@@ -2,7 +2,6 @@
 // the agents that work in it, and what it holds, with a search over that part only.
 import { Button } from "panel-frame-ui";
 import type { ReactNode } from "react";
-import { PartGuideView } from "./BrainAbout.tsx";
 import {
   PART_ABOUT,
   PART_NAMES,
@@ -93,7 +92,6 @@ export function BrainPanel(props: {
         </Button>
       </div>
       <p className="bv-about">{PART_ABOUT[d.part]}</p>
-      <PartGuideView part={d.part} />
       {d.waiting > 0 && (
         <div className="bv-needs">
           <span>
