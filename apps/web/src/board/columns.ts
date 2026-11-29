@@ -26,10 +26,16 @@ export function taskTotal(counts: Goal["counts"]): number {
   );
 }
 
+/** An approved goal with tasks added or changed since: they wait for the person to approve again. */
+function awaitsReapproval(goal: Goal): boolean {
+  return goal.status === "approved" && goal.awaiting_approval > 0;
+}
+
 /** The column a goal belongs in; null for a cancelled goal, which leaves the board. */
 export function columnOf(goal: Goal): Column | null {
   if (goal.status === "cancelled") return null;
-  if (goal.status === "draft" || isHeld(goal)) return "needs";
+  if (goal.status === "draft" || isHeld(goal) || awaitsReapproval(goal))
+    return "needs";
   const { counts } = goal;
   const total = taskTotal(counts);
   if (total > 0 && counts.done === total) return "done";
@@ -38,9 +44,12 @@ export function columnOf(goal: Goal): Column | null {
   return started > 0 ? "run" : "wait";
 }
 
-/** A draft that is not held can be approved in bulk; a held one must be read and released. */
+/**
+ * A draft, or an approved goal whose new tasks wait, can be approved from its card or in bulk;
+ * a held one must be read and released.
+ */
 export function canBulkApprove(goal: Goal): boolean {
-  return goal.status === "draft" && !isHeld(goal);
+  return (goal.status === "draft" || awaitsReapproval(goal)) && !isHeld(goal);
 }
 
 /** Rejecting cancels the goal; any goal still waiting for you can be rejected. */

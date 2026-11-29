@@ -33,6 +33,8 @@ export interface Goal {
   author_kind: "human" | "agent";
   author: string;
   counts: Record<TaskStatus, number>;
+  /** Tasks added or changed after the last approve; they wait until it is approved again. */
+  awaiting_approval: number;
   created_at: string;
 }
 
