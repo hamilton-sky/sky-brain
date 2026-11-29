@@ -1,5 +1,5 @@
 {
-  "id": "8d7d4aaf-efd9-4f64-be16-30348fe22159",
+  "id": "c882423e-fae1-4a4d-b678-795ae94d8596",
   "prevId": "32adf9f6-369b-48e1-9d40-8a4181fdbf06",
   "version": "7",
   "dialect": "postgresql",
@@ -2646,6 +2646,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "holder_branch": {
+          "name": "holder_branch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "lease_expires_at": {
           "name": "lease_expires_at",
           "type": "timestamp with time zone",
@@ -2869,19 +2875,6 @@
           "name": "topic",
           "type": "entry_topic",
           "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "memory_type": {
-          "name": "memory_type",
-          "type": "memory_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "for_agent": {
-          "name": "for_agent",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -3181,19 +3174,6 @@
           "name": "topic",
           "type": "entry_topic",
           "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "memory_type": {
-          "name": "memory_type",
-          "type": "memory_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "for_agent": {
-          "name": "for_agent",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -4298,11 +4278,6 @@
       "name": "memory_layer",
       "schema": "public",
       "values": ["core", "long", "short", "working"]
-    },
-    "public.memory_type": {
-      "name": "memory_type",
-      "schema": "public",
-      "values": ["episodic", "semantic", "procedural"]
     },
     "public.summary_source": {
       "name": "summary_source",

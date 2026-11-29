@@ -28,8 +28,10 @@ is the brain's working memory: what is being done now.
 
 Write the goal's `body` as "what done looks like", in plain words. Split it into tasks that each
 fit in one sitting. Use `depends_on` (index of an earlier task in the same call, or an existing
-task id) for order, and `files` for the paths a task touches, so two tasks on the same files
-never run at once.
+task id) for order, and `files` for the exact paths a task touches, so two tasks on the same files
+never run at once on one branch. List files, not whole folders: a folder locks every file under
+it. When you claim, pass `branch` (your git branch): tasks headed to different branches do not
+block each other, because git merges them. A claim with no branch locks against every branch.
 
 ## Its APIs (generated)
 
@@ -46,7 +48,7 @@ never run at once.
 - **attach_document** · writes · `goal_id`, `entry_id` → attaches a captured document to the goal's
   card. Capture it first; its summary is what the card shows.
 - **next_task** · read-only · `project_id`, `goal_id?` → `task` or `null`.
-- **claim_task** · writes · `task_id` → the task, `claim_seq`, lease end, and the context packet.
+- **claim_task** · writes · `task_id`, `branch?` → the task, `claim_seq`, lease end, and the context packet.
 - **renew_task** · writes · `task_id`, `claim_seq` → 10 more minutes.
 - **release_task** · writes · `task_id`, `claim_seq` → back to ready, no attempt counted.
 - **report_task** · writes · `task_id`, `claim_seq`, `outcome`; `proof` if done, `reason` if
@@ -55,7 +57,7 @@ never run at once.
 ## Recipe: do the next ready task
 
 1. `next_task { project_id }`. If `task: null`, tell the person nothing is ready and stop.
-2. `claim_task { task_id }`. Keep `claim_seq`. Read the context packet.
+2. `claim_task { task_id, branch }`. Keep `claim_seq`. Read the context packet.
 3. Work. Every ~8 minutes: `renew_task { task_id, claim_seq }`.
 4. `report_task { outcome: "done", proof, lessons? }`, or `outcome: "failed", reason`.
    If you must stop without finishing: `release_task`.

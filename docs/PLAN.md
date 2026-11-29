@@ -358,7 +358,10 @@ the same checks. REST routes:
 
 A task is ready when its goal is approved by the caller's own person and not held, its text is
 the text that was approved, every dependency is done, and it is pending (or its lease ran out).
-A claim also waits while another live lease in the project holds an overlapping file. A browser
+A claim also waits while another live lease in the project holds an overlapping file on the same
+branch: a claim may name the git `branch` its work goes to (D58), and two claims that both name
+a branch and name different ones never block each other; a claim with no branch locks against
+every branch. The holder shows its branch. A browser
 session's writes must send `application/json` (415 `json_required` otherwise), so a cross-site
 form cannot approve anything. The web page at `/` is built for fast review. "Today" is a digest
 of up to ten goals waiting for the person (drafts and held goals, longest-waiting first) with a

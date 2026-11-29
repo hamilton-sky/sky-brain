@@ -35,10 +35,26 @@ import {
 
 export const LEASE_SECONDS = 600;
 
-/** 409 `files_busy` when another task of the project holds a live lease on an overlapping path. */
-async function assertFilesFree(tx: DbOrTx, task: TaskRow, now: Date) {
+/**
+ * Two claims share a lock scope unless both name a branch and the branches differ (D58): work
+ * headed to different branches merges through git, not through the lock.
+ */
+function sameScope(a: string | null, b: string | null): boolean {
+  return a === null || b === null || a === b;
+}
+
+/**
+ * 409 `files_busy` when another task of the project holds a live lease on an overlapping path
+ * in the same lock scope.
+ */
+async function assertFilesFree(
+  tx: DbOrTx,
+  task: TaskRow,
+  branch: string | null,
+  now: Date,
+) {
   const running = await tx
-    .select({ files: tasks.files })
+    .select({ files: tasks.files, branch: tasks.holderBranch })
     .from(tasks)
     .where(
       and(
@@ -48,7 +64,10 @@ async function assertFilesFree(tx: DbOrTx, task: TaskRow, now: Date) {
         gt(tasks.leaseExpiresAt, now),
       ),
     );
-  if (running.some((r) => overlaps(task.files, r.files))) {
+  const busy = running.some(
+    (r) => sameScope(branch, r.branch) && overlaps(task.files, r.files),
+  );
+  if (busy) {
     throw new HttpError(
       409,
       "files_busy",
@@ -63,7 +82,13 @@ function refused(task: TaskRow, now: Date): HttpError {
     : new HttpError(409, "not_ready", "The task is not ready.");
 }
 
-async function claimTask(tx: DbOrTx, req: Request, id: string, t: Date) {
+async function claimTask(
+  tx: DbOrTx,
+  req: Request,
+  id: string,
+  branch: string | null,
+  t: Date,
+) {
   const actor = actorOf(req);
   const { task, role } = await findTask(tx, actor, id);
   assertRunScope(req, task);
@@ -84,7 +109,7 @@ async function claimTask(tx: DbOrTx, req: Request, id: string, t: Date) {
     const [current] = await tx.select().from(tasks).where(eq(tasks.id, id));
     throw refused(current ?? task, t);
   }
-  await assertFilesFree(tx, before, t);
+  await assertFilesFree(tx, before, branch, t);
   const who = auditActor(actor);
   const deviceId = runContextOf(req)?.deviceId ?? null;
   const [after] = await tx
@@ -94,6 +119,7 @@ async function claimTask(tx: DbOrTx, req: Request, id: string, t: Date) {
       holderActor: who.actor,
       holderPerson: personOf(actor),
       holderDevice: deviceId,
+      holderBranch: branch,
       leaseExpiresAt: new Date(t.getTime() + LEASE_SECONDS * 1000),
       claimSeq: sql`${tasks.claimSeq} + 1`,
       updatedAt: t,
@@ -128,6 +154,7 @@ async function claimTask(tx: DbOrTx, req: Request, id: string, t: Date) {
       via: "claim",
       claim_seq: after.claimSeq,
       device_id: deviceId,
+      branch,
     },
   });
   return after;
@@ -141,9 +168,11 @@ export function claimHandler(options: {
   const { db, now } = options;
   return async (req, res) => {
     const id = pathId(req);
-    parseRequest(ClaimRequestSchema, req.body ?? {});
+    const { branch } = parseRequest(ClaimRequestSchema, req.body ?? {});
     const t = now();
-    const row = await db.transaction((tx) => claimTask(tx, req, id, t));
+    const row = await db.transaction((tx) =>
+      claimTask(tx, req, id, branch ?? null, t),
+    );
     const deps = await dependsOnMany(db, [row.id]);
     // The context packet (BUILD-PLAN step 2): data about the person and the task, never a command.
     const context = await buildPacket(

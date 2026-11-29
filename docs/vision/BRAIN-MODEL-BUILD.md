@@ -3,7 +3,7 @@
 **Status:** plan, 29 Nov 2026, for [BRAIN-MODEL.md](BRAIN-MODEL.md) (D53, D54, D55) and the
 focus-mode mock in [brain-model/brain-focus.html](brain-model/brain-focus.html). Tracked on the
 sky-brain board as the goal "Build the brain model (D53-D55)". Decisions made while building are
-D56 to D58 in [DECISIONS.md](../DECISIONS.md).
+D56, D57 and D59 in [DECISIONS.md](../DECISIONS.md).
 
 Not in scope: the deep research on agent self-improvement (still an open question to shammai),
 board triggers and activations (D25 part 4) and per-agent scopes (D25 part 2). The Coach and the
@@ -22,7 +22,7 @@ Consolidator are built as recipes an agent follows in the person's own model, li
 
 ## PR A: the memory type (D56)
 
-**Data.** Migration `0016_memory-type`: enum `memory_type` (`episodic`, `semantic`,
+**Data.** Migration `0017_memory-type`: enum `memory_type` (`episodic`, `semantic`,
 `procedural`) and two nullable columns on `entries` and `entry_versions` through `entryText()`, so
 both are versioned like the rest of the text:
 
@@ -63,7 +63,7 @@ not another profile's, and nothing from another workspace.
 
 ## PR B: Keepers, Workers and the hat and agent menu (D57)
 
-**Data.** Migration `0017_profile-hat`: nullable `hat_id` and `template` on `agent_profiles`.
+**Data.** Migration `0018_profile-hat`: nullable `hat_id` and `template` on `agent_profiles`.
 A Worker may be bound to one hat (its Workers appear under that hat); a Keeper never has a hat
 (check constraint). `template` names the built-in template it came from.
 
@@ -113,7 +113,7 @@ Keeper with a hat); activity is per person; whoami menu with and without a bound
 returns only the person's own profile and skills; approval with a `memory_type` applies the type
 as the person's version; an agent cannot set a type on an approved entry any other way.
 
-## PR C: the brain view's Focus mode (D58)
+## PR C: the brain view's Focus mode (D59)
 
 Built into the existing brain view (`apps/web/src/brain/`), in the same constellation style, from
 the mock:
