@@ -198,7 +198,7 @@ export const brainScript = `"use strict";
     var still = reduce.matches;
     var el = still ? 99999 : now - t0;
     var dt = lastNow ? Math.min(64, now - lastNow) : 16; lastNow = now;
-    ex = Math.abs(exAim - ex) < 0.001 ? exAim : ex + (exAim - ex) * (still ? 1 : Math.min(1, dt * 0.004));
+    ex = Math.abs(exAim - ex) < 0.001 ? exAim : ex + (exAim - ex) * (still ? 1 : Math.min(1, dt * 0.0018));
     if (!still) yawCur += dt * 0.00016 * (1 - ex);
     if (ex > 0) { var dyw = Math.atan2(Math.sin(1.15 - yawCur), Math.cos(1.15 - yawCur)); yawCur += dyw * (still ? 1 : Math.min(1, dt * 0.004)) * ex; }
     var yaw = still && !ex ? yaw0 : yawCur + (still ? 0 : Math.sin(el * 0.0004) * 0.12 * ex);
