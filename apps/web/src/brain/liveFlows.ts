@@ -1,4 +1,4 @@
-// What is moving between the parts right now (D65): the brain view draws an arrow only for these.
+// What is moving between the parts right now (D66): the brain view draws an arrow only for these.
 // Agents holding a Board task read Self-memory and Long-term memory for it, agents write lessons
 // into the Inbox, and Inbox notes wait for the person to keep them in Long-term or Self-memory.
 // Pure helpers, so they test without the network.

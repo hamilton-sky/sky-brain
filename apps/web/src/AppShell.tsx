@@ -14,7 +14,8 @@ import {
 import { RailTips, RailToggle, useRail } from "./SidebarRail.tsx";
 import "./rail.css";
 
-export type Page = "board" | "approvals" | "agents" | "book" | "about";
+export type Page =
+  "board" | "approvals" | "agents" | "schedules" | "book" | "about";
 
 declare global {
   interface Window {
@@ -42,6 +43,12 @@ const APPROVALS_ICON = (
     <path d="M6.8 10.2 9 12.4l4.2-4.6" />
   </svg>
 );
+const SCHEDULES_ICON = (
+  <svg viewBox="0 0 20 20" aria-hidden="true" data-icon>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M10 6v4.2l2.8 1.8" />
+  </svg>
+);
 const BOOK_ICON = (
   <svg viewBox="0 0 20 20" aria-hidden="true" data-icon>
     <path d="M10 5.5C8.5 4.2 6.3 3.6 3.5 3.8v11.4c2.8-.2 5 .4 6.5 1.7 1.5-1.3 3.7-1.9 6.5-1.7V3.8c-2.8-.2-5 .4-6.5 1.7Z" />
@@ -64,6 +71,7 @@ const PAGES: { id: Page; label: string; icon: ReactNode }[] = [
   { id: "board", label: "Board", icon: BOARD_ICON },
   { id: "approvals", label: "Approvals", icon: APPROVALS_ICON },
   { id: "agents", label: "Agents", icon: AGENTS_ICON },
+  { id: "schedules", label: "Schedules", icon: SCHEDULES_ICON },
   { id: "book", label: "Book", icon: BOOK_ICON },
   { id: "about", label: "About your brain", icon: ABOUT_ICON },
 ];

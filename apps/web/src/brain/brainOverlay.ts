@@ -1,6 +1,6 @@
 // What the brain view draws over the split star brain (brain.js calls it every frame, through
 // canvas.skyBrainOverlay): each part's name and count, a moving arc between two parts when an
-// item links them, and arrows for the flows carrying something now (D65), or every flow with
+// item links them, and arrows for the flows carrying something now (D66), or every flow with
 // Connections on. Rings are Focus mode's only (D62).
 import type { Part } from "./brainData.ts";
 

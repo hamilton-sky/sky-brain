@@ -2,6 +2,8 @@
 // no item text, only where to go. "Approve" posts with the person's own session cookie, exactly
 // like the button on the page; if that fails (signed out, expired, changed) the page opens instead.
 const APPROVAL_PATH = /^\/a\/([0-9a-f-]{36})$/i;
+// A Keeper asking to run (D65) opens the Schedules page, where the person approves the job.
+const SCHEDULES_PATH = "/schedules";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) =>
@@ -18,13 +20,19 @@ self.addEventListener("push", (event) => {
   const match =
     typeof data.path === "string" ? APPROVAL_PATH.exec(data.path) : null;
   const items = Number.isInteger(data.items) ? data.items : 1;
+  const keeper = !match && data.path === SCHEDULES_PATH;
   event.waitUntil(
     self.registration.showNotification("sky-brain", {
-      body: "An agent is waiting for your approval.",
-      tag: match ? match[1] : "sky-brain",
+      body: keeper
+        ? "A Keeper is asking to run."
+        : "An agent is waiting for your approval.",
+      tag: match ? match[1] : keeper ? "sky-brain-keeper" : "sky-brain",
       icon: "/app/icon-192.png",
-      requireInteraction: true,
-      data: { path: match ? match[0] : "/", id: match ? match[1] : null },
+      requireInteraction: !keeper,
+      data: {
+        path: match ? match[0] : keeper ? SCHEDULES_PATH : "/",
+        id: match ? match[1] : null,
+      },
       actions: match
         ? [
             {

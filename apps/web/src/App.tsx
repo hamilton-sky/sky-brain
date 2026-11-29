@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FormFooter, useFormSubmit } from "./FormFooter.tsx";
 import { api, ApiError, type Me, type Project } from "./api.ts";
 import { Agents } from "./Agents.tsx";
+import { Schedules } from "./schedules/Schedules.tsx";
 import { ApprovalLink, Approvals } from "./Approvals.tsx";
 import { Notify } from "./Notify.tsx";
 import { RenameProject } from "./RenameProject.tsx";
@@ -168,6 +169,14 @@ function Root() {
           />
           <Notify />
           <Approvals />
+        </>
+      ) : page === "schedules" ? (
+        <>
+          <PageHeader
+            title="Schedules"
+            description="When each Keeper looks after your brain, and whether it asks you first."
+          />
+          <Schedules />
         </>
       ) : page === "board" ? (
         <>
