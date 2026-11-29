@@ -13,6 +13,7 @@ https://claude.ai/artifact/PehQqu9bT9T67xKjVpsJgR.
 | Vision research | `vision.html` (summary) | https://claude.ai/artifact/GHqQhnKUHh1cWBq2crmACb (live doc) |
 | Agents and board | `agents.html` (summary) | https://claude.ai/artifact/1Z5BxT77Pn9bSvf97BCQrc (live doc) |
 | Human memory research | `../HUMAN-MEMORY.md` (not a tab yet) | https://claude.ai/artifact/XeikKAahzyCFfoRv8wdoRZ (live doc) |
+| Brain model: hats, brain parts and agents (D53) | `../BRAIN-MODEL.md` (not a tab yet) | https://claude.ai/artifact/GDMzFp2CQTTANjb1bQc4xv (live doc) |
 | Memory schema (latest proposal) | `../schema/MEMORY-SCHEMA.md` (not a tab yet) | https://claude.ai/artifact/V3VicyoEWLRUchmTLwgT3v |
 
 All pages were checked against the Architecture page on 15 Nov 2026. The two live docs

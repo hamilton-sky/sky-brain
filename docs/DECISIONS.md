@@ -862,3 +862,22 @@ and report it when done, never all at the end.
 **Why:** shammai approved a goal on the board, then opened the link and could not approve it: the
 goal's pin had changed, so the page refused it as changed.
 **Keeps:** D31/D39 (only a person decides; what was shown is what is applied).
+
+### D53. Brain model: three memory types, layer × type grid, Keepers and hat Workers (open)
+
+**Date:** 2026-11-29. **Raised by:** shammai. **Status:** proposed, not built.
+**Proposal** ([vision/BRAIN-MODEL.md](vision/BRAIN-MODEL.md)): long-term memory follows Tulving
+and Squire's split into episodic, semantic and procedural memory, as an optional `memory_type`
+field on entry versions (beside `kind` and `topic`), not as separate tables. The brain is a grid
+of layer (About me, Notebooks, Inbox, Board) × memory type, run by four processes: encoding,
+consolidation, retrieval and forgetting. Retrieval stays server code; the others are owned by
+agents that only propose. Agents come in two kinds: Keepers (Secretary for the Inbox, Librarian
+for the Notebooks, later the Consolidator; the VISION.md Stewards renamed) work under every hat
+and care for the brain; Workers (Builder, Reviewer...) belong to a hat, which picks both the brain
+parts in focus and the Workers that appear. Every agent is a profile scoped to brain parts (D25,
+D26). Start with three agents. First slice: the `memory_type` field, then the Secretary triaging
+the Inbox through one approval request with "Save to" per item (D39).
+**Open:** see the doc's open questions (who may set the type, Keepers across hats, renames,
+procedural entries as skills, Hebrew labels).
+**Keeps:** agents propose, people approve (hard rule 3, D31); sky-brain calls no LLM except
+embeddings (BUILD-PLAN rule 5); a hat only narrows (D30); generic fixed tables.
