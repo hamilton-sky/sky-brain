@@ -446,12 +446,13 @@ Turning rings belong to Focus mode only, and the fixed map of how the parts conn
 About page (D62).
 
 **About your brain** (`/about`, in the sidebar after Book, D62) shows the brain whole, sized as on
-the sign-in page, with the sign-in page's story. A click on the brain, or Split into parts (for a
+the sign-in page, with the sign-in page's story. A click on the brain, or Show its parts (for a
 phone), splits it; a part chip picks a part and brings its card into view; Whole brain puts it
 back, and **Connections** (D61) draws the five flows between the parts as moving arrows:
 Self-memory and Long-term memory feed the Board, a finished task sends lessons to the Inbox, and the
 Inbox is kept into Long-term memory (or by the Consolidator at night) and into Self-memory. On a
-phone the arrows carry numbers. Reduced motion keeps all of it still. A card per part gives its kind of memory, who writes it,
+phone the arrows carry numbers. Reduced motion keeps all of it still. A Cards / Table switch (remembered per browser) shows the parts as a card each or as one table
+comparing them side by side; each gives its kind of memory, who writes it,
 whether it fades, an example, and the part of a person's brain it copies; the page ends with how
 the parts connect. It reads nothing and changes nothing.
 
