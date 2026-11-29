@@ -60,6 +60,7 @@ export function toWireGoal(
     approved_by: row.approvedBy,
     approved_at: row.approvedAt?.toISOString() ?? null,
     quarantined_because: row.quarantinedBecause,
+    archived_at: row.archivedAt?.toISOString() ?? null,
     author_kind: row.authorKind,
     author: row.author,
     on_behalf_of: row.onBehalfOf,

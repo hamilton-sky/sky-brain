@@ -32,6 +32,8 @@ export interface Goal {
   status: "draft" | "approved" | "cancelled";
   approved_by: string | null;
   quarantined_because: string | null;
+  /** Set when the person archived it; it leaves the board. */
+  archived_at: string | null;
   author_kind: "human" | "agent";
   author: string;
   counts: Record<TaskStatus, number>;
@@ -226,8 +228,20 @@ export const api = {
       body,
       executor: "single",
     }),
-  goalAction: (goalId: string, action: "approve" | "cancel" | "release") =>
-    request<{ goal: Goal }>("POST", `/api/v1/goals/${goalId}/${action}`),
+  goalAction: (
+    goalId: string,
+    action:
+      | "approve"
+      | "cancel"
+      | "release"
+      | "archive"
+      | "unarchive"
+      | "send-to-long-term",
+  ) =>
+    request<{
+      goal: Goal;
+      keeper_job?: { queued: boolean; reason?: string };
+    }>("POST", `/api/v1/goals/${goalId}/${action}`),
   releaseTaskText: (taskId: string) =>
     request<unknown>("POST", `/api/v1/tasks/${taskId}/release-text`),
   agents: () =>

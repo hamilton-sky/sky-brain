@@ -83,6 +83,19 @@ record made at the end.
 5. The person may say "be the Librarian" at any time: `role` again. Your writes are still signed
    by the app's own binding, and a role adds no rights.
 
+## keeper-jobs: do the Keepers' waiting jobs (D60)
+Every capture into an Inbox queues a Secretary job; items the person keeps in Long-term memory,
+and a done goal they send there, queue a Librarian job. The jobs wait on the Board in the brain's
+**Keepers** project and run only once the person approved that Keeper's standing goal. Run this
+recipe when the person asks, or from their scheduled routine (hourly is plenty).
+1. `list_projects`, and take the project with slug `keepers` (none: nothing has been queued yet)
+2. `next_task { project_id }` (stop if `null`), then `claim_task { task_id }`
+3. Do what the job says: its body names the recipe (`triage-inbox`, `sort-long-term` or
+   `file-goal`) and the role to load with `role`. What you capture while you hold the job does not
+   queue another one.
+4. `report_task { outcome: "done", proof: { summary: "<approval id or what you found>" } }`, and
+   give the person any approval link. Then back to step 2.
+
 ## triage-inbox: the Secretary goes through the Inbox
 1. `role { slug: "secretary" }` (if the person has that role)
 2. `search { layer: "short" }` with no `q`: the newest Inbox items
@@ -102,6 +115,18 @@ record made at the end.
 4. Duplicates, stale entries and missing links: `capture { kind: "observation", refs: [ids] }`
    with the merge, archive or link you propose. Never delete.
 5. Lessons the Coach proposed, once approved: suggest the notebook they belong in.
+
+## file-goal: the Librarian files a done goal in Long-term memory
+The person pressed "Send to long-term memory" on a done goal; the job names the goal.
+1. `role { slug: "librarian" }`
+2. `get_goal { goal_id }`: its tasks, proof, documents and lessons
+3. `list_memories`: the person's notebooks in Long-term memory, to pick the one it belongs in
+4. `capture { kind: "fact", memory_type: "episodic", title: "<goal title>: what was done",
+   body, summary, questions, refs: ["goal:<id>", PR links] }`: what was done, what was decided and
+   what was learned, in a few paragraphs. A decision worth its own entry: a second capture, kind
+   `decision`, `memory_type: "semantic"`.
+5. One `request_approval` with an item per entry, each with `save_to` (the notebook) and
+   `memory_type`, and give the person the link. Once kept, they may archive the goal.
 
 ## goal-debrief: the Coach looks back on a finished goal
 Run it in the same session as the report of the goal's last task.
