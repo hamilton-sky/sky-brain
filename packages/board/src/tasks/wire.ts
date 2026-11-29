@@ -45,6 +45,7 @@ export function countTasks(
 export function toWireGoal(
   row: GoalRow,
   counts: Record<TaskStatus, number>,
+  awaitingApproval: number,
 ): Goal {
   return {
     id: row.id,
@@ -63,6 +64,7 @@ export function toWireGoal(
     author: row.author,
     on_behalf_of: row.onBehalfOf,
     counts,
+    awaiting_approval: row.status === "approved" ? awaitingApproval : 0,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
   };

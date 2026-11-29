@@ -287,6 +287,10 @@ describe("POST /api/v1/goals/:id/tasks", () => {
     expect(added.pinned).toBe(false);
     const got = await as(w.owner).get(`/api/v1/tasks/${added.id}`);
     expect(got.body.task.pinned).toBe(false);
+    const awaiting = async () =>
+      (await as(w.owner).get(`/api/v1/goals/${g.id}`)).body.goal
+        .awaiting_approval;
+    expect(await awaiting()).toBe(1);
     const approve = await as(w.owner).post(`/api/v1/goals/${g.id}/approve`);
     expect(approve.status).toBe(200);
     expect(approve.body.pinned).toBe(1);
@@ -294,6 +298,7 @@ describe("POST /api/v1/goals/:id/tasks", () => {
     expect(after.body.task.pinned).toBe(true);
     const oldGot = await as(w.owner).get(`/api/v1/tasks/${old.id}`);
     expect(oldGot.body.task.pinned).toBe(true);
+    expect(await awaiting()).toBe(0);
   });
 
   it("a viewer, and a viewer run token, get 403 role_cannot_write; nothing stored", async () => {
