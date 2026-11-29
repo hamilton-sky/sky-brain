@@ -4,7 +4,7 @@ Whole sequences for common jobs. Each step is one call. Each recipe is also serv
 prompt with the same name, where the client supports prompts.
 
 ## session-start: start a session in this brain
-1. `book`
+1. `book`, then `recipe:pick-role` when the app is not bound to a role
 2. `context { q: "<the person's request>" }`, or open the layer chapter that fits
 3. Follow the recipe it finds, or read the chapter.
 4. If the request is real work, not a quick answer: `recipe:track-work`.
@@ -73,3 +73,59 @@ record made at the end.
 1. `report_task { outcome: "done", proof, lessons: [≤3, each with a summary] }`
 2. If a lesson is about how to use sky-brain itself: `propose_book_page { kind: "note", ... }`
    (when that tool exists)
+
+## pick-role: offer the hat and agent menu (D55)
+1. `whoami`: read `menu`. Each hat lists its Workers; Keepers have no hat and see every hat.
+2. If `menu.suggested` is set, the app is bound: load that role and skip the menu.
+3. Otherwise show the person a short menu (each hat with its Workers, then the Keepers), mark the
+   one that fits their request, and let them pick or name another.
+4. `role { slug }` for the pick: follow its instructions and skills; pass the hat on memory calls.
+5. The person may say "be the Librarian" at any time: `role` again. Your writes are still signed
+   by the app's own binding, and a role adds no rights.
+
+## triage-inbox: the Secretary goes through the Inbox
+1. `role { slug: "secretary" }` (if the person has that role)
+2. `search { layer: "short" }` with no `q`: the newest Inbox items
+3. For each item, `context { q: "<its topic>" }`. Use the hat it was captured under as the first
+   clue for where it belongs.
+4. Pick a `memory_type` (episodic, semantic, procedural) and a route: a notebook in Long-term
+   memory (`save_to`), a project's Board (`propose_goal` or `add_tasks`), a Self-memory
+   suggestion, or let it fade (leave it out).
+5. One `request_approval` with an item per entry, each with `save_to` and `memory_type`, and give
+   the person the link. Skipped items stay in the Inbox and fade.
+
+## sort-long-term: the Librarian keeps Long-term memory in order
+1. `role { slug: "librarian" }`
+2. `search { layer: "long" }` with no `q`, a page at a time; `get` what needs a closer look
+3. An entry with no type or the wrong one: an item `{ kind: "entry", id, memory_type }` in one
+   `request_approval` (it works on approved entries too; a yes is the person's new version).
+4. Duplicates, stale entries and missing links: `capture { kind: "observation", refs: [ids] }`
+   with the merge, archive or link you propose. Never delete.
+5. Lessons the Coach proposed, once approved: suggest the notebook they belong in.
+
+## goal-debrief: the Coach looks back on a finished goal
+Run it in the same session as the report of the goal's last task.
+1. `role { slug: "coach" }` if the person has it
+2. `get_goal { goal_id }`: every task, its proof, failures and reports
+3. Up to 5 lessons per Worker: `capture { kind, title, body, summary, memory_type:
+   "procedural", for_agent: "<that Worker's slug>", topic: "lesson", refs: [task ids] }` for
+   know-how; facts and decisions as `semantic`, untagged.
+4. `request_approval` with the lessons; once approved they are that Worker's skills.
+
+## coach-instructions: the Coach proposes better instructions (weekly)
+1. `role { slug: "coach" }`
+2. For each agent: `search { q: "<its slug>" }` and count how many of its proposals were approved,
+   rejected or changed, and why (comments on them).
+3. For a change worth making, one entry: `capture { kind: "hypothesis", memory_type:
+   "procedural", for_agent: "<slug>", title: "Instruction change: ...", body: "Old line: ...
+   New line: ... Evidence: <ids>", refs: [ids] }`. Approving it is the change; you never edit
+   instructions.
+4. After the agent's next 5 tasks, compare. If it got worse, propose the rollback the same way.
+
+## consolidate: the Consolidator's nightly run
+1. `role { slug: "consolidator" }`
+2. `search { layer: "short" }`: at most 30 recent entries, then `context` on each topic
+3. A semantic entry only when 3 or more independent episodes agree (copies of one source count
+   once); a lesson seen twice becomes one procedural entry for its agent; a contradiction with an
+   approved entry becomes a "still true?" observation with both ids.
+4. Keep every episode. Send it all as one `request_approval` of at most 10 items: the Digest.

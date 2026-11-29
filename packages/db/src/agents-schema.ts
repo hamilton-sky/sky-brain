@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AgentKind } from "@sky-brain/shared/agents";
 import { createdAt, id } from "./columns.ts";
+import { hats } from "./hats-schema.ts";
 
 export const agentProfiles = pgTable(
   "agent_profiles",
@@ -22,6 +23,13 @@ export const agentProfiles = pgTable(
     slug: text("slug").notNull(),
     displayName: text("display_name").notNull(),
     kind: text("kind").$type<AgentKind>().notNull(),
+    /**
+     * A Worker's hat (D57): it appears under that hat. Checked against the person's own brains
+     * on write; a deleted hat leaves the Worker under none.
+     */
+    hatId: uuid("hat_id").references(() => hats.id, { onDelete: "set null" }),
+    /** The built-in template (packages/shared/src/agent-templates.ts) it came from. */
+    template: text("template"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -29,6 +37,11 @@ export const agentProfiles = pgTable(
     // The composite target of agent_bindings' foreign key.
     unique("agent_profiles_id_user_unique").on(t.id, t.userId),
     check("agent_profiles_kind", sql`${t.kind} in ('worker', 'steward')`),
+    // Keepers work under every hat (D54): never bound to one.
+    check(
+      "agent_profiles_keeper_no_hat",
+      sql`${t.kind} <> 'steward' or ${t.hatId} is null`,
+    ),
   ],
 );
 

@@ -133,7 +133,7 @@ export function registerBookTool(
       description:
         "How to use sky-brain. No id: the contents, the five rules and what is in each layer " +
         "now. An id: one chapter (start-here, about-me, notebooks, inbox, board, across, " +
-        "approval, recipes, errors, your-pages) or the chapter for a tool name.\n\n" +
+        "approval, recipes, errors, your-pages, brain-model) or the chapter for a tool name.\n\n" +
         "Use when: you are new to this brain, a request spans several layers, or a call failed " +
         "and you need the right order of steps (recipes, errors).",
       inputSchema: z.object({

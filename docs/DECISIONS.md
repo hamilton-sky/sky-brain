@@ -939,3 +939,20 @@ me" as Self-memory and "Notebooks" as Long-term memory, in the web, the sign-in 
 and the tool descriptions; stored names and arguments stay. Type labels are Hebrew when the
 browser's language is Hebrew.
 **Keeps:** D22 (kind and trust), D54 (skills per profile), hard rules 3 and 7.
+
+### D57. Keepers and Workers are built: templates, hat Workers, the menu, `role`, typed approvals
+
+**Date:** 2026-11-29. **Decided by:** shammai asked to build the brain model; details settled
+while building ([vision/BRAIN-MODEL-BUILD.md](vision/BRAIN-MODEL-BUILD.md)).
+**Decision:** agent profiles gain `template` and a Worker's `hat_id` (a Keeper never has one).
+Seven built-in templates carry numbered instructions: Secretary, Librarian, Coach, Consolidator
+(Keepers) and Builder, Reviewer, Product owner (Workers). An agent's instructions are its
+template's lines plus its skills (approved procedural entries tagged for it, D54); the Coach
+changes instructions only by proposing such an entry (old line, new line, evidence), so approving
+is the change and entry versions keep every earlier one. `whoami` returns the hat and agent menu;
+the read-only tool `role { slug }` loads a role for the session without changing who signs the
+writes. Approval items carry a suggested `memory_type`, and an approved entry can be asked about
+only to re-type it. The Agents page shows each role's hat, what it is doing now and its
+instructions. Keepers run as book recipes in the person's model; the Coach's recipes are a first
+version until the research on agent self-improvement (D55, still open) refines them.
+**Keeps:** hard rules 1 to 3 and 7; D26 (a role adds no rights); generic tables.

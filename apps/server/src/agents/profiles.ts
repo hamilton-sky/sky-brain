@@ -25,6 +25,8 @@ function toWire(row: ProfileRow): AgentProfile {
     slug: row.slug,
     display_name: row.displayName,
     kind: row.kind,
+    hat_id: row.hatId,
+    template: row.template,
     created_at: row.createdAt.toISOString(),
   };
 }
@@ -54,6 +56,8 @@ export async function createProfile(
       slug: request.slug,
       displayName: request.display_name,
       kind: request.kind,
+      template: request.template ?? null,
+      hatId: request.hat_id ?? null,
     })
     .onConflictDoNothing()
     .returning();

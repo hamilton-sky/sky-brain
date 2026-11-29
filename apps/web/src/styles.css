@@ -276,6 +276,26 @@ button.mt-chip[aria-pressed="true"] {
   gap: 0.4rem;
   margin: 0.5rem 0 0.75rem;
 }
+
+/* Agent roles (D57). */
+.role-row {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--pf-border);
+}
+.role-row:last-of-type {
+  border-bottom: 0;
+}
+.role-instructions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.role-instructions ol,
+.role-instructions ul {
+  margin: 0.4rem 0;
+  padding-inline-start: 1.3rem;
+}
 /* A square button holding only an icon (its name is in aria-label and title). */
 .pf-button.icon-button {
   padding-inline: 0;

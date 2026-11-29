@@ -3,6 +3,8 @@
 import type { CommentColor, EntryComment } from "@sky-brain/shared/comments";
 import type { Hat } from "@sky-brain/shared/hats";
 import type { MemoryType } from "@sky-brain/shared/memory";
+import type { AgentActivity, AgentProfile } from "@sky-brain/shared/agents";
+import type { ApprovalItem } from "@sky-brain/shared/approvals";
 
 export interface Me {
   kind: "human" | "agent";
@@ -91,12 +93,7 @@ export interface Entry {
 
 // Comments on a document: the shared wire types (types only, so nothing of zod reaches the page).
 export type { CommentColor, EntryComment } from "@sky-brain/shared/comments";
-export interface AgentProfile {
-  id: string;
-  slug: string;
-  display_name: string;
-  kind: "worker" | "steward";
-}
+export type { AgentProfile, AgentActivity } from "@sky-brain/shared/agents";
 
 export interface ConnectedApp {
   client_id: string;
@@ -117,7 +114,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(
-  method: "GET" | "POST" | "DELETE",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -242,12 +239,21 @@ export const api = {
     slug: string,
     display_name: string,
     kind: AgentProfile["kind"],
+    extra: { template?: string; hat_id?: string } = {},
   ) =>
     request<{ profile: AgentProfile }>("POST", "/api/v1/agents/profiles", {
       slug,
       display_name,
       kind,
+      ...extra,
     }),
+  setProfileHat: (id: string, hat_id: string | null) =>
+    request<unknown>("PATCH", `/api/v1/agents/profiles/${id}`, { hat_id }),
+  agentActivity: (id: string) =>
+    request<{ activity: AgentActivity }>(
+      "GET",
+      `/api/v1/agents/profiles/${id}/activity`,
+    ).then((r) => r.activity),
   deleteAgentProfile: (id: string) =>
     request<null>("DELETE", `/api/v1/agents/profiles/${id}`),
   bindApp: (client_id: string, profile_id: string | null) =>
@@ -273,20 +279,7 @@ export const api = {
     }),
 };
 
-export interface ApprovalItem {
-  kind: "goal" | "entry";
-  id: string;
-  title: string;
-  state: string;
-  changed: boolean;
-  /** Entries: the memory it is in now. */
-  memory_id: string | null;
-  /** Entries: where the agent suggests keeping it. */
-  save_to: string | null;
-  outcome: "approved" | "rejected" | "skipped" | null;
-  /** When kept in another memory: the new entry there. */
-  saved_as: string | null;
-}
+export type { ApprovalItem } from "@sky-brain/shared/approvals";
 
 /** A memory an approved entry can be kept in. */
 export interface ApprovalTarget {
@@ -300,6 +293,7 @@ export interface ItemDecision {
   id: string;
   action: "approve" | "reject" | "skip";
   save_to?: string;
+  memory_type?: MemoryType | null;
 }
 
 export interface Approval {

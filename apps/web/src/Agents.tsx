@@ -2,7 +2,6 @@
 // connected app acts as. Everything an agent writes then carries that role as its byline.
 import {
   Alert,
-  Badge,
   Button,
   Card,
   Select,
@@ -12,16 +11,9 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { FormFooter, useFormSubmit } from "./FormFooter.tsx";
 import { HatsCard } from "./Hats.tsx";
+import { RoleRow } from "./RoleRow.tsx";
+import { AGENT_TEMPLATES } from "@sky-brain/shared/agent-templates";
 import { api, type AgentProfile, type ConnectedApp, type Hat } from "./api.ts";
-
-const TEMPLATES: { slug: string; name: string; kind: AgentProfile["kind"] }[] =
-  [
-    { slug: "po", name: "Product owner", kind: "worker" },
-    { slug: "builder", name: "Builder", kind: "worker" },
-    { slug: "reviewer", name: "Reviewer", kind: "worker" },
-    { slug: "librarian", name: "Librarian", kind: "steward" },
-    { slug: "secretary", name: "Secretary", kind: "steward" },
-  ];
 
 /** The Select values for "no role" and "no hat": ids are uuids, so they never collide. */
 const GUEST = "guest";
@@ -63,7 +55,7 @@ export function Agents() {
       <Skeleton className="loading" />
     );
   }
-  const unused = TEMPLATES.filter(
+  const unused = AGENT_TEMPLATES.filter(
     (t) => !data.profiles.some((p) => p.slug === t.slug),
   );
 
@@ -80,7 +72,8 @@ export function Agents() {
           )}
         </div>
         <p className="muted">
-          A role names what an agent does for you. Agents still only propose;
+          A role names what an agent does for you. Keepers look after the brain
+          under every hat; Workers belong to a hat. Agents still only propose;
           you approve.
         </p>
         {adding && (
@@ -95,22 +88,12 @@ export function Agents() {
           <p className="muted">No roles yet. Every app acts as a Guest.</p>
         )}
         {data.profiles.map((p) => (
-          <div className="row" key={p.id}>
-            <span className="row">
-              <strong>{p.display_name}</strong>
-              <span className="muted small">{p.slug}</span>
-              <Badge tone={p.kind === "steward" ? "accent" : "neutral"}>
-                {p.kind}
-              </Badge>
-            </span>
-            <Button
-              variant="danger"
-              className="small-button"
-              onClick={() => void run(api.deleteAgentProfile(p.id))}
-            >
-              Delete
-            </Button>
-          </div>
+          <RoleRow
+            key={p.id}
+            profile={p}
+            hats={data.hats}
+            run={(x) => void run(x)}
+          />
         ))}
         {unused.length > 0 && (
           <div className="row">
@@ -120,7 +103,11 @@ export function Agents() {
                 key={t.slug}
                 variant="quiet"
                 onClick={() =>
-                  void run(api.createAgentProfile(t.slug, t.name, t.kind))
+                  void run(
+                    api.createAgentProfile(t.slug, t.name, t.kind, {
+                      template: t.slug,
+                    }),
+                  )
                 }
               >
                 {t.name}

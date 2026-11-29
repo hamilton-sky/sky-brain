@@ -2,6 +2,7 @@
 // approve exact items; the person answers on a sky-brain page in their own session. A tool
 // argument or chat text is never an approval (hard rule 3).
 import { z } from "zod";
+import { MEMORY_TYPES, type MemoryType } from "./memory.ts";
 import { IdSchema } from "./scope.ts";
 
 export const APPROVAL_ITEM_KINDS = ["goal", "entry"] as const;
@@ -31,10 +32,19 @@ export const ApprovalItemSchema = z
     id: IdSchema,
     /** Entries only: the memory the asker suggests keeping it in. The person may pick another. */
     save_to: IdSchema.optional(),
+    /**
+     * Entries only (D57): the memory type the asker suggests. On an approved entry it asks to
+     * re-type it; the person's yes is their own new version.
+     */
+    memory_type: z.enum(MEMORY_TYPES).optional(),
   })
   .refine((i) => i.kind === "entry" || i.save_to === undefined, {
     message: "Only an entry can be saved to a memory.",
     path: ["save_to"],
+  })
+  .refine((i) => i.kind === "entry" || i.memory_type === undefined, {
+    message: "Only an entry has a memory type.",
+    path: ["memory_type"],
   });
 export type ApprovalItemRef = z.infer<typeof ApprovalItemSchema>;
 
@@ -69,6 +79,8 @@ export const ApprovalDecideRequestSchema = z.strictObject({
           id: IdSchema,
           action: z.enum(ITEM_ACTIONS),
           save_to: IdSchema.optional(),
+          /** The person's pick of memory type (null: not sorted); default the suggestion. */
+          memory_type: z.enum(MEMORY_TYPES).nullable().optional(),
         })
         .refine((i) => i.action === "approve" || i.save_to === undefined, {
           message: "Only an approved item is saved to a memory.",
@@ -104,6 +116,10 @@ export interface ApprovalItem {
   memory_id: string | null;
   /** Entries: where the asker suggests keeping it (default: where it is). */
   save_to: string | null;
+  /** Entries: the memory type the asker suggests (D57), or null. */
+  memory_type: MemoryType | null;
+  /** True when the item only asks to re-type an approved entry. */
+  retype: boolean;
   /** After a decision: what happened to this item. */
   outcome: "approved" | "rejected" | "skipped" | null;
   /** When kept in another memory: the person's new entry there. */

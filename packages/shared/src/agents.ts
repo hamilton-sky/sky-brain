@@ -20,9 +20,21 @@ export const AgentProfileCreateRequestSchema = z.strictObject({
   slug: AgentSlugSchema,
   display_name: z.string().trim().min(1).max(60),
   kind: z.enum(AGENT_KINDS).default("worker"),
+  /** The built-in template it starts from (D57): its instructions come with it. */
+  template: AgentSlugSchema.optional(),
+  /** A Worker's hat (D57): it appears under that hat. A Keeper has none. */
+  hat_id: IdSchema.optional(),
 });
 export type AgentProfileCreateRequest = z.infer<
   typeof AgentProfileCreateRequestSchema
+>;
+
+/** `PATCH /api/v1/agents/profiles/:id`: put a Worker under a hat, or under none (`null`). */
+export const AgentProfileUpdateRequestSchema = z.strictObject({
+  hat_id: IdSchema.nullable(),
+});
+export type AgentProfileUpdateRequest = z.infer<
+  typeof AgentProfileUpdateRequestSchema
 >;
 
 /** Bind a connected app to a profile, or (`profile_id: null`) back to the Guest agent. */
@@ -37,7 +49,34 @@ export interface AgentProfile {
   slug: string;
   display_name: string;
   kind: AgentKind;
+  /** The Worker's hat (D57); null for Keepers and for Workers under no hat. */
+  hat_id: string | null;
+  /** The built-in template it came from, or null. */
+  template: string | null;
   created_at: string;
+}
+
+/** What an agent is doing now and what waits for the person (D57), from their own brains. */
+export interface AgentActivity {
+  doing: { task_id: string; title: string; goal_id: string; since: string }[];
+  /** Its proposed entries waiting for the person. */
+  waiting: number;
+  /** Its approved skills (procedural entries tagged for it). */
+  skills: { id: string; title: string; summary: string }[];
+  last_at: string | null;
+}
+
+/** One row of the hat and agent menu (D55, D57): a hat with its Workers, or the Keepers. */
+export interface AgentMenu {
+  hats: {
+    hat: { id: string; slug: string; name: string };
+    workers: { slug: string; display_name: string }[];
+  }[];
+  keepers: { slug: string; display_name: string }[];
+  /** Workers under no hat. */
+  unhatted: { slug: string; display_name: string }[];
+  /** The bound profile's slug, or null: the agent then proposes one and the person picks. */
+  suggested: string | null;
 }
 
 /** An app the person allowed on the consent page, and the profile it acts as. */

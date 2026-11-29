@@ -4,6 +4,7 @@ import type {
   ApprovalItemKind,
   ApprovalStatus,
 } from "@sky-brain/shared/approvals";
+import type { MemoryType } from "@sky-brain/shared/memory";
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { at, createdAt, createdBy, id } from "./columns.ts";
@@ -16,6 +17,10 @@ export interface PinnedItem {
   pin: string;
   /** Entries: the memory the asker suggested keeping it in. */
   saveTo?: string;
+  /** Entries: the memory type the asker suggested (D57). */
+  memoryType?: MemoryType;
+  /** The entry was approved already: the item only asks to re-type it. */
+  retype?: boolean;
   /** Set when decided: what the person did with this item. */
   outcome?: "approved" | "rejected" | "skipped";
   /** When kept in another memory: the person's new entry there. */

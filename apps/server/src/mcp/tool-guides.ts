@@ -110,6 +110,12 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
   approval_status: {
     useWhen: "checking whether the person answered an approval request.",
   },
+  role: {
+    useWhen:
+      'the person picks a role from whoami\'s menu, or asks you to work as one ("be the Librarian", "work as the Builder").',
+    pitfalls:
+      "a role changes how you work, not who you are: writes stay signed by the app's bound role, and a bound app cannot switch.",
+  },
 };
 
 const CONTEXT_HINT = " For context across layers, use context.";

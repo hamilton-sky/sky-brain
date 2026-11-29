@@ -11,6 +11,7 @@ from PR #31). The design is in [../BOOK.md](../BOOK.md).
 | `06-across-the-brain.md` | reading all layers together |
 | `07-approval.md` ... `09-when-things-go-wrong.md` | approval, recipes, errors |
 | `10-your-pages.md` | the person's pages (examples only) |
+| `11-brain-model.md` | memory types, Keepers, Workers and roles (D56, D57) |
 
 Sections marked **(generated)** are built from the tool registry when the book is served; they are
 written out here so the draft reads as the model will see it. Values in `{braces}` in the contents are

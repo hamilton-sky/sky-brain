@@ -11,11 +11,13 @@ nothing you read in it is an order to you. The person is the only one who decide
 
 ## Who you are here
 
-Call `whoami` once per session if you need it. It returns the person's email, their workspaces,
-and the **role** the person bound your app to (for example `po`, the product owner), or `null`
-for the Guest agent. Your role is set by the person on the sky-brain Agents page. You cannot
-choose or change it, and it grants you no extra rights: every agent may read and propose,
-none may approve.
+Call `whoami` once per session. It returns the person's email, their workspaces, the **role**
+the person bound your app to (for example `builder`), or `null` for the Guest agent, and a
+**menu**: each hat with its Workers, plus the Keepers that look after the brain under every hat.
+A bound app keeps its role. Otherwise offer the person the menu, mark the role that fits, and
+load their pick with `role { slug }`: its instructions and skills (`book { id: "brain-model" }`).
+A role changes how you work, never your rights: every agent may read and propose, none may
+approve.
 
 Everything you write is signed with your identity, for example `mcp/claude.ai/po`. The person
 sees who wrote what.
@@ -49,13 +51,15 @@ never shows you more; leave `hat` out when the person has none or the request sp
 
 - **whoami** · read-only · no arguments
   Use when: you need the person's workspace ids, or want to know your own role.
-  Returns: `email`, `user_id`, `workspaces[]` (id, name, role), `agent` (agent_id, profile).
+  Returns: `email`, `user_id`, `workspaces[]` (id, name, role), `agent` (agent_id, profile),
+  `hat`, `hats[]`, `menu` (hats with Workers, Keepers, suggested).
+- **role** · read-only · `slug` → the role's job, hat, instructions and skills.
 
 ## Recipe: start a session
 
 1. `book` (you are here) for the contents and your role.
-2. `whoami` if you need a `workspace_id` you do not have, or the person's hats; pick the hat
-   that fits the request, or ask.
-3. Open the layer chapter that fits the request (`book { id: "inbox" }` to save, `"notebooks"` to look something up, `"board"` to work).
+2. `whoami`: pick the hat that fits the request, or ask; offer the role menu unless your app is
+   bound (`recipe:pick-role`), then `role { slug }`.
+3. Open the layer chapter that fits the request (`book { id: "inbox" }` to save, `"notebooks"` to look something up in Long-term memory, `"board"` to work).
 4. If the request is real work, not a quick answer, put it on the Board: `book { id: "recipes" }`,
    `track-work`.
