@@ -100,7 +100,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   );
 
   // Draw the brain, hang the overlay on it, and split it once it has formed. (The whole brain,
-  // with what each part is, is the About page, D61.)
+  // with what each part is, is the About page, D62.)
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;

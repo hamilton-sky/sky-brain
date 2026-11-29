@@ -1,5 +1,5 @@
 // The app's few addresses: `/` (the board), `/goals/<goal id>` (the board with that goal open), `/approvals`, `/a/<request id>` (an approval link an
-// agent hands the person), `/agents`, `/about` (about your brain, D61), `/docs/<entry id>` (a document's own page), and
+// agent hands the person), `/agents`, `/about` (about your brain, D62), `/docs/<entry id>` (a document's own page), and
 // `/brain/<layer>` (one layer of the brain: about-me, notebooks or inbox), and `/book` or
 // `/book/<chapter>` (the brain book, D46). The server and Vercel answer every other path with index.html, so a link or a reload
 // lands back here.

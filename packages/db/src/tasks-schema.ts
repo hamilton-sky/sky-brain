@@ -54,6 +54,8 @@ export const goals = pgTable(
     approvedAt: at("approved_at"),
     /** The quarantine pattern that held the goal, written once when it is stored. */
     quarantinedBecause: text("quarantined_because"),
+    /** Set when the person archives the goal (D60): it leaves the board, nothing else changes. */
+    archivedAt: at("archived_at"),
     ...createdBy(),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),

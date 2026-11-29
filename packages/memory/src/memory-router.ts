@@ -33,6 +33,7 @@ import {
 } from "@sky-brain/kernel/http/request-checks";
 import {
   captureEntry,
+  type EntryRow,
   entryVersionsOf,
   findEntry,
   setTrust,
@@ -65,6 +66,11 @@ export interface MemoryRouterOptions {
   limiter: RateLimiter;
   /** The embedder and the after-response runner (D47); without them search is words only. */
   semantic?: Semantic;
+  /**
+   * Called after each capture is stored (D60: the app queues the Secretary). Memory cannot import
+   * the board (docs/PACKAGES.md), so the app passes it in; a failure here never fails the capture.
+   */
+  onCaptured?: (actor: Actor, entry: EntryRow) => Promise<void>;
 }
 
 function human(actor: Actor): Actor & { kind: "human" } {
@@ -129,13 +135,16 @@ export function entriesRouter({
   now,
   limiter,
   semantic = {},
+  onCaptured,
 }: MemoryRouterOptions): Router {
   const limit = boardWriteLimit(limiter);
   const router = express.Router();
 
   router.post("/", limit, async (req, res) => {
     const body = parseRequest(CaptureRequestSchema, req.body);
-    const row = await captureEntry(db, actorOf(req), body, now());
+    const actor = actorOf(req);
+    const row = await captureEntry(db, actor, body, now());
+    await onCaptured?.(actor, row).catch(() => undefined);
     res.status(201).json({ entry: entryWire(row, true) });
     refreshLater(semantic, db, row.workspaceId);
   });

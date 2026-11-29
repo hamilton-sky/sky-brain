@@ -23,6 +23,7 @@ import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { goals, taskDeps, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { captureInTx } from "@sky-brain/memory/entries-service";
+import { afterCapture, bestEffort } from "../keepers/keeper-jobs.ts";
 import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
 import { LEASE_SECONDS } from "./claim.ts";
 import { eligibleTask, runScopeOf } from "./eligibility.ts";
@@ -204,6 +205,10 @@ async function proposeLessons(
       f.t,
     );
     ids.push(row.id);
+    if (ids.length === 1) {
+      // New lessons in the Inbox wake the Secretary (D60).
+      await bestEffort(tx, (sp) => afterCapture(sp, actorOf(f.req), row, f.t));
+    }
   }
   return ids;
 }

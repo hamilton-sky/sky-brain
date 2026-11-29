@@ -1,4 +1,4 @@
-// The About page (D61): the brain whole, as on the sign-in page, with what it is. A click on the
+// The About page (D62): the brain whole, as on the sign-in page, with what it is. A click on the
 // brain (or Split into parts, for a phone) splits it into its four parts; picking a part brings its
 // card into view. Each card carries the sign-in page's guide to that part, and the page ends with
 // how the parts connect. It reads nothing and changes nothing.

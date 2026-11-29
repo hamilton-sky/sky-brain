@@ -207,6 +207,8 @@ export interface Goal {
   approved_by: string | null;
   approved_at: string | null;
   quarantined_because: string | null;
+  /** When the person archived it (D60); an archived goal leaves the board. */
+  archived_at: string | null;
   author_kind: AuthorKind;
   author: string;
   on_behalf_of: string;

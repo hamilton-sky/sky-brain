@@ -1,7 +1,7 @@
 // What the brain view draws over the split star brain (brain.js calls it every frame, through
 // canvas.skyBrainOverlay): each part's name and count, a slow ring around a part with something
 // waiting for the person, a moving arc between two parts when an item links them, and
-// (Connections on) every way things flow between the parts. Turning rings are Focus mode's (D61).
+// (Connections on) every way things flow between the parts. Turning rings are Focus mode's (D62).
 import type { Part } from "./brainData.ts";
 
 interface Centre {

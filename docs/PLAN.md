@@ -256,7 +256,25 @@ no hat, and `suggested` (the bound role, or null); a bound app sees only its own
 read-only MCP tool `role { slug }` loads one role's job, hat, instructions and skills (skills
 fenced as quoted data); a bound app may load only its own, and writes stay signed by the binding.
 Keepers run in the person's model through book recipes (`pick-role`, `triage-inbox`,
-`sort-long-term`, `goal-debrief`, `coach-instructions`, `consolidate`); the server runs none.
+`sort-long-term`, `file-goal`, `goal-debrief`, `coach-instructions`, `consolidate`,
+`keeper-jobs`); the server runs none.
+
+**Keeper jobs (D60).** The server wakes Keepers by queueing Board tasks, never by running them
+(`packages/board/src/keepers/keeper-jobs.ts`). Each brain gets a built-in project (slug
+`keepers`) the first time a job is queued, with one standing goal per Keeper ("Secretary: triage
+the Inbox", "Librarian: file into Long-term memory"), created as a draft. The person approves it
+once to turn that Keeper on; rejecting it turns the Keeper off and nothing more is queued. Jobs
+are tasks with fixed, server-written text (lane = the Keeper, files = `sky-brain:inbox` or
+`sky-brain:long-term`, so one runs at a time), pinned at insert while the goal is approved. A
+capture into a `short` memory (REST, MCP or report lessons) queues "Triage the new Inbox items"
+unless one is already pending or the writer is acting as a Keeper (bound to a Keeper role, or
+holding a running Keepers job). An approval that keeps an entry in a `long` memory (`save_to`)
+queues "File the entries just kept in Long-term memory". Queueing runs in a savepoint and never
+fails the write that caused it. `POST /api/v1/goals/:id/send-to-long-term` (people only, every
+task done, not a Keepers goal) queues the Librarian's `file-goal` job for that goal and approves
+the Librarian's standing goal: the click is the person's approval. `POST /:id/archive` and
+`/:id/unarchive` (people only) set and clear `goals.archived_at`; the board hides archived goals
+behind "Show N archived" under Done.
 
 **Hats (D30, D42, D44).** A person can also name the hats of the brain they own (Parent,
 Engineer...) and bind a connected app to one (`hat_bindings`, keyed like `agent_bindings`). A
@@ -351,7 +369,7 @@ the same checks. REST routes:
 | `POST /api/v1/goals/:id/tasks` | writers |
 | `POST /api/v1/goals/:id/documents` | writers (people and agents); the entry must be one the caller may read, in the goal's workspace |
 | `DELETE /api/v1/goals/:id/documents/:entryId` | people only |
-| `POST /api/v1/goals/:id/approve`, `/cancel`, `/release` | people only |
+| `POST /api/v1/goals/:id/approve`, `/cancel`, `/release`, `/archive`, `/unarchive`, `/send-to-long-term` (D60) | people only |
 | `GET /api/v1/tasks/ready`, `GET /api/v1/tasks/:id` | members (a run token: its project) |
 | `POST /api/v1/tasks/:id/claim`, `/renew`, `/release`, `/done`, `/fail` | writers; `renew` to `fail` need the holder's `claim_seq` |
 | `POST /api/v1/tasks/:id/release-text` | people only |
@@ -425,12 +443,12 @@ and their stars drift, so the part reads as alive; on a phone the hat chips (in 
 name the hats instead of labels on the drawing.
 
 Turning rings belong to Focus mode only, and the fixed map of how the parts connect lives on the
-About page (D61).
+About page (D62).
 
-**About your brain** (`/about`, in the sidebar after Book, D61) shows the brain whole, sized as on
+**About your brain** (`/about`, in the sidebar after Book, D62) shows the brain whole, sized as on
 the sign-in page, with the sign-in page's story. A click on the brain, or Split into parts (for a
 phone), splits it; a part chip picks a part and brings its card into view; Whole brain puts it
-back, and **Connections** (D60) draws the five flows between the parts as moving arrows:
+back, and **Connections** (D61) draws the five flows between the parts as moving arrows:
 Self-memory and Long-term memory feed the Board, a finished task sends lessons to the Inbox, and the
 Inbox is kept into Long-term memory (or by the Consolidator at night) and into Self-memory. On a
 phone the arrows carry numbers. Reduced motion keeps all of it still. A card per part gives its kind of memory, who writes it,

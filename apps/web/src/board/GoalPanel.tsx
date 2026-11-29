@@ -1,10 +1,11 @@
 // One goal opened as a dialog over the board: what it is for, its documents, its tasks in order,
-// and the person-only actions: approve, release a held text, reject (cancel).
+// and the person-only actions: approve, release a held text, reject (cancel), and for a done
+// goal archive or send to Long-term memory, where the Librarian proposes how to file it (D60).
 import { Alert, Badge, Button, Dialog } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Goal, type GoalDocument, type Task } from "../api.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
-import { canReject, isHeld } from "./columns.ts";
+import { canReject, isDone, isHeld } from "./columns.ts";
 import { DocList } from "./DocList.tsx";
 import { ago, proposer, stateBadge } from "./GoalTile.tsx";
 import { Step } from "./Step.tsx";
@@ -36,6 +37,7 @@ export function GoalPanel(props: {
   const [docs, setDocs] = useState<GoalDocument[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
   const [tasksView, setTasksView] = useState<TasksView>(rememberedTasksView);
   const pickTasksView = (v: TasksView) => {
     setTasksView(v);
@@ -80,6 +82,16 @@ export function GoalPanel(props: {
     !held &&
     (goal.status === "draft" || (goal.status === "approved" && unpinned));
   const state = stateBadge(goal);
+  const done = isDone(goal);
+  const sendToLongTerm = () =>
+    act(async () => {
+      const r = await api.goalAction(goal.id, "send-to-long-term");
+      setSent(
+        r.keeper_job?.queued === false
+          ? "The Librarian already has this goal waiting on the Keepers board."
+          : "The Librarian will file it: a job is on the Keepers board. When a connected Claude picks it up, you get one approval with the summary, type and notebook it proposes.",
+      );
+    });
 
   return (
     <Dialog
@@ -156,8 +168,30 @@ export function GoalPanel(props: {
           approve again.
         </Alert>
       )}
+      {sent && <Alert tone="success">{sent}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       <div className="acts">
+        {done && (
+          <Button disabled={busy} onClick={sendToLongTerm}>
+            Send to long-term memory
+          </Button>
+        )}
+        {done && (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() =>
+              act(() =>
+                api.goalAction(
+                  goal.id,
+                  goal.archived_at ? "unarchive" : "archive",
+                ),
+              )
+            }
+          >
+            {goal.archived_at ? "Unarchive" : "Archive"}
+          </Button>
+        )}
         {canApprove && (
           <Button
             disabled={busy}
@@ -175,7 +209,7 @@ export function GoalPanel(props: {
             Release
           </Button>
         )}
-        {goal.status !== "cancelled" && (
+        {goal.status !== "cancelled" && !done && (
           <Button
             variant="danger"
             disabled={busy}

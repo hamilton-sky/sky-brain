@@ -31,9 +31,19 @@ function awaitsReapproval(goal: Goal): boolean {
   return goal.status === "approved" && goal.awaiting_approval > 0;
 }
 
-/** The column a goal belongs in; null for a cancelled goal, which leaves the board. */
-export function columnOf(goal: Goal): Column | null {
+/** Every task is done (archived or not): the goal can be archived or sent to Long-term memory. */
+export function isDone(goal: Goal): boolean {
+  const total = taskTotal(goal.counts);
+  return goal.status === "approved" && total > 0 && goal.counts.done === total;
+}
+
+/**
+ * The column a goal belongs in; null for a cancelled goal, which leaves the board, and for an
+ * archived one unless `showArchived` (then it sits in Done).
+ */
+export function columnOf(goal: Goal, showArchived = false): Column | null {
   if (goal.status === "cancelled") return null;
+  if (goal.archived_at) return showArchived ? "done" : null;
   if (goal.status === "draft" || isHeld(goal) || awaitsReapproval(goal))
     return "needs";
   const { counts } = goal;
