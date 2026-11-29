@@ -18,14 +18,14 @@ record made at the end.
 2. `list_goals { project_id }`: if a goal already covers this work, use it and `add_tasks` for what
    is missing.
 3. Otherwise `propose_goal { project_id, title, body: "what done looks like" }`, then
-   `add_tasks { goal_id, tasks }` with `depends_on` and `files`.
+   `add_tasks { goal_id, tasks }` with `depends_on` and exact `files` (not whole folders).
 4. Keep the plan or spec in the brain: `capture { kind: "decision" or "fact", title, body,
    summary }`, then `attach_document { goal_id, entry_id }`. Update it the same way when the plan
    changes.
 5. `request_approval { items: [{ kind: "goal", id }] }`, and in the same reply send the person the
    link, what it approves and that it expires in 60 minutes. Keep working on what they asked
    for: the board records the work, it does not hold it up.
-6. As you work, take each task from the board: `claim_task` **before** you start it (or
+6. As you work, take each task from the board: `claim_task { task_id, branch }` **before** you start it (or
    `next_task` to find it), `renew_task` while it runs, and `report_task { outcome: "done", proof,
    lessons? }` as soon as it is done. Never do all the work first and report every task at the
    end: the board is how the person sees progress. A task you cannot do is `failed` with a reason.
@@ -34,7 +34,7 @@ record made at the end.
 
 ## next-task: do the next ready task
 1. `next_task { project_id }` (stop if `null`)
-2. `claim_task { task_id }`, keep `claim_seq`, read the context packet
+2. `claim_task { task_id, branch }`, keep `claim_seq`, read the context packet
 3. `renew_task` every ~8 minutes while working
 4. `report_task { outcome: "done", proof, lessons? }`, or `failed` with `reason`
 

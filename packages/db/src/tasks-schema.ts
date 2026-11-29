@@ -99,6 +99,8 @@ export const tasks = pgTable(
     holderActor: text("holder_actor"),
     holderPerson: text("holder_person"),
     holderDevice: uuid("holder_device"),
+    /** The branch the holder named at claim (D58); files only lock against the same branch. */
+    holderBranch: text("holder_branch"),
     leaseExpiresAt: at("lease_expires_at"),
     /** The fencing number: rises with every new lease. */
     claimSeq: bigint("claim_seq", { mode: "number" }).notNull().default(0),

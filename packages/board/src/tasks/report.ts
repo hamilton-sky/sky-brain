@@ -74,6 +74,7 @@ const noHolder = {
   holderActor: null,
   holderPerson: null,
   holderDevice: null,
+  holderBranch: null,
   leaseExpiresAt: null,
 };
 
