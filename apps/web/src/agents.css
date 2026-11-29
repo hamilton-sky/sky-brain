@@ -1,0 +1,100 @@
+/* The Agents page (Agents.tsx, RoleRow.tsx, Hats.tsx, QuickAdd.tsx, ConnectedApps.tsx). */
+.role-row-head,
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.item-row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pf-border);
+}
+.item-row:last-of-type,
+.item-row:has(+ .quick-add) {
+  border-bottom: 0;
+}
+
+/* Quick add suggestions (QuickAdd.tsx): chips that wrap. */
+.quick-add {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--pf-border);
+  display: grid;
+  gap: 8px;
+}
+.quick-add-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pf-muted);
+}
+.quick-add-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-button.chip-button {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 13px;
+  border-radius: 999px;
+  gap: 4px;
+}
+.chip-button [aria-hidden] {
+  color: var(--pf-accent);
+  font-weight: 700;
+}
+
+/* Connected apps (ConnectedApps.tsx): one tile per app, role and hat side by side. */
+.app-tiles {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+/* A role row and an app tile share one raised panel. */
+.role-row,
+.app-tile {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-md);
+  background: color-mix(in srgb, var(--pf-surface-raised) 55%, transparent);
+}
+.app-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.app-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--pf-accent-contrast);
+  background: var(--pf-accent);
+}
+.app-tile-name {
+  display: grid;
+  min-width: 0;
+}
+.app-tile-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-tile-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.app-tile-fields .pf-field + .pf-field {
+  margin-top: 0;
+}

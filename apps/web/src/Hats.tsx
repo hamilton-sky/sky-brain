@@ -4,6 +4,7 @@
 import { Alert, Button, Card, TextField } from "panel-frame-ui";
 import { useState } from "react";
 import { FormFooter, useFormSubmit } from "./FormFooter.tsx";
+import { QuickAdd } from "./QuickAdd.tsx";
 import { api, type Hat } from "./api.ts";
 
 const EXAMPLES: { slug: string; name: string; description: string }[] = [
@@ -64,7 +65,7 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
         <p className="muted">No hats yet. Your agents see your whole brain.</p>
       )}
       {props.hats.map((h) => (
-        <div className="row" key={h.id}>
+        <div className="item-row" key={h.id}>
           <span className="row">
             <strong>{h.name}</strong>
             <span className="muted small">{h.description || h.slug}</span>
@@ -78,22 +79,17 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
           </Button>
         </div>
       ))}
-      {unused.length > 0 && (
-        <div className="row">
-          <span className="muted small">Quick add:</span>
-          {unused.map((x) => (
-            <Button
-              key={x.slug}
-              variant="quiet"
-              onClick={() =>
-                void run(api.createHat(x.slug, x.name, x.description))
-              }
-            >
-              {x.name}
-            </Button>
-          ))}
-        </div>
-      )}
+      <QuickAdd
+        items={unused.map((x) => ({
+          key: x.slug,
+          label: x.name,
+          hint: x.description,
+        }))}
+        onAdd={(slug) => {
+          const x = unused.find((h) => h.slug === slug);
+          if (x) void run(api.createHat(x.slug, x.name, x.description));
+        }}
+      />
     </Card>
   );
 }

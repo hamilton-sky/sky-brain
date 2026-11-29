@@ -30,7 +30,7 @@ export function RoleRow(props: {
 
   return (
     <div className="role-row">
-      <div className="row">
+      <div className="role-row-head">
         <span className="row">
           <strong>{p.display_name}</strong>
           <span className="muted small">{p.slug}</span>

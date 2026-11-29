@@ -10,23 +10,13 @@ import {
 } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import { FormFooter, useFormSubmit } from "./FormFooter.tsx";
+import "./agents.css";
+import { ConnectedApps } from "./ConnectedApps.tsx";
 import { HatsCard } from "./Hats.tsx";
+import { QuickAdd } from "./QuickAdd.tsx";
 import { RoleRow } from "./RoleRow.tsx";
 import { AGENT_TEMPLATES } from "@sky-brain/shared/agent-templates";
 import { api, type AgentProfile, type ConnectedApp, type Hat } from "./api.ts";
-
-/** The Select values for "no role" and "no hat": ids are uuids, so they never collide. */
-const GUEST = "guest";
-const ANY_HAT = "any";
-
-function appLabel(app: ConnectedApp): string {
-  if (app.name) return app.name;
-  try {
-    return new URL(app.client_id).host;
-  } catch {
-    return app.client_id;
-  }
-}
 
 export function Agents() {
   const [data, setData] = useState<{
@@ -95,79 +85,31 @@ export function Agents() {
             run={(x) => void run(x)}
           />
         ))}
-        {unused.length > 0 && (
-          <div className="row">
-            <span className="muted small">Quick add:</span>
-            {unused.map((t) => (
-              <Button
-                key={t.slug}
-                variant="quiet"
-                onClick={() =>
-                  void run(
-                    api.createAgentProfile(t.slug, t.name, t.kind, {
-                      template: t.slug,
-                    }),
-                  )
-                }
-              >
-                {t.name}
-              </Button>
-            ))}
-          </div>
-        )}
+        <QuickAdd
+          items={unused.map((t) => ({
+            key: t.slug,
+            label: t.name,
+            hint: t.job,
+          }))}
+          onAdd={(slug) => {
+            const t = unused.find((x) => x.slug === slug);
+            if (t)
+              void run(
+                api.createAgentProfile(t.slug, t.name, t.kind, {
+                  template: t.slug,
+                }),
+              );
+          }}
+        />
       </Card>
       <HatsCard hats={data.hats} onChange={load} />
-      <Card>
-        <h2>Connected apps</h2>
-        {data.apps.length === 0 && (
-          <p className="muted">
-            No app is connected yet. Add sky-brain as a connector in claude.ai
-            or Claude Code first.
-          </p>
-        )}
-        {data.apps.map((app) => (
-          <div key={app.client_id} className="form">
-            <Select
-              label={appLabel(app)}
-              value={app.profile_id ?? GUEST}
-              onValueChange={(id) =>
-                void run(api.bindApp(app.client_id, id === GUEST ? null : id))
-              }
-              options={[
-                { value: GUEST, label: "Guest", description: "No role yet" },
-                ...data.profiles.map((p) => ({
-                  value: p.id,
-                  label: p.display_name,
-                  description: p.kind === "steward" ? "Keeper" : "Worker",
-                })),
-              ]}
-            />
-            {data.hats.length > 0 && (
-              <Select
-                label="Hat"
-                value={app.hat_id ?? ANY_HAT}
-                onValueChange={(id) =>
-                  void run(
-                    api.bindHat(app.client_id, id === ANY_HAT ? null : id),
-                  )
-                }
-                options={[
-                  {
-                    value: ANY_HAT,
-                    label: "Picks per chat",
-                    description: "The agent chooses the hat that fits, or asks",
-                  },
-                  ...data.hats.map((h) => ({
-                    value: h.id,
-                    label: `Always ${h.name}`,
-                    description: "Never sees your other hats",
-                  })),
-                ]}
-              />
-            )}
-          </div>
-        ))}
-      </Card>
+      <ConnectedApps
+        apps={data.apps}
+        profiles={data.profiles}
+        hats={data.hats}
+        bindRole={(id, profile) => void run(api.bindApp(id, profile))}
+        bindHat={(id, hat) => void run(api.bindHat(id, hat))}
+      />
     </>
   );
 }
