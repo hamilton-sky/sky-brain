@@ -94,3 +94,14 @@
 .dc-doc:hover strong {
   text-decoration: underline;
 }
+/* Long summaries end in an ellipsis instead of being cut by the hover box's max-height. */
+.gc-peek > p:not(.peek-doc),
+.peek-doc > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.peek-doc > span {
+  -webkit-line-clamp: 3;
+}

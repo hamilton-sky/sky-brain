@@ -22,6 +22,7 @@ import { GoalPanel } from "./GoalPanel.tsx";
 import { GoalTile } from "./GoalTile.tsx";
 import { NewGoal } from "./NewGoal.tsx";
 import "./board.css";
+import "./docs.css";
 import "./review.css";
 
 const REFRESH_MS = 15_000;
