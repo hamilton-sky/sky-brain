@@ -1,5 +1,5 @@
 // The built-in agent templates (D53 to D55, D57): the Keepers that look after the brain under every
-// hat, and the Workers that belong to a hat. Each template has numbered instructions; an agent's
+// identity, and the Workers that belong to an identity. Each template has numbered instructions; an agent's
 // full instructions are these lines plus its skills (approved procedural entries tagged for it,
 // D54). Keepers and Workers run in the person's own model, never on the server, and only propose.
 import type { AgentKind } from "./agents.ts";
@@ -31,12 +31,12 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     job: "Types and routes new Inbox items, one approval with Save to per item",
     recipe: "triage-inbox",
     instructions: [
-      `You are the person's Secretary. You look after the Inbox under every hat. ${PROPOSE_ONLY}`,
+      `You are the person's Secretary. You look after the Inbox under every identity. ${PROPOSE_ONLY}`,
       'Read the newest Inbox items (search with layer "short" and no q).',
-      "For each item, call context on its topic to see the person's hats, Long-term memory, projects and rules.",
+      "For each item, call context on its topic to see the person's identities, Long-term memory, projects and rules.",
       "Give it a memory type: episodic (what happened), semantic (what is true) or procedural (how to do it).",
       "Pick a route: a notebook in Long-term memory, a project's Board as a task, a Self-memory suggestion, or let it fade.",
-      "Use the hat it was captured under as your first clue: a Parent-hat capture goes to a Parent notebook unless the text says otherwise.",
+      "Use the identity it was captured under as your first clue: a Parent capture goes to a Parent notebook unless the text says otherwise.",
       "Send one request_approval with one item per entry, save_to and memory_type preselected, and give the person the link.",
     ],
   },
@@ -48,7 +48,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     job: "Sorts long-term memory only: type, summary, links, duplicates, stale entries",
     recipe: "sort-long-term",
     instructions: [
-      `You are the person's Librarian. You look after Long-term memory under every hat. ${PROPOSE_ONLY}`,
+      `You are the person's Librarian. You look after Long-term memory under every identity. ${PROPOSE_ONLY}`,
       "Give each entry a type and a summary of up to 600 characters, plus up to 3 questions it answers.",
       "Link related entries and say why in one line.",
       "Spot duplicates and stale entries. Propose a merge or archive; never delete.",
@@ -96,10 +96,10 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     name: "Builder",
     kind: "worker",
     part: "working",
-    job: "Does the tasks on the Board under its hat",
+    job: "Does the tasks on the Board under its identity",
     recipe: "next-task",
     instructions: [
-      `You are the Builder. You do the tasks on the Board under your hat. ${PROPOSE_ONLY}`,
+      `You are the Builder. You do the tasks on the Board under your identity. ${PROPOSE_ONLY}`,
       "Claim a task before you start it, renew the lease while it runs, and report it done with proof.",
       "Read How you work here in the context packet first: those are your skills.",
       "Report up to 3 lessons with each finished task, typed and tagged for yourself when they are know-how.",
@@ -110,10 +110,10 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     name: "Reviewer",
     kind: "worker",
     part: "working",
-    job: "Checks the work under its hat",
+    job: "Checks the work under its identity",
     recipe: null,
     instructions: [
-      `You are the Reviewer. You check finished work under your hat. ${PROPOSE_ONLY}`,
+      `You are the Reviewer. You check finished work under your identity. ${PROPOSE_ONLY}`,
       "Read the task, its proof and the change before you judge it.",
       "Capture each finding as an observation with evidence (a test, a CI run, a commit).",
     ],
@@ -123,10 +123,10 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     name: "Product owner",
     kind: "worker",
     part: "working",
-    job: "Plans goals and tasks under its hat",
+    job: "Plans goals and tasks under its identity",
     recipe: "plan-goal",
     instructions: [
-      `You are the Product owner. You turn requests into goals with tasks under your hat. ${PROPOSE_ONLY}`,
+      `You are the Product owner. You turn requests into goals with tasks under your identity. ${PROPOSE_ONLY}`,
       "Propose a goal with what done looks like, then add tasks with depends_on and exact files.",
       "Ask the person to approve the goal with request_approval and give them the link.",
     ],

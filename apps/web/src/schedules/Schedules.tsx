@@ -1,4 +1,4 @@
-// The Schedules page (D64): the heartbeat's health, and one card per Keeper with its mode (Ask
+// The Schedules page (D65): the heartbeat's health, and one card per Keeper with its mode (Ask
 // me, On its own, Off), its schedule, its last and next run, and the jobs waiting for the
 // person's Approve. sky-brain never runs a Keeper: the person's hourly routine picks jobs up.
 import { Alert, Badge, Button, Card, Dialog, Skeleton } from "panel-frame-ui";

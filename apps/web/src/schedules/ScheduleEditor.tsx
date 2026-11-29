@@ -1,4 +1,4 @@
-// Edit one Keeper's schedule (D64): a preset, never a cron string. Every few hours, daily at a
+// Edit one Keeper's schedule (D65): a preset, never a cron string. Every few hours, daily at a
 // time, weekly on chosen days at a time, or only when there is work, with a live preview of the
 // next run in the person's time zone.
 import { Button, Select, TextField } from "panel-frame-ui";

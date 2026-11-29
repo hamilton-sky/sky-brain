@@ -1,4 +1,4 @@
-// What wakes a Keeper (D60, D64): a few new Inbox items, items kept in Long-term memory, a goal
+// What wakes a Keeper (D60, D65): a few new Inbox items, items kept in Long-term memory, a goal
 // whose last task is done. Each trigger only queues a job (keeper-jobs.ts), in the Keeper's mode;
 // nothing here runs anything. A Keeper's own writes never wake a Keeper, so jobs cannot loop.
 import type { Actor } from "@sky-brain/shared/actor";
@@ -33,7 +33,7 @@ import {
 } from "./keeper-catalog.ts";
 import { queueKeeperJob, type QueueResult } from "./keeper-jobs.ts";
 
-/** New Inbox items since the Secretary's last job that make it ask to run (D64). */
+/** New Inbox items since the Secretary's last job that make it ask to run (D65). */
 export const INBOX_BATCH = 5;
 /** An Inbox item waiting this long makes it ask even below the batch (checked at the heartbeat). */
 export const INBOX_WAIT_MS = 24 * 3_600_000;
@@ -121,7 +121,7 @@ export async function inboxWaiting(
 }
 
 /**
- * After a capture: once a few new items wait in the Inbox (D64: 5 since the Secretary's last
+ * After a capture: once a few new items wait in the Inbox (D65: 5 since the Secretary's last
  * job), the Secretary asks to run. A Keeper's own capture never counts as a trigger.
  */
 export async function afterCapture(

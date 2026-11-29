@@ -1,4 +1,4 @@
-// What each Keeper's jobs say (D60, D64). Every line here is fixed server text with ids only,
+// What each Keeper's jobs say (D60, D65). Every line here is fixed server text with ids only,
 // never anything an agent wrote, which is why a job can be pinned without the person reading it.
 import type { KeeperSlug } from "@sky-brain/shared/keeper-schedule";
 

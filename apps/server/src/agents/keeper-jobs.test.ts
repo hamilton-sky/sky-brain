@@ -1,4 +1,4 @@
-// Keeper jobs (D60, D64): five new Inbox items make the Secretary ask to run, items the person
+// Keeper jobs (D60, D65): five new Inbox items make the Secretary ask to run, items the person
 // keeps in Long-term memory make the Librarian ask, and a done goal can be archived or sent to
 // Long-term memory. Jobs wait on the Board in the brain's Keepers project; in Ask me mode each
 // job waits for the person's Approve, and only a person archives or sends a goal.

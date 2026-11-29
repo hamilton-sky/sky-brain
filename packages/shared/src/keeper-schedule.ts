@@ -1,4 +1,4 @@
-// Keeper modes and schedules (D64): how each Keeper is allowed to run, and when. A schedule is a
+// Keeper modes and schedules (D65): how each Keeper is allowed to run, and when. A schedule is a
 // preset (never a cron string): every N hours, daily at a time, or weekly on chosen days at a
 // time, in the person's time zone. The heartbeat checks in hourly, so a slot runs within the hour
 // after its time; missed slots collapse into one run (no catch-up bursts).
@@ -49,7 +49,7 @@ export interface KeeperDefaults {
 
 const none = { every_hours: 1, at: "08:00", days: [] as number[] };
 
-/** Where each Keeper starts (D64): Ask me for all, with these schedules. */
+/** Where each Keeper starts (D65): Ask me for all, with these schedules. */
 export const KEEPER_DEFAULTS: Record<KeeperSlug, KeeperDefaults> = {
   secretary: {
     mode: "ask",
@@ -209,7 +209,7 @@ export function describeSchedule(s: Schedule): string {
   return `${days.length === 7 ? "Every day" : days.join(", ")} at ${s.at}`;
 }
 
-/** Quiet hours for pushes (D64): none from 22:00 to 07:00 in the person's time zone. */
+/** Quiet hours for pushes (D65): none from 22:00 to 07:00 in the person's time zone. */
 export function isQuietHour(now: Date, tz: string): boolean {
   const h = localParts(now, tz).hour;
   return h >= 22 || h < 7;

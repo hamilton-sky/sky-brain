@@ -1,6 +1,6 @@
-// Hats on the agents page (D30, D44): the self-aspects of your brain (Parent, Engineer,
-// Friend). An agent wears one for a session, or always wears the one its app is bound to; a hat
-// only narrows what the agent sees.
+// Identities on the agents page (D30, D44, D64): the self-aspects of your brain (Parent,
+// Engineer, Friend). Stored as hats. An agent works under one for a session, or always under the
+// one its app is bound to; an identity only narrows what the agent sees.
 import { Alert, Button, Card, TextField } from "panel-frame-ui";
 import { useState } from "react";
 import { FormFooter, useFormSubmit } from "./FormFooter.tsx";
@@ -40,17 +40,18 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
   return (
     <Card>
       <div className="section-head">
-        <h2>Hats</h2>
+        <h2>Identities</h2>
         {!adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
-            New hat
+            New identity
           </Button>
         )}
       </div>
       <p className="muted">
-        A hat is one side of you, like parent or engineer. An agent picks the
-        hat that fits the chat, or asks you, and then sees only that side plus
-        what is true everywhere. A hat never lets an agent see more.
+        You are one self with different identities, like parent, husband or
+        engineer. An agent picks the identity that fits the chat, or asks you,
+        and then sees only that side of you plus your shared self. An identity
+        never lets an agent see more.
       </p>
       {error && <Alert tone="error">{error}</Alert>}
       {adding && (
@@ -62,7 +63,9 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
         />
       )}
       {props.hats.length === 0 && (
-        <p className="muted">No hats yet. Your agents see your whole brain.</p>
+        <p className="muted">
+          No identities yet. Your agents see your whole brain.
+        </p>
       )}
       {props.hats.map((h) => (
         <div className="item-row" key={h.id}>

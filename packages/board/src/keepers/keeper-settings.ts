@@ -1,4 +1,4 @@
-// Each Keeper's mode and schedule in one brain, and the brain's heartbeat row (D64). A Keeper with
+// Each Keeper's mode and schedule in one brain, and the brain's heartbeat row (D65). A Keeper with
 // no settings row runs on its defaults. Only people change settings (the router checks it).
 import {
   isQuietHour,
@@ -121,7 +121,7 @@ export function setKeeperNotify(fn: KeeperNotify | null): void {
 export const PUSHES_PER_DAY = 3;
 
 /**
- * Tells the person a Keeper asks to run (D64): at most 3 pushes a day and none in quiet hours
+ * Tells the person a Keeper asks to run (D65): at most 3 pushes a day and none in quiet hours
  * (22:00 to 07:00 in their zone). A skipped push still leaves the job waiting on the page.
  * Returns whether it was sent.
  */

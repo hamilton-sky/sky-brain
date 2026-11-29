@@ -1,4 +1,4 @@
-// `/api/v1/keepers` (D64): the Schedules page. Members read; only people change a Keeper's mode
+// `/api/v1/keepers` (D65): the Schedules page. Members read; only people change a Keeper's mode
 // or schedule, the time zone, or Approve or Skip a waiting job. The heartbeat is the one write an
 // agent makes here: the routine's check-in, which only queues jobs on the Board. Check order:
 // actor (app); humans only; the board-write rate limit; request shape; membership (404); role
@@ -195,7 +195,7 @@ export function keepersRouter(options: KeepersRouterOptions): Router {
     const ws = await db.transaction(async (tx) => {
       const ws = await brainOf(tx, req, q.workspace_id, true);
       await saveKeeper(tx, ws, keeper, change, actor.user_id, t);
-      // On its own means the person said yes to this Keeper's standing goal (D64).
+      // On its own means the person said yes to this Keeper's standing goal (D65).
       if (change.mode === "auto") await turnOnKeeper(tx, actor, ws, keeper, t);
       const who = auditActor(actor);
       await writeAudit(tx, {

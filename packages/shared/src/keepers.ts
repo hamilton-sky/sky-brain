@@ -1,4 +1,4 @@
-// `/api/v1/keepers` (D64): the Schedules page's view of the four Keepers, the person's edits,
+// `/api/v1/keepers` (D65): the Schedules page's view of the four Keepers, the person's edits,
 // and the heartbeat check-in. Schedule math lives in keeper-schedule.ts.
 import { z } from "zod";
 import { IdSchema } from "./scope.ts";

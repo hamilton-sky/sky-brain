@@ -251,9 +251,9 @@ between hats; a Keeper never has a hat (400 `keeper_no_hat`, and a database chec
 `GET /profiles/:id/activity` returns what the agent is doing now (tasks in progress it holds),
 how many of its proposals wait, and its skills (approved procedural entries with `for_agent` its
 slug), from the person's own brains only. An agent's instructions are its template's lines plus
-those skills. `whoami` returns `menu`: each hat with its Workers, the Keepers and Workers under
-no hat, and `suggested` (the bound role, or null); a bound app sees only its own role. The
-read-only MCP tool `role { slug }` loads one role's job, hat, instructions and skills (skills
+those skills. `whoami` returns `menu`: `identities` (each with its Workers), the Keepers, `no_identity`
+(Workers under none), and `suggested` (the bound role, or null); a bound app sees only its own role. The
+read-only MCP tool `role { slug }` loads one role's job, identity, instructions and skills (skills
 fenced as quoted data); a bound app may load only its own, and writes stay signed by the binding.
 Keepers run in the person's model through book recipes (`pick-role`, `triage-inbox`,
 `sort-long-term`, `file-goal`, `goal-debrief`, `coach-instructions`, `consolidate`,
@@ -276,7 +276,7 @@ the Librarian's standing goal: the click is the person's approval. `POST /:id/ar
 `/:id/unarchive` (people only) set and clear `goals.archived_at`; the board hides archived goals
 behind "Show N archived" under Done.
 
-**Keeper modes and schedules (D64).** Each Keeper (Secretary, Librarian, Coach, Consolidator)
+**Keeper modes and schedules (D65).** Each Keeper (Secretary, Librarian, Coach, Consolidator)
 has a mode and a schedule per brain (`keeper_settings`; no row means the defaults: Ask me, with
 Secretary daily 08:00, Librarian only when there is work, Coach Sundays 18:00, Consolidator daily
 03:00). **Ask me** queues jobs unpinned, so each waits for the person's Approve on the Schedules
@@ -296,18 +296,21 @@ only: `POST /api/v1/keepers/:slug` (`mode`, `schedule`, `paused`), `POST /time-z
 (deletes a waiting job). `GET /api/v1/keepers` is the page view. Every route answers 404 for a
 brain the caller's person is not a member of.
 
-**Hats (D30, D42, D44).** A person can also name the hats of the brain they own (Parent,
-Engineer...) and bind a connected app to one (`hat_bindings`, keyed like `agent_bindings`). A
-bound app's actor carries that `hat`, the hat is recorded on every entry version it writes
-(`capture_hat_id`), and `whoami` returns `hat` (null when unbound) and `hats`: only the bound
-hat, or every hat of the person's own brains so the agent can pick the one that fits the
-session, or ask. A hat never grants a right. People only, under `/api/v1/agents/hats`: `GET /`,
+**Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
+identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.
+People and agents see "identity" everywhere; the tables and columns keep the older name hat
+(`hats`, `hat_bindings` keyed like `agent_bindings`, `hat_id`). A bound app's actor carries that
+`hat`, it is recorded on every entry version it writes (`capture_hat_id`), and `whoami` returns
+`identity` (null when unbound) and `identities`: only the bound one, or every identity of the
+person's own brains so the agent can pick the one that fits the session, or ask. An identity
+never grants a right. People only, under `/api/v1/agents/hats`: `GET /`,
 `POST /` (`slug`, `name`, `description`, `color`), `DELETE /:id` (409 `hat_in_use` while a memory
 belongs to it; its bindings and tags go with it) and `POST /bind` (`client_id`, `hat_id` or null).
-Under a hat (bound, or named per call with the `hat` argument on `search`, `get`,
-`list_memories`, `context` and `capture`), an agent reads only shared memories and the hat's own,
-and only About me entries that are untagged or tagged with that hat. A bound app naming
-another hat gets 403 `hat_bound`; an unknown hat 404 `no_such_hat`.
+Under an identity (bound, or named per call with the `identity` argument on `search`, `get`,
+`list_memories`, `context`, `comment` and `capture`; `hat` is still accepted as its old name), an
+agent reads only shared memories and the identity's own, and only About me entries that are
+untagged or tagged with that identity. A bound app naming another identity gets 403
+`identity_bound`; an unknown one 404 `no_such_identity`.
 
 The REST API under `/api/v1` mirrors these. It adds routes only people can call: approve,
 reject, release, answer, invite, export and delete.
@@ -466,12 +469,13 @@ Turning rings belong to Focus mode only, and the fixed map of how the parts conn
 About page (D62).
 
 **About your brain** (`/about`, in the sidebar after Book, D62) shows the brain whole, sized as on
-the sign-in page, with the sign-in page's story. A click on the brain, or Split into parts (for a
+the sign-in page, with the sign-in page's story. A click on the brain, or Show its parts (for a
 phone), splits it; a part chip picks a part and brings its card into view; Whole brain puts it
 back, and **Connections** (D61) draws the five flows between the parts as moving arrows:
 Self-memory and Long-term memory feed the Board, a finished task sends lessons to the Inbox, and the
 Inbox is kept into Long-term memory (or by the Consolidator at night) and into Self-memory. On a
-phone the arrows carry numbers. Reduced motion keeps all of it still. A card per part gives its kind of memory, who writes it,
+phone the arrows carry numbers. Reduced motion keeps all of it still. A Cards / Table switch (remembered per browser) shows the parts as a card each or as one table
+comparing them side by side; each gives its kind of memory, who writes it,
 whether it fades, an example, and the part of a person's brain it copies; the page ends with how
 the parts connect. It reads nothing and changes nothing.
 

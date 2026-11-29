@@ -1,4 +1,4 @@
-// The heartbeat (D64): the person's hourly routine checks in, and the server queues what is due.
+// The heartbeat (D65): the person's hourly routine checks in, and the server queues what is due.
 // sky-brain still never runs anything: the check-in only writes jobs on the Board and answers
 // which ones may run now; the routine claims them with claim_task like any other task.
 import type { Actor } from "@sky-brain/shared/actor";

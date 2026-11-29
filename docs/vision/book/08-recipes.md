@@ -74,16 +74,16 @@ record made at the end.
 2. If a lesson is about how to use sky-brain itself: `propose_book_page { kind: "note", ... }`
    (when that tool exists)
 
-## pick-role: offer the hat and agent menu (D55)
-1. `whoami`: read `menu`. Each hat lists its Workers; Keepers have no hat and see every hat.
+## pick-role: offer the identity and agent menu (D55)
+1. `whoami`: read `menu`. Each identity lists its Workers; Keepers have no identity and see every identity.
 2. If `menu.suggested` is set, the app is bound: load that role and skip the menu.
-3. Otherwise show the person a short menu (each hat with its Workers, then the Keepers), mark the
+3. Otherwise show the person a short menu (each identity with its Workers, then the Keepers), mark the
    one that fits their request, and let them pick or name another.
-4. `role { slug }` for the pick: follow its instructions and skills; pass the hat on memory calls.
+4. `role { slug }` for the pick: follow its instructions and skills; pass the identity on memory calls.
 5. The person may say "be the Librarian" at any time: `role` again. Your writes are still signed
    by the app's own binding, and a role adds no rights.
 
-## keeper-jobs: do the Keepers' waiting jobs (D60, D64)
+## keeper-jobs: do the Keepers' waiting jobs (D60, D65)
 Five new Inbox items (or one waiting a day) queue a Secretary job; items the person keeps in
 Long-term memory queue a Librarian job; a goal whose last task is done queues the Coach's debrief
 and the Librarian's filing; and each Keeper's schedule queues its regular job. The jobs wait on the
@@ -99,7 +99,7 @@ at once) or **Off**. Run this recipe when the person asks; their hourly routine 
    give the person any approval link. Then back to step 2.
 Pitfall: a job waiting for the person's Approve is not yours to start; never ask to approve it.
 
-## heartbeat: the hourly check-in (D64)
+## heartbeat: the hourly check-in (D65)
 The person's scheduled routine runs this every hour. sky-brain never starts anything itself.
 1. `keeper_heartbeat {}`: it queues what is due and returns `ready` jobs and the Keepers
    `keepers_project_id`.
@@ -109,7 +109,7 @@ The person's scheduled routine runs this every hour. sky-brain never starts anyt
 ## triage-inbox: the Secretary goes through the Inbox
 1. `role { slug: "secretary" }` (if the person has that role)
 2. `search { layer: "short" }` with no `q`: the newest Inbox items
-3. For each item, `context { q: "<its topic>" }`. Use the hat it was captured under as the first
+3. For each item, `context { q: "<its topic>" }`. Use the identity it was captured under as the first
    clue for where it belongs.
 4. Pick a `memory_type` (episodic, semantic, procedural) and a route: a notebook in Long-term
    memory (`save_to`), a project's Board (`propose_goal` or `add_tasks`), a Self-memory

@@ -1,4 +1,4 @@
-// Keeper modes, schedules and the heartbeat (D64): the Schedules page reads and changes each
+// Keeper modes, schedules and the heartbeat (D65): the Schedules page reads and changes each
 // Keeper (people only, one brain at a time), the routine's hourly check-in queues what is due,
 // a finished goal wakes the Coach and the Librarian, and pushes stay within 3 a day.
 import type { Actor } from "@sky-brain/shared/actor";

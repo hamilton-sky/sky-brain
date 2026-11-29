@@ -10,11 +10,11 @@ import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
 import type { BoardCall } from "./board-dispatch.ts";
 import { toToolResult, WRITE } from "./board-tools.ts";
-import { hatArg, type CallFor } from "./hat-lens.ts";
+import { identityArgs, type CallFor } from "./hat-lens.ts";
 
 const name = ProjectRenameRequestSchema.shape.name;
 
-/** Projects are not hat-scoped (`call`); a comment reaches an entry through the hat lens (D44). */
+/** Projects are not identity-scoped (`call`); a comment reaches an entry through the identity lens (D44, D64). */
 export function registerEverydayTools(
   server: McpServer,
   call: BoardCall,
@@ -57,14 +57,14 @@ export function registerEverydayTools(
       inputSchema: z.object({
         entry_id: IdSchema,
         ...CommentCreateRequestSchema.shape,
-        hat: hatArg,
+        ...identityArgs,
       }),
       annotations: WRITE,
     },
-    async ({ entry_id, hat, ...body }) =>
+    async ({ entry_id, identity, hat, ...body }) =>
       toToolResult(
         await (
-          await callFor(hat)
+          await callFor(identity ?? hat)
         )("POST", `/entries/${entry_id}/comments`, body),
       ),
   );
@@ -74,7 +74,7 @@ export function registerEverydayTools(
     {
       title: "Keeper heartbeat",
       description:
-        "The hourly check-in of the person's heartbeat routine (D64). Queues the Keeper jobs " +
+        "The hourly check-in of the person's heartbeat routine (D65). Queues the Keeper jobs " +
         "whose schedule is due, in each Keeper's mode, and returns the jobs ready to claim " +
         "(ready, with the Keepers project id) and how many wait for the person's Approve. " +
         "workspace_id defaults to the person's own brain.",

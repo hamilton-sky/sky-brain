@@ -225,12 +225,12 @@ describe("activity", () => {
 });
 
 describe("menu and roles", () => {
-  it("whoami's menu lists hats with their Workers and the Keepers", async () => {
+  it("whoami's menu lists identities with their Workers and the Keepers", async () => {
     const me = await whoami(db, aliceAgent());
     expect(me.menu).toMatchObject({
-      hats: [
+      identities: [
         {
-          hat: { slug: "developer" },
+          identity: { slug: "developer" },
           workers: [{ slug: "builder" }, { slug: "reviewer" }],
         },
       ],
@@ -250,7 +250,7 @@ describe("menu and roles", () => {
     } as Actor & { kind: "agent" };
     const me = await whoami(db, bound);
     expect(me.menu!.keepers).toEqual([]);
-    expect(me.menu!.hats[0]!.workers).toEqual([
+    expect(me.menu!.identities[0]!.workers).toEqual([
       { slug: "builder", display_name: "Builder" },
     ]);
     expect(me.menu!.suggested).toBe("builder");
@@ -263,7 +263,7 @@ describe("menu and roles", () => {
       "Link with one line of why",
     ]);
     const text = renderRole(card!);
-    expect(text).toContain("Keeper, no hat");
+    expect(text).toContain("Keeper, no identity");
     expect(text).toContain("<sky-brain-context>");
     expect(await roleCard(db, "bob", "librarian")).toBeUndefined();
   });

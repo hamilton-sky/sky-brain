@@ -1,4 +1,4 @@
-// Keeper settings and the heartbeat (D64), one brain at a time. Only people write settings; the
+// Keeper settings and the heartbeat (D65), one brain at a time. Only people write settings; the
 // heartbeat row is written by the connected routine's check-in. A Keeper with no settings row
 // runs on its defaults (KEEPER_DEFAULTS in packages/shared/src/keeper-schedule.ts).
 import type { KeeperMode, Schedule } from "@sky-brain/shared/keeper-schedule";
@@ -46,7 +46,7 @@ export const keeperHeartbeats = pgTable("keeper_heartbeats", {
   timeZone: text("time_zone").notNull().default("UTC"),
   lastSeenAt: at("last_seen_at"),
   lastSeenBy: text("last_seen_by"),
-  /** Pushes sent today (in the person's zone), capped at 3 (D64). */
+  /** Pushes sent today (in the person's zone), capped at 3 (D65). */
   pushDay: date("push_day"),
   pushCount: integer("push_count").notNull().default(0),
 });

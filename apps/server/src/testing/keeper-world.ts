@@ -1,4 +1,4 @@
-// The Keeper tests' world (D60, D64): Alice's and Bob's brains, a "work" project in Alice's, and
+// The Keeper tests' world (D60, D65): Alice's and Bob's brains, a "work" project in Alice's, and
 // a test server on the test's own clock.
 import { eq } from "drizzle-orm";
 import { workspaces } from "@sky-brain/db/schema";

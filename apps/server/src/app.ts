@@ -132,7 +132,7 @@ export function createApp(options: AppOptions): express.Express {
   // clock; the board's routers and the MCP board tools share it.
   const boardLimiter = createRateLimiter({ now: () => now().getTime() });
   const push = options.push ?? noPush;
-  // A Keeper asking to run is pushed like an approval (D64); board cannot import approvals.
+  // A Keeper asking to run is pushed like an approval (D65); board cannot import approvals.
   setKeeperNotify((tx, userId, message) => push.notify(tx, userId, message));
 
   // Before /api/v1, the /api 404, express.static and the catch-all, which would shadow it.

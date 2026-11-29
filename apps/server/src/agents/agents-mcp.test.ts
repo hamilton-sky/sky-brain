@@ -113,8 +113,8 @@ describe("hats over MCP (D44)", () => {
     });
     await createHat(db, m!.ws, { slug: "home", name: "Home", description: "" });
     const me = await callWhoami(server, token);
-    expect(me.hat).toBeNull();
-    expect(me.hats?.map((h) => h.slug)).toEqual(["work", "home"]);
+    expect(me.identity).toBeNull();
+    expect(me.identities?.map((h) => h.slug)).toEqual(["work", "home"]);
 
     expect(await bindHat(db, sub, m!.ws, CLAUDE_AI_CLIENT, work!.id)).toBe(
       "bound",
@@ -123,8 +123,8 @@ describe("hats over MCP (D44)", () => {
 
   it("a bound app works under its hat: whoami shows only it, and writes record it", async () => {
     const me = await callWhoami(server, token);
-    expect(me.hat).toMatchObject({ slug: "work", name: "Work" });
-    expect(me.hats?.map((h) => h.slug)).toEqual(["work"]);
+    expect(me.identity).toMatchObject({ slug: "work", name: "Work" });
+    expect(me.identities?.map((h) => h.slug)).toEqual(["work"]);
 
     const res = await mcpPost(server, token, "tools/call", {
       name: "capture",
@@ -141,7 +141,7 @@ describe("hats over MCP (D44)", () => {
       .from(entryVersions)
       .innerJoin(entries, eq(entries.id, entryVersions.entryId))
       .where(eq(entries.title, "Written at work"));
-    expect(row!.hat).toBe(me.hat!.id);
+    expect(row!.hat).toBe(me.identity!.id);
   });
 });
 
@@ -246,8 +246,10 @@ describe("reads under a hat (D44)", () => {
     };
     expect(packet.text).not.toContain("Zebra kids");
     expect(packet.text).not.toContain("Zebra at home");
-    expect(await tool("search", { q: "zebra", hat: "home" })).toMatchObject({
-      error: expect.stringContaining("hat_bound"),
+    expect(
+      await tool("search", { q: "zebra", identity: "home" }),
+    ).toMatchObject({
+      error: expect.stringContaining("identity_bound"),
     });
   });
 
@@ -262,16 +264,22 @@ describe("reads under a hat (D44)", () => {
     expect(titles(await tool("search", { q: "zebra", layer: "long" }))).toEqual(
       ["Zebra at home", "Zebra at work", "Zebra shared"],
     );
+    expect(
+      titles(await tool("search", { q: "zebra", identity: "home" })),
+    ).toEqual(["Zebra at home", "Zebra kids", "Zebra shared"]);
+    const packet = (await tool("context", { q: "zebra", hat: "work" }))
+      .context as { text: string };
+    expect(packet.text).not.toContain("Zebra at home");
+    expect(
+      await tool("search", { q: "zebra", identity: "nope" }),
+    ).toMatchObject({
+      error: expect.stringContaining("no_such_identity"),
+    });
+    // `hat` is the old name of the argument and still works.
     expect(titles(await tool("search", { q: "zebra", hat: "home" }))).toEqual([
       "Zebra at home",
       "Zebra kids",
       "Zebra shared",
     ]);
-    const packet = (await tool("context", { q: "zebra", hat: "work" }))
-      .context as { text: string };
-    expect(packet.text).not.toContain("Zebra at home");
-    expect(await tool("search", { q: "zebra", hat: "nope" })).toMatchObject({
-      error: expect.stringContaining("no_such_hat"),
-    });
   });
 });

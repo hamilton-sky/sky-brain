@@ -95,16 +95,18 @@ export function Avatar({ goal }: { goal: Goal }) {
 /** Header height to keep clear when the summary opens above a card. */
 const TOP_CLEAR = 72;
 
-/** The hover summary opens below its card; above only when it does not fit below but does fit above. */
+/** The hover summary opens below its card; above only when it does not fit below but does fit above.
+ * Below counts the end of the page too: a summary hanging past the page's end made the page longer
+ * than the app, and a plain band showed under it once scrolled down. */
 function roomAbove(e: SyntheticEvent<HTMLDivElement>): boolean {
   const wrap = e.currentTarget;
   const peek = wrap.querySelector<HTMLElement>(".gc-peek");
   if (!peek) return false;
   const card = wrap.getBoundingClientRect();
   const need = peek.offsetHeight + 8;
-  return (
-    window.innerHeight - card.bottom < need && card.top - TOP_CLEAR >= need
-  );
+  const pageEnd = document.body.getBoundingClientRect().bottom;
+  const below = Math.min(window.innerHeight, pageEnd) - card.bottom;
+  return below < need && card.top - TOP_CLEAR >= need;
 }
 
 export function GoalTile(props: {

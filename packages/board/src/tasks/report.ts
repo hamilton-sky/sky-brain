@@ -307,7 +307,7 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
         });
         await auditStatus(tx, f.req, row, "done", "done");
         lessons = await proposeLessons(tx, f, task, body.lessons ?? []);
-        // The goal's last task done wakes the Coach and the Librarian (D64).
+        // The goal's last task done wakes the Coach and the Librarian (D65).
         await bestEffort(tx, (sp) =>
           afterGoalDone(sp, actorOf(f.req), row!, f.t),
         );

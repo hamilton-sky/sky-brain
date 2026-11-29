@@ -86,7 +86,7 @@ function fill(text: string, actor: Actor): string {
         ? actor.profile.display_name
         : "Guest";
   return text
-    .replace("{, under the hat {hat}}", "")
+    .replace("{, under the identity {identity}}", "")
     .replaceAll("{person}", "the person")
     .replaceAll("{role}", cell(role))
     .replaceAll("{app}", cell(app))

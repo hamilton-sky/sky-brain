@@ -1,5 +1,8 @@
 # Hats and approval through the model
 
+> **Renamed (D64, 29 Nov 2026):** hats are now called **identities** everywhere a person or an
+> agent sees them. This design keeps the old word; the tables still say hat.
+
 **Status:** design agreed with shammai, 24 Nov 2026, not built. D30 (hats) and D31
 (approval through the connected model) in [`docs/DECISIONS.md`](../DECISIONS.md).
 

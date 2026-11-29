@@ -1,4 +1,4 @@
-// Keeper jobs (D60, D64): the Board tasks that wake the Keepers. sky-brain never runs a model (hard
+// Keeper jobs (D60, D65): the Board tasks that wake the Keepers. sky-brain never runs a model (hard
 // rule 1), so a job is only a task waiting on the Board, in a built-in "Keepers" project of the
 // brain, under one standing goal per Keeper. Each Keeper has a mode the person picks: Ask me (a
 // job waits for the person's Approve), On its own (a job is pinned at once, since its text is

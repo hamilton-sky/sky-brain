@@ -2,7 +2,7 @@
 // no item text, only where to go. "Approve" posts with the person's own session cookie, exactly
 // like the button on the page; if that fails (signed out, expired, changed) the page opens instead.
 const APPROVAL_PATH = /^\/a\/([0-9a-f-]{36})$/i;
-// A Keeper asking to run (D64) opens the Schedules page, where the person approves the job.
+// A Keeper asking to run (D65) opens the Schedules page, where the person approves the job.
 const SCHEDULES_PATH = "/schedules";
 
 self.addEventListener("install", () => self.skipWaiting());

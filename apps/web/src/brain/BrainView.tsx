@@ -244,7 +244,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           <h2>{focused ? `Focus: ${PART_NAMES[picked]}` : "Your brain"}</h2>
           <p>
             {focused
-              ? "Keepers circle the part; each hat is an arc with its Workers. Esc goes back."
+              ? "Keepers circle the part; each identity is an arc with its Workers. Esc goes back."
               : split
                 ? "Click a part, or use the arrow keys. Double-click to focus. Coloured sparks are agents working now."
                 : "Opening…"}

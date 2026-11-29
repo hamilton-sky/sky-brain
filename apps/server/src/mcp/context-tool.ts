@@ -5,7 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { MEMORY_CAPS, MEMORY_TYPES } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
-import { hatArg, type CallFor } from "./hat-lens.ts";
+import { identityArgs, identityOf, type CallFor } from "./hat-lens.ts";
 import { READ, toToolResult } from "./board-tools.ts";
 
 export function registerContextTool(server: McpServer, callFor: CallFor): void {
@@ -37,7 +37,7 @@ export function registerContextTool(server: McpServer, callFor: CallFor): void {
           .describe(
             "Only this memory type under Relevant: episodic (what happened), semantic (what is true) or procedural (how to do it).",
           ),
-        hat: hatArg,
+        ...identityArgs,
       }),
       annotations: READ,
     },
@@ -45,7 +45,7 @@ export function registerContextTool(server: McpServer, callFor: CallFor): void {
       const params = new URLSearchParams({ q: args.q });
       if (args.workspace_id) params.set("workspace_id", args.workspace_id);
       if (args.type) params.set("type", args.type);
-      const call = await callFor(args.hat);
+      const call = await callFor(identityOf(args));
       return toToolResult(
         await call("GET", `/entries/context?${params.toString()}`),
       );

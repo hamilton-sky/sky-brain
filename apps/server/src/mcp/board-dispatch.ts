@@ -82,7 +82,7 @@ export function boardDispatcher(options: BoardDispatchOptions) {
       now,
       limiter,
       ...semantic,
-      // MCP captures wake the Secretary too (D60, D64).
+      // MCP captures wake the Secretary too (D60, D65).
       onCaptured: keeperOnCaptured(db, now),
     }),
   );

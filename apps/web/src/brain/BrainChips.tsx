@@ -10,7 +10,7 @@ export function HatLens(props: {
   onLens: (id: string | null) => void;
 }) {
   return (
-    <div className="fp-lens" aria-label="Hat lens">
+    <div className="fp-lens" aria-label="Identity lens">
       {[null, ...props.hats].map((h) => (
         <button
           key={h?.id ?? "all"}
@@ -20,7 +20,7 @@ export function HatLens(props: {
           onClick={() => props.onLens(h?.id ?? null)}
         >
           {h && <i aria-hidden="true" style={{ background: h.hue }} />}
-          {h ? h.name : "All hats"}
+          {h ? h.name : "All identities"}
         </button>
       ))}
     </div>
