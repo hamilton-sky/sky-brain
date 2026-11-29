@@ -911,3 +911,16 @@ D44); bound apps stay fixed and a role adds no rights (D26). The brain view pane
 Agents, picked agent.
 **Open:** deep research on agent self-improvement before the Coach is built.
 **Keeps:** D54 except who debriefs; hard rule 3 (agents propose, people approve).
+
+### D58. Task file locks are per branch
+
+**Date:** 2026-11-29. **Decided by:** shammai ("do two of them, go", after two threads on
+separate PRs hit `files_busy`).
+**Decision:** `claim_task` takes an optional `branch` (a git branch name), stored as the holder's
+branch (`tasks.holder_branch`). Overlapping files return 409 `files_busy` only when the running
+task and the new claim are on the same branch, or when either claim named no branch (the old
+rule, so clients that send nothing keep today's safety). Work on different branches is merged
+by git, not held apart by the board. The book and the tool descriptions ask agents to pass their
+branch and to list exact files, not whole folders, since a folder locks every file under it.
+**Keeps:** the overlap rule itself (equal path or folder of it; null or [] overlaps everything)
+and the per-project advisory lock.
