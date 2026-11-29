@@ -897,3 +897,17 @@ speakers. New: when a goal is done, the Librarian debriefs it and proposes lesso
 templates are Builder (was Doer) and Secretary; the board's columns read To do and In progress,
 and task states read "to do" and "in progress".
 **Keeps:** D53; hard rule 1 (sky-brain never starts a run).
+
+### D55. Self-memory, a Coach Keeper for debriefs and agent improvement, panel tabs
+
+**Date:** 2026-11-29. **Decided by:** shammai (feedback on the D54 mock).
+**Decision:** "About me" is shown as Self-memory and "Notebooks" as Long-term memory; stored names
+stay. The Librarian only sorts long-term memory; the debrief from D54 moves to a new Keeper, the
+Coach, which also improves every agent's instructions: weekly it proposes *old line, new line,
+evidence* changes, never edits them itself, and proposes a rollback when the agent's next five
+tasks get worse. Recommended Consolidator instructions are in BRAIN-MODEL.md part 9. The agent
+proposes the hat and role for a session and the person can ask any model to switch (extends
+D44); bound apps stay fixed and a role adds no rights (D26). The brain view panel gets tabs: part,
+Agents, picked agent.
+**Open:** deep research on agent self-improvement before the Coach is built.
+**Keeps:** D54 except who debriefs; hard rule 3 (agents propose, people approve).

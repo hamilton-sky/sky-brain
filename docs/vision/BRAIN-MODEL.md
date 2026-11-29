@@ -269,7 +269,8 @@ shammai answered all six open questions:
 | Procedural entries as skills | An approved procedural entry tagged for a profile becomes that profile's skill directly. A skill that improves the Builder does not change the Parent's Workers. Shared learning across all agents comes later |
 | Hebrew labels | Yes: אפיזודי, סמנטי, פרוצדורלי when the person's language is Hebrew |
 
-**New: a debrief when a goal is done.** When the last task of a goal is done, the Librarian looks
+**New: a debrief when a goal is done.** When the last task of a goal is done, the Coach (part 9; D54
+first gave this to the Librarian) looks
 back over it and proposes what is worth keeping: **procedural** lessons ("next time, do Y first")
 tagged for the Worker that did the work, and **semantic** facts or decisions that came out of it.
 This is an after-action review, and it is how episodes turn into know-how (Anderson 1982).
@@ -278,7 +279,7 @@ sky-brain never starts a run itself (hard rule 1), so it comes in two steps:
 1. **Now:** the agent that reports the last task follows a book recipe, `goal-debrief`, in the
    same session. It reads the goal's events and reports, then proposes up to five lessons into the
    Inbox.
-2. **Later, with triggers (D25 part 4):** `goal.finished` writes an activation for the Librarian,
+2. **Later, with triggers (D25 part 4):** `goal.finished` writes an activation for the Coach,
    which the person's scheduled routine picks up.
 
 ## 7. The architecture
@@ -322,7 +323,7 @@ flowchart LR
   sec --> ok["You approve<br/>item by item"]
   ok --> nb["Notebooks<br/>facts and skills"]
   ok --> board["Board<br/>goal done"]
-  board --> deb["Librarian<br/>debrief"]
+  board --> deb["Coach<br/>debrief"]
   deb -- lessons, proposed --> inbox
   nb -- procedural first, for that Worker only --> next["Next task<br/>skills in the packet"]
 ```
@@ -349,6 +350,44 @@ data): https://claude.ai/artifact/Mt4PRp3HWUkLpVag5LY5qc
    and counts per type.
 7. **Leave** with Esc or Back. With reduced motion the orbits stand still; on a phone the orbits'
    detail moves to the sheet.
+8. **Tabs in the panel** (D55): the part, Agents, and the agent you picked. A click on an agent
+   opens its own tab with what it is doing now and its instructions (collapsible), so nothing
+   needs scrolling.
+
+## 9. Decided later on 29 Nov (D55)
+
+**Names.** "About me" is shown as **Self-memory** and "Notebooks" as **Long-term memory**
+(Hebrew: זיכרון עצמי, זיכרון לטווח ארוך). Earlier parts of this doc keep the old names; read them
+with the new ones. The stored layer names do not change.
+
+**The Librarian only sorts.** Its job is to file and keep long-term memory in order: type,
+summary, tags, links, duplicates, stale entries. It does not debrief.
+
+**A fourth Keeper, the Coach** (on the Board, no hat, proposes only):
+
+1. **Debriefs finished goals.** Reads the goal's tasks, reports and events and proposes up to five
+   lessons per Worker into the Inbox, procedural ones tagged for that Worker. The Librarian files
+   the approved ones.
+2. **Improves the other agents.** Weekly, it looks at how often each agent's proposals are
+   approved or rejected, and the reasons people give. It proposes instruction changes as *old
+   line, new line, evidence*. It never edits instructions itself; every change is an approval.
+3. **Keeps or rolls back.** A change stays only if that agent's next five tasks do not get worse
+   (approval rate, rework). Otherwise the Coach proposes the rollback. Every instruction version is
+   kept.
+
+**Consolidator instructions** (recommended, build step 6): nightly, at most 30 entries a run;
+replay recent episodes next to old entries; propose a semantic entry only when at least three
+independent episodes agree (sources counted by lineage, so copies do not count twice); a lesson
+seen twice becomes a procedural entry for its agent; a contradiction becomes a "still true?" card;
+everything goes out as one Digest of at most ten cards.
+
+**Hats and roles by asking.** The agent proposes the hat and the role it should take for the
+session, and the person can tell any connected model to switch ("be the Librarian", "work as the
+Builder under the Developer hat"). This extends D44. A bound app keeps its fixed hat and role, and
+a role never adds rights (D26).
+
+**Open:** deep research on agent self-improvement (Reflexion, Voyager's skill library, ExpeL,
+DSPy prompt optimization, after-action reviews) before the Coach is built.
 
 ## Sources
 
