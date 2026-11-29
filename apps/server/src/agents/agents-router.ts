@@ -5,7 +5,9 @@
 import {
   AgentBindRequestSchema,
   AgentProfileCreateRequestSchema,
+  AgentProfileUpdateRequestSchema,
 } from "@sky-brain/shared/agents";
+import { templateOf } from "@sky-brain/shared/agent-templates";
 import {
   HatBindRequestSchema,
   HatCreateRequestSchema,
@@ -20,6 +22,7 @@ import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { validate } from "@sky-brain/kernel/http/validate";
 import { ownWorkspace } from "@sky-brain/memory/memories";
 import { bindHat, createHat, deleteHat, listHats } from "./hats.ts";
+import { ownedHat, profileActivity, setProfileHat } from "./agent-roster.ts";
 import {
   bindApp,
   createProfile,
@@ -43,7 +46,31 @@ export function agentsRouter(options: { db: Db }): Router {
 
   router.post("/profiles", async (req, res) => {
     const body = validate(AgentProfileCreateRequestSchema, req.body);
-    const profile = await createProfile(db, personOf(actorOf(req)), body);
+    const person = personOf(actorOf(req));
+    // A template brings its kind (D57): a Keeper stays a Keeper.
+    if (body.template !== undefined) {
+      const template = templateOf(body.template);
+      if (!template) {
+        throw new HttpError(400, "invalid_request", "No such template.", {
+          field: "template",
+        });
+      }
+      body.kind = template.kind;
+    }
+    if (body.hat_id !== undefined) {
+      if (body.kind === "steward") {
+        throw new HttpError(
+          400,
+          "keeper_no_hat",
+          "A Keeper works under every hat; only a Worker has one.",
+          { field: "hat_id" },
+        );
+      }
+      if (!(await ownedHat(db, person, body.hat_id))) {
+        throw new HttpError(404, "not_found", "No such hat.");
+      }
+    }
+    const profile = await createProfile(db, person, body);
     if (!profile) {
       throw new HttpError(
         409,
@@ -52,6 +79,38 @@ export function agentsRouter(options: { db: Db }): Router {
       );
     }
     res.status(201).json({ profile });
+  });
+
+  router.patch("/profiles/:id", async (req, res) => {
+    const id = validate(IdSchema, req.params.id);
+    const body = validate(AgentProfileUpdateRequestSchema, req.body);
+    const result = await setProfileHat(
+      db,
+      personOf(actorOf(req)),
+      id,
+      body.hat_id,
+    );
+    if (result === "no_profile") {
+      throw new HttpError(404, "not_found", "No such profile.");
+    }
+    if (result === "no_hat")
+      throw new HttpError(404, "not_found", "No such hat.");
+    if (result === "keeper") {
+      throw new HttpError(
+        400,
+        "keeper_no_hat",
+        "A Keeper works under every hat; only a Worker has one.",
+        { field: "hat_id" },
+      );
+    }
+    res.status(200).json({ id, hat_id: body.hat_id });
+  });
+
+  router.get("/profiles/:id/activity", async (req, res) => {
+    const id = validate(IdSchema, req.params.id);
+    const activity = await profileActivity(db, personOf(actorOf(req)), id);
+    if (!activity) throw new HttpError(404, "not_found", "No such profile.");
+    res.status(200).json({ activity });
   });
 
   router.delete("/profiles/:id", async (req, res) => {

@@ -6,6 +6,7 @@ import {
   APPROVAL_CAPS,
   APPROVAL_ITEM_KINDS,
 } from "@sky-brain/shared/approvals";
+import { MEMORY_TYPES } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
 import type { BoardCall, BoardResponse } from "./board-dispatch.ts";
@@ -64,6 +65,13 @@ export function registerApprovalTools(
                 "Entries only: a memory_id (from list_memories) you suggest keeping it in, " +
                   "such as a notebook in Long-term memory. The person sees it preselected and may pick another.",
               ),
+              memory_type: z
+                .enum(MEMORY_TYPES)
+                .optional()
+                .describe(
+                  "Entries only: the memory type you suggest (episodic, semantic, procedural). " +
+                    "On an approved entry it asks the person to re-type it.",
+                ),
             }),
           )
           .min(1)

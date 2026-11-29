@@ -23,6 +23,7 @@ import { registerEverydayTools } from "./everyday-tools.ts";
 import { hatLens } from "./hat-lens.ts";
 import { registerMemoryTools } from "./memory-tools.ts";
 import { addGuidesOnRegister } from "./tool-guides.ts";
+import { registerRoleTool } from "./role-tool.ts";
 import { registerWhoami } from "./whoami.ts";
 
 export interface McpServerOptions {
@@ -62,6 +63,7 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     const call = board.forActor(actor);
     if (parts.book) registerBookTool(server, call, actor);
     registerWhoami(server, db, actor);
+    registerRoleTool(server, db, actor);
     registerBoardTools(server, call);
     const callFor = hatLens(db, actor, (a) => board.forActor(a));
     registerEverydayTools(server, call, callFor);

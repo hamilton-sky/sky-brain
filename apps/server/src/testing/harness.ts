@@ -109,6 +109,8 @@ export interface SeedEntry {
   expiresAt?: Date;
   memoryType?: MemoryType;
   forAgent?: string;
+  /** Default: the author. */
+  onBehalfOf?: string;
 }
 
 /** One entry and its first version, inserted directly: no trust rules, no guards. */
@@ -152,7 +154,7 @@ export async function seedEntry(
       summarySource: "writer",
       authorKind,
       author,
-      onBehalfOf: author,
+      onBehalfOf: opts.onBehalfOf ?? author,
       source: authorKind,
       quarantinedBecause: opts.trust === "quarantined" ? "seed" : null,
       expiresAt:
@@ -187,6 +189,7 @@ export interface TestResponse {
 export interface TestClient {
   get(path: string): Promise<TestResponse>;
   post(path: string, body?: unknown): Promise<TestResponse>;
+  patch(path: string, body?: unknown): Promise<TestResponse>;
   delete(path: string, body?: unknown): Promise<TestResponse>;
   request(path: string, init?: RequestInit): Promise<TestResponse>;
 }
@@ -244,6 +247,7 @@ export function testClient(url: string, token: string | undefined): TestClient {
   return {
     get: (path) => request(path),
     post: withBody("POST"),
+    patch: withBody("PATCH"),
     delete: withBody("DELETE"),
     request,
   };

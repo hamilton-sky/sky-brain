@@ -243,6 +243,21 @@ People only, under `/api/v1/agents`: `GET /` (profiles and connected apps), `POS
 it) and `POST /bind` (`client_id`, `profile_id` or null). A person sees and binds only their own
 profiles and only apps they allowed on the consent page.
 
+**Keepers and Workers (D53 to D55, D57).** `POST /profiles` also takes `template` (one of the
+built-in templates in `packages/shared/src/agent-templates.ts`: Secretary, Librarian, Coach,
+Consolidator, Builder, Reviewer, Product owner; the template sets the kind) and a Worker's
+`hat_id` (a hat of a brain the person owns). `PATCH /profiles/:id { hat_id }` moves a Worker
+between hats; a Keeper never has a hat (400 `keeper_no_hat`, and a database check).
+`GET /profiles/:id/activity` returns what the agent is doing now (tasks in progress it holds),
+how many of its proposals wait, and its skills (approved procedural entries with `for_agent` its
+slug), from the person's own brains only. An agent's instructions are its template's lines plus
+those skills. `whoami` returns `menu`: each hat with its Workers, the Keepers and Workers under
+no hat, and `suggested` (the bound role, or null); a bound app sees only its own role. The
+read-only MCP tool `role { slug }` loads one role's job, hat, instructions and skills (skills
+fenced as quoted data); a bound app may load only its own, and writes stay signed by the binding.
+Keepers run in the person's model through book recipes (`pick-role`, `triage-inbox`,
+`sort-long-term`, `goal-debrief`, `coach-instructions`, `consolidate`); the server runs none.
+
 **Hats (D30, D42, D44).** A person can also name the hats of the brain they own (Parent,
 Engineer...) and bind a connected app to one (`hat_bindings`, keyed like `agent_bindings`). A
 bound app's actor carries that `hat`, the hat is recorded on every entry version it writes
@@ -267,10 +282,10 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 
 | MCP tool | REST | Who |
 |---|---|---|
-| `request_approval` | `POST /api/v1/approvals` (`items`: up to 20 of `{kind: goal or entry, id, save_to?}`, `reason`) | writers; run tokens refused |
+| `request_approval` | `POST /api/v1/approvals` (`items`: up to 20 of `{kind: goal or entry, id, save_to?, memory_type?}`, `reason`) | writers; run tokens refused |
 | `approval_status` | `GET /api/v1/approvals/:id` | members of that brain |
 | | `GET /api/v1/approvals` | pending requests in the person's brains |
-| | `POST /api/v1/approvals/:id/approve` (optional `items: [{id, action, save_to?}]`, D39), `/reject` | people only, owners and editors |
+| | `POST /api/v1/approvals/:id/approve` (optional `items: [{id, action, save_to?, memory_type?}]`, D39, D57), `/reject` | people only, owners and editors |
 
 - Table `approval_requests` (migration 0010): the items with a **pin** each (a goal's status,
   last change and its tasks' last change; an entry's trust and version), status `pending`,
@@ -285,6 +300,10 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
   approved entry with `save_to` another memory is approved and copied there as the person's own
   entry (ref `entry:<id>`); About me only for the owner. Each item's `outcome` and `saved_as` are
   kept on the request; it is `approved` if any item was approved, else `rejected`.
+- **Memory types (D57).** An entry item may carry a suggested `memory_type`; the person's pick
+  (default the suggestion) is applied on approve as their own new version, and to the copy when
+  it is kept elsewhere. An approved entry may be asked about only with a `memory_type` (a
+  re-type item, `retype: true`): a yes changes only its type, a no leaves it as it was.
 - A request expires after 60 minutes (410 `expired`), is decided once (409 after), and one agent
   may have at most 10 open per person (429 `too_many_open`). Every step writes an audit row.
 - Web: an **Approvals** tab lists what is waiting (refreshed every 20 seconds), and `/a/<id>` shows

@@ -114,11 +114,16 @@ async function resolveItems(
       });
     } else {
       const { entry, role } = await findEntry(db, actor, ref.id);
-      if (entry.trust !== "proposed") {
+      // An approved entry may be asked about only to re-type it (D54, D57).
+      const retype =
+        entry.trust === "approved" &&
+        ref.memory_type !== undefined &&
+        ref.save_to === undefined;
+      if (entry.trust !== "proposed" && !retype) {
         throw new HttpError(
           409,
           "invalid_state",
-          "Only a proposed entry waits for approval.",
+          "Only a proposed entry waits for approval; an approved one only for a new memory_type.",
           {
             field: `item:${ref.id}`,
           },
@@ -127,7 +132,7 @@ async function resolveItems(
       if (ref.save_to !== undefined) {
         await assertTarget(db, actor, entry.workspaceId, ref.save_to);
       }
-      const { save_to, ...rest } = ref;
+      const { save_to, memory_type, ...rest } = ref;
       found.push({
         workspaceId: entry.workspaceId,
         role,
@@ -135,6 +140,8 @@ async function resolveItems(
           ...rest,
           pin: (await entryPin(db, ref.id))!,
           ...(save_to === undefined ? {} : { saveTo: save_to }),
+          ...(memory_type === undefined ? {} : { memoryType: memory_type }),
+          ...(retype ? { retype } : {}),
         },
       });
     }

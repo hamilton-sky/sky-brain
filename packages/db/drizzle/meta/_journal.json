@@ -120,6 +120,13 @@
       "when": 1795951661380,
       "tag": "0016_memory-type",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795953340674,
+      "tag": "0017_profile-hat",
+      "breakpoints": true
     }
   ]
 }

@@ -121,6 +121,8 @@ export async function approvalWire(
       changed,
       memory_id: current?.memoryId ?? null,
       save_to: item.saveTo ?? null,
+      memory_type: item.memoryType ?? null,
+      retype: item.retype ?? false,
       outcome: item.outcome ?? (open && changed ? decidedAs(state) : null),
       saved_as: item.savedAs ?? null,
     });

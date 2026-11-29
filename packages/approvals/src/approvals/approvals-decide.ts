@@ -4,7 +4,11 @@
 // first: if one changed, the request becomes `superseded` and nothing is applied. Each change
 // goes through the same code the web's own buttons use, so every rule there holds here too.
 import type { Actor } from "@sky-brain/shared/actor";
-import { MEMORY_CAPS, type CaptureRequest } from "@sky-brain/shared/memory";
+import {
+  MEMORY_CAPS,
+  type CaptureRequest,
+  type MemoryType,
+} from "@sky-brain/shared/memory";
 import type {
   ApprovalDecideRequest,
   ItemAction,
@@ -21,6 +25,7 @@ import {
   findEntry,
   setTrustInTx,
 } from "@sky-brain/memory/entries-service";
+import { reviseInTx } from "@sky-brain/memory/revise";
 import {
   approveGoal,
   cancelGoal,
@@ -39,6 +44,8 @@ interface Plan {
   item: PinnedItem;
   action: ItemAction;
   saveTo?: string;
+  /** The type to apply (D57): the person's pick, else the suggestion; null clears it. */
+  memoryType?: MemoryType | null;
 }
 
 /** What to do with each item: the body's choice, or approve all (with the suggested memory). */
@@ -48,6 +55,7 @@ function planOf(row: ApprovalRow, body: ApprovalDecideRequest): Plan[] {
       item,
       action: "approve",
       saveTo: item.saveTo,
+      memoryType: item.memoryType,
     }));
   }
   const chosen = new Map(body.items.map((i) => [i.id, i]));
@@ -66,7 +74,13 @@ function planOf(row: ApprovalRow, body: ApprovalDecideRequest): Plan[] {
   }
   const plan = row.items.map((item): Plan => {
     const c = chosen.get(item.id);
-    return { item, action: c?.action ?? "skip", saveTo: c?.save_to };
+    return {
+      item,
+      action: c?.action ?? "skip",
+      saveTo: c?.save_to,
+      memoryType:
+        c?.memory_type === undefined ? item.memoryType : c.memory_type,
+    };
   });
   if (plan.every((p) => p.action === "skip")) {
     throw new HttpError(
@@ -111,6 +125,8 @@ async function keepIn(
     memory_id: memoryId,
     kind: entry.kind,
     ...(entry.topic ? { topic: entry.topic } : {}),
+    ...(entry.memoryType ? { memory_type: entry.memoryType } : {}),
+    ...(entry.forAgent ? { for_agent: entry.forAgent } : {}),
     title: entry.title,
     body: entry.body,
     summary: entry.summary,
@@ -122,6 +138,32 @@ async function keepIn(
   };
   const row = await captureInTx(tx, actor, copy, now);
   return row.id;
+}
+
+/** The person's type for an entry they approve, as their own new version when it changes. */
+async function retype(
+  tx: DbOrTx,
+  actor: Human,
+  entryId: string,
+  p: Plan,
+  now: Date,
+): Promise<void> {
+  if (p.memoryType === undefined) return;
+  const { entry } = await findEntry(tx, actor, entryId);
+  if (entry.memoryType === p.memoryType) return;
+  await reviseInTx(
+    tx,
+    actor,
+    entryId,
+    {
+      memory_type: p.memoryType,
+      // A skill tag needs a procedural entry; re-typing away from it drops the tag.
+      ...(p.memoryType !== "procedural" && entry.forAgent
+        ? { for_agent: null }
+        : {}),
+    },
+    now,
+  );
 }
 
 async function apply(
@@ -138,11 +180,17 @@ async function apply(
     else await cancelGoal(tx, actor, goal, now);
     return { ...item, outcome: action === "approve" ? "approved" : "rejected" };
   }
+  if (item.retype) {
+    // Only the type was asked about: a no leaves the approved entry as it is.
+    if (action === "approve") await retype(tx, actor, item.id, p, now);
+    return { ...item, outcome: action === "approve" ? "approved" : "rejected" };
+  }
   if (action === "reject") {
     await setTrustInTx(tx, actor, item.id, "rejected");
     return { ...item, outcome: "rejected" };
   }
   await setTrustInTx(tx, actor, item.id, "approved");
+  await retype(tx, actor, item.id, p, now);
   const savedAs =
     p.saveTo === undefined
       ? undefined

@@ -11,6 +11,8 @@ import {
   type ApprovalTarget,
   type ItemDecision,
 } from "./api.ts";
+import { MemoryTypeChip } from "./MemoryTypeChip.tsx";
+import type { MemoryType } from "./memoryType.ts";
 
 type Action = ItemDecision["action"];
 
@@ -71,6 +73,9 @@ function ItemRow(props: {
   target: string;
   onTarget: (id: string) => void;
   targets: ApprovalTarget[];
+  /** The person's pick of memory type (D57), starting from the agent's suggestion. */
+  type: MemoryType | null;
+  onType: (t: MemoryType | null) => void;
 }) {
   const { item, action } = props;
   const where = props.targets.find((t) => t.id === item.memory_id);
@@ -94,6 +99,15 @@ function ItemRow(props: {
             {item.kind === "goal" ? "Goal" : "Memory"}
           </Badge>
           <span className="t">{item.title}</span>
+          {item.kind === "entry" &&
+            (props.pending && action === "approve" ? (
+              <MemoryTypeChip
+                type={props.type}
+                onChange={(t) => Promise.resolve(props.onType(t))}
+              />
+            ) : (
+              item.memory_type && <MemoryTypeChip type={item.memory_type} />
+            ))}
           {where && <span className="muted">in {LAYER_WORD[where.layer]}</span>}
           {item.changed && !item.outcome && (
             <Badge tone="warning">changed since it was asked</Badge>
@@ -109,6 +123,7 @@ function ItemRow(props: {
         {props.pending &&
           action === "approve" &&
           item.kind === "entry" &&
+          !item.retype &&
           props.targets.length > 0 && (
             <Select
               className="approval-target"
@@ -119,11 +134,18 @@ function ItemRow(props: {
               options={targetOptions(props.targets)}
             />
           )}
+        {props.pending && item.retype && action !== "reject" && (
+          <p className="muted small">
+            Already kept: this only asks to change its memory type.
+          </p>
+        )}
         {props.pending && action === "reject" && (
           <p className="muted small">
             {item.kind === "goal"
               ? "The goal will be cancelled."
-              : "The note will be rejected; agents stop seeing it."}
+              : item.retype
+                ? "The type stays as it is; the note stays kept."
+                : "The note will be rejected; agents stop seeing it."}
           </p>
         )}
       </div>
@@ -173,6 +195,9 @@ export function ApprovalCard(props: {
   const [targets, setTargets] = useState<Record<string, string>>(() =>
     Object.fromEntries(approval.items.map((i) => [i.id, defaultTarget(i)])),
   );
+  const [types, setTypes] = useState<Record<string, MemoryType | null>>(() =>
+    Object.fromEntries(approval.items.map((i) => [i.id, i.memory_type])),
+  );
   const count = (a: Action) =>
     approval.items.filter((i) => actions[i.id] === a).length;
   const approveN = count("approve");
@@ -186,12 +211,16 @@ export function ApprovalCard(props: {
         ? approval.items.map((i) => {
             const a = actions[i.id] ?? "skip";
             const to = targets[i.id];
-            return a === "approve" &&
-              i.kind === "entry" &&
-              to &&
-              to !== i.memory_id
-              ? { id: i.id, action: a, save_to: to }
-              : { id: i.id, action: a };
+            const type = types[i.id] ?? null;
+            const entry = a === "approve" && i.kind === "entry";
+            return {
+              id: i.id,
+              action: a,
+              ...(entry && to && to !== i.memory_id && !i.retype
+                ? { save_to: to }
+                : {}),
+              ...(entry && type !== i.memory_type ? { memory_type: type } : {}),
+            };
           })
         : undefined;
     approvalsApi.decide(approval.id, action, items).then(
@@ -269,6 +298,8 @@ export function ApprovalCard(props: {
             target={targets[item.id] ?? ""}
             onTarget={(id) => setTargets((p) => ({ ...p, [item.id]: id }))}
             targets={approval.targets}
+            type={types[item.id] ?? null}
+            onType={(t) => setTypes((p) => ({ ...p, [item.id]: t }))}
           />
         ))}
       </ul>

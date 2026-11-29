@@ -4,9 +4,10 @@
 // a hat is walled in: it may name only that hat, and any other is refused.
 import type { Actor } from "@sky-brain/shared/actor";
 import { HatSlugSchema } from "@sky-brain/shared/hats";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Db } from "@sky-brain/db/client";
-import { hats, members } from "@sky-brain/db/schema";
+import { hats } from "@sky-brain/db/schema";
+import { hatsOwnedBy } from "../agents/agent-roster.ts";
 import type { BoardCall } from "./board-dispatch.ts";
 
 /** The `hat` argument every memory tool takes. */
@@ -42,18 +43,11 @@ export function hatLens(
           );
     }
     // Only a hat of a brain the person owns (hard rule 4).
-    const [hat] = await db
-      .select({ id: hats.id, slug: hats.slug, name: hats.name })
-      .from(hats)
-      .innerJoin(members, eq(members.workspaceId, hats.workspaceId))
-      .where(
-        and(
-          eq(members.userId, actor.on_behalf_of),
-          eq(members.role, "owner"),
-          eq(hats.slug, slug),
-        ),
-      )
-      .limit(1);
+    const [hat] = await hatsOwnedBy(
+      db,
+      actor.on_behalf_of,
+      eq(hats.slug, slug),
+    ).limit(1);
     if (!hat) {
       return refuse(404, "no_such_hat", "No hat by that name; see whoami.");
     }
