@@ -416,7 +416,7 @@ entry. Whoever may read the entry reads its comments (`GET /entries/:id/comments
 The brain view (D40) shows the layers. Clicking the sidebar's brand banner (the star brain and
 the name), or the brain in the phone's top bar, opens it over the page: the brain forms, then splits into
 Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind, each in its
-layer's colour with its name and count. A slow ring marks a part with something waiting for the
+layer's colour with its name and count. A part chip's badge counts what waits for the
 person, and coloured sparks mark agents working there now: they wrote there in the last ten minutes, or
 hold a Board task (a live lease, read from the goals with running tasks). The view reads again
 every 20 seconds. Picking a part
@@ -446,7 +446,10 @@ and their stars drift, so the part reads as alive; on a phone the hat chips (in 
 name the hats instead of labels on the drawing.
 
 Turning rings belong to Focus mode only, and the fixed map of how the parts connect lives on the
-About page (D62).
+About page (D62). The split brain view draws only the flows moving now (D65), each with its count:
+Self-memory and Long-term memory → Board while an agent holds a task, Board → Inbox for agent notes
+from the last hour, and Inbox → Long-term memory or Self-memory for items waiting for approval. The
+panel lists them under "Moving now" until a part is picked.
 
 **About your brain** (`/about`, in the sidebar after Book, D62) shows the brain whole, sized as on
 the sign-in page, with the sign-in page's story. A click on the brain, or Show its parts (for a

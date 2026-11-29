@@ -22,6 +22,7 @@ import {
 } from "./brainData.ts";
 import { makeOverlay } from "./brainOverlay.ts";
 import { useOverlay } from "./useOverlay.ts";
+import { liveFlows } from "./liveFlows.ts";
 import { HatLens } from "./BrainChips.tsx";
 import { useSearch } from "./useSearch.ts";
 import { FocusCanvas } from "./FocusCanvas.tsx";
@@ -80,6 +81,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   };
   const { overlay } = useOverlay();
   const results = useSearch(data, picked, query);
+  const live = useMemo(() => (data ? liveFlows(data) : []), [data]);
   // The part under the pointer, as brain.js last reported it.
   const hovered = useRef<Part | null>(null);
 
@@ -144,11 +146,9 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (!data) return;
     for (const p of PARTS) overlay.current.labels[p].count = countText(data[p]);
-    overlay.current.waiting = Object.fromEntries(
-      PARTS.map((p) => [p, data[p].waiting > 0]),
-    );
+    overlay.current.live = live;
     canvas.current?.skyBrain?.agents(activeColours(data));
-  }, [data]);
+  }, [data, live]);
 
   useEffect(() => {
     canvas.current?.skyBrain?.highlight(picked);
@@ -246,7 +246,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
             {focused
               ? "Keepers circle the part; each identity is an arc with its Workers. Esc goes back."
               : split
-                ? "Click a part, or use the arrow keys. Double-click to focus. Coloured sparks are agents working now."
+                ? "Click a part, or use the arrow keys. Double-click to focus. Arrows show what is moving now; coloured sparks are agents working."
                 : "Opening…"}
           </p>
         </div>
@@ -316,6 +316,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           <BrainPanel
             data={data && picked ? data[picked] : null}
             intro={data !== null}
+            live={live}
             query={query}
             onQuery={setQuery}
             results={results}

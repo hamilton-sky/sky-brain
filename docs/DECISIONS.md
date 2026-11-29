@@ -1048,3 +1048,18 @@ its names (`hats`, `hat_bindings`, `hat_id`, `capture_hat_id`), as do the REST p
 migration and buys nothing a person sees. Hebrew has no hat label yet; when the app gains Hebrew
 labels for it, it is זהות. Identities are still made by the person only, on the Agents page.
 **Keeps:** D30, D42, D44 (an identity only narrows, never grants), D55, D57.
+
+### D65. The brain view draws only the flows moving now
+
+**Date:** 2026-11-29. **Decided by:** shammai: the connections should show "when agents are
+working" and when there are suggestions moving from one part to another.
+**Decision:** the split brain view draws an arrow for a flow only while it carries something, with
+its count at the bend (only the count on a phone), and lists the same flows under "Moving now" in
+the panel. Board tasks an agent holds now light Self-memory → Board and Long-term memory → Board;
+agent notes written to the Inbox in the last hour light Board → Inbox; pending approval items for
+entries light Inbox → Self-memory when they would be kept there, else Inbox → Long-term memory.
+It is worked out in the browser from what the view already reads (entries, goals and held tasks,
+pending approvals); nothing new is stored or asked of the server. The waiting rings around parts
+go (D62: rings are Focus mode's); the arrows and the chip counts say what waits. The fixed map of
+every flow stays on the About page.
+**Keeps:** D40 (only reads), D61, D62.

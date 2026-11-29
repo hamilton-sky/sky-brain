@@ -9,10 +9,10 @@ export function useOverlay() {
     labels: Object.fromEntries(
       PARTS.map((p) => [p, { name: PART_NAMES[p], count: "" }]),
     ) as OverlayState["labels"],
-    waiting: {},
     link: null,
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
     flows: false,
+    live: [],
   });
   const [flows, setFlows] = useState(false);
   useEffect(() => {

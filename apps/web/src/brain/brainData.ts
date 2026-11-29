@@ -12,6 +12,7 @@ import {
 } from "../api.ts";
 import type { EntryLayer } from "../router.ts";
 import type { MemoryType } from "../memoryType.ts";
+import { moving } from "./liveFlows.ts";
 
 export type Part = EntryLayer | "work";
 export const PARTS: Part[] = ["core", "work", "short", "long"];
@@ -73,6 +74,8 @@ export interface PartData {
   waiting: number;
   items: PartItem[];
   agents: PartAgent[];
+  /** What moves from this part to another now (liveFlows.ts), by target part. */
+  out: Partial<Record<Part, number>>;
 }
 
 export type BrainData = Record<Part, PartData>;
@@ -217,6 +220,7 @@ function partData(
   items: PartItem[],
   waiting: number,
   now: number,
+  out: Partial<Record<Part, number>>,
   workers: Workers = new Map(),
 ): PartData {
   return {
@@ -226,6 +230,7 @@ function partData(
     waiting,
     items,
     agents: part === "core" ? [] : withWorkers(agentsIn(items, now), workers),
+    out,
   };
 }
 
@@ -273,11 +278,20 @@ export async function loadBrain(now = Date.now()): Promise<BrainData> {
   ]);
   const waiting = waitingByPart(pending);
   const workers = await boardWorkers(goals, now);
+  const inbox = short.map(entryItem);
+  const out = moving({ pending, tasks: workers.size, inbox, now });
   return {
-    core: partData("core", core.map(entryItem), waiting.core, now),
-    work: partData("work", goals.map(goalItem), waiting.work, now, workers),
-    short: partData("short", short.map(entryItem), waiting.short, now),
-    long: partData("long", long.map(entryItem), waiting.long, now),
+    core: partData("core", core.map(entryItem), waiting.core, now, out.core),
+    work: partData(
+      "work",
+      goals.map(goalItem),
+      waiting.work,
+      now,
+      out.work,
+      workers,
+    ),
+    short: partData("short", inbox, waiting.short, now, out.short),
+    long: partData("long", long.map(entryItem), waiting.long, now, out.long),
   };
 }
 

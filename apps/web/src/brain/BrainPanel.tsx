@@ -10,6 +10,8 @@ import {
   type PartItem,
   type PartLink,
 } from "./brainData.ts";
+import { FLOWS } from "./brainOverlay.ts";
+import type { LiveFlow } from "./liveFlows.ts";
 
 const CHEVRON = (
   <svg viewBox="0 0 16 16" aria-hidden="true" className="bv-chevron">
@@ -51,6 +53,8 @@ export function BrainPanel(props: {
   data: PartData | null;
   /** Shown when nothing is picked yet. */
   intro: boolean;
+  /** What moves between the parts now (the live arrows), shown with the intro. */
+  live: LiveFlow[];
   query: string;
   onQuery: (q: string) => void;
   /** Search results for the query, or null while there is none. */
@@ -75,6 +79,24 @@ export function BrainPanel(props: {
           the brain, to see which agents work in it and what it holds. Click an
           item to go there.
         </p>
+        {props.live.length > 0 && (
+          <div className="bv-flows">
+            <h4>Moving now</h4>
+            <ol style={{ listStyle: "none", paddingLeft: 0 }}>
+              {props.live.map((l) => {
+                const fl = FLOWS[l.i]!;
+                return (
+                  <li key={l.i} className={`part-${fl.to}`}>
+                    <b>
+                      {PART_NAMES[fl.from]} → {PART_NAMES[fl.to]}
+                    </b>
+                    <small>{l.text}</small>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
       </div>
     );
   }

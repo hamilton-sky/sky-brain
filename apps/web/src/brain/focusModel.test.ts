@@ -30,6 +30,7 @@ const part = (p: PartData["part"], items: PartItem[]): PartData => ({
   waiting: 0,
   items,
   agents: [],
+  out: {},
 });
 const profile = (over: Partial<AgentProfile>): AgentProfile => ({
   id: over.slug ?? "x",
