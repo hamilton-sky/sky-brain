@@ -328,6 +328,39 @@ flowchart LR
   nb -- procedural first, for that Worker only --> next["Next task<br/>skills in the packet"]
 ```
 
+### The whole system
+
+```mermaid
+flowchart TB
+  subgraph apps["Your apps and models: Keepers and Workers think here"]
+    claude["Claude<br/>claude.ai, phone, Claude Code"]
+    codex["Codex and others<br/>any MCP client, wearing a hat"]
+    web["Web app (PWA)<br/>board, brain view, approvals"]
+    dev["Your devices<br/>pull approved tasks (D20)"]
+  end
+  subgraph server["sky-brain server on Vercel: one Express app"]
+    mcp["/mcp<br/>tools and the book"]
+    api["/api/v1<br/>REST"]
+    auth["/api/auth<br/>Better Auth, OAuth"]
+    kernel["kernel<br/>who is calling, secret scan, scope"]
+    memory["memory<br/>entries, packet, hybrid search"]
+    board["board<br/>goals, tasks, projects"]
+    appr["approvals<br/>requests, web push"]
+  end
+  pg[("Postgres + pgvector<br/>Self-memory, Long-term memory, Inbox, Board")]
+  out["Outside services<br/>Perminister, embeddings, web push"]
+  claude -- MCP + token --> mcp
+  codex -- MCP + token --> mcp
+  web -- HTTPS + session --> api
+  dev -- run token --> api
+  server -- SQL, filtered by workspace --> pg
+  server -- HTTPS --> out
+```
+
+Every agent runs in the model the person connects. The server has no LLM except embeddings and
+never starts a run (hard rule 1). Packages import only downward: kernel, memory, board, approvals
+(docs/PACKAGES.md).
+
 ## 8. Showing it in the brain view
 
 The brain view (D40) already has the split star brain, a panel per part and sparks for agents at
