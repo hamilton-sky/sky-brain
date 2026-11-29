@@ -1,4 +1,4 @@
-// Focus mode's right panel (BRAIN-MODEL.md part 8, D58), in three tabs: the focused part (what
+// Focus mode's right panel (BRAIN-MODEL.md part 8, D59), in three tabs: the focused part (what
 // it holds by memory type, its Keepers, its Workers by hat), every agent, and the agent picked on
 // the drawing, with what it is doing now and its instructions folded away.
 import { Badge, Button } from "panel-frame-ui";

@@ -1,4 +1,4 @@
-// The brain view's Focus mode (BRAIN-MODEL.md part 8, D58): what one focused part shows. Its
+// The brain view's Focus mode (BRAIN-MODEL.md part 8, D59): what one focused part shows. Its
 // stars gather into clusters (memory types; goals on the Board), its Keepers circle on the inner
 // orbit, and each hat is an arc on the outer orbit with that hat's Workers on it. Pure helpers,
 // so the drawing (FocusCanvas.tsx) and the panel (FocusPanel.tsx) read the same model.

@@ -957,7 +957,7 @@ instructions. Keepers run as book recipes in the person's model; the Coach's rec
 version until the research on agent self-improvement (D55, still open) refines them.
 **Keeps:** hard rules 1 to 3 and 7; D26 (a role adds no rights); generic tables.
 
-### D58. The brain view's Focus mode is built
+### D59. The brain view's Focus mode is built
 
 **Date:** 2026-11-29. **Decided by:** shammai asked to build the brain model and its focus mock
 ([vision/brain-model/brain-focus.html](vision/brain-model/brain-focus.html)); details settled while

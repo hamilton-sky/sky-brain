@@ -408,7 +408,7 @@ Inbox, Board, each in its colour, the current one marked; open by default, remem
 browser, D41), so each layer is one click away. The view reads only existing routes (`GET /entries?layer=`, projects and goals,
 approvals) and changes nothing.
 
-**Focus mode** (D58) zooms into one part: the part panel's Focus button, or a double-click on the
+**Focus mode** (D59) zooms into one part: the part panel's Focus button, or a double-click on the
 brain. The picked part fills the middle with its stars gathered into clusters, one per memory type
 (plus "Not sorted" when anything is), or on the Board one per newest goal with a star per task. Its
 Keepers circle it on the inner orbit (Self-memory has none: only the person writes there), and each

@@ -2,7 +2,7 @@
 // into its layers: Self-memory in the middle, the Board in front, the Inbox below, the Long-term memory
 // behind. Clicking a part shows its agents and what it holds; clicking an item goes there.
 // The stars are brain.js's own (public, same as the sign-in page); this file feeds it data.
-// Focus mode (D58) zooms into one part: FocusCanvas draws it, FocusPanel lists it.
+// Focus mode (D59) zooms into one part: FocusCanvas draws it, FocusPanel lists it.
 import { Alert, Button } from "panel-frame-ui";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

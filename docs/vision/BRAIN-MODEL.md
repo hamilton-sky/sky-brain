@@ -4,7 +4,7 @@
 its open questions are D54. Being built: the plan is [BRAIN-MODEL-BUILD.md](BRAIN-MODEL-BUILD.md);
 the memory type and the Self-memory / Long-term memory names are built (D56); Keepers, hat
 Workers, the menu, `role` and typed approvals are built (D57); the brain view's Focus mode is
-built (D58).
+built (D59).
 Readable version with a diagram: https://claude.ai/artifact/GDMzFp2CQTTANjb1bQc4xv
 
 It answers three questions shammai raised on 29 Nov 2026:

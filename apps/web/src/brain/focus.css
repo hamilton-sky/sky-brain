@@ -1,4 +1,4 @@
-/* Focus mode (D58): the focus drawing sits over the hidden star brain, with the hat lens on top
+/* Focus mode (D59): the focus drawing sits over the hidden star brain, with the hat lens on top
    and a tabbed panel on the right. */
 .bv-focused .bv-stage canvas[data-brain] {
   visibility: hidden;

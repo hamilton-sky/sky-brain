@@ -1,4 +1,4 @@
-// The brain view's Focus mode drawing (BRAIN-MODEL.md part 8, D58), in the same star style as the
+// The brain view's Focus mode drawing (BRAIN-MODEL.md part 8, D59), in the same star style as the
 // split brain: the focused part in the middle with its stars gathered into clusters, its Keepers
 // on the inner orbit, each hat as an arc on the outer orbit with its Workers, and the other three
 // parts small in the corners. A Worker holding a task sends sparks into the part. Clicks on a
