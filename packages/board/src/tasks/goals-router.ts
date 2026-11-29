@@ -1,5 +1,5 @@
 // `/api/v1/goals` (cloud-task-board spec.md Routes): create a draft, list, get, and the
-// human-only approve, cancel and release. Check order: actor, body and verb (app); humans only
+// human-only approve, cancel, release, archive, unarchive and send-to-long-term (D60). Check order: actor, body and verb (app); humans only
 // (approve, cancel, release); the board-write rate limit (every POST); request shape and size
 // caps; target and membership (404); role (403); state (409); secrets (422); quarantine.
 import { IdSchema } from "@sky-brain/shared/scope";
@@ -31,6 +31,8 @@ import { validate } from "@sky-brain/kernel/http/validate";
 import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { addTasksHandler } from "./add-tasks.ts";
+import { sendToLongTerm, setArchived } from "./goal-archive.ts";
+import type { QueueResult } from "../keepers/keeper-jobs.ts";
 import { attachDocument, detachDocument, documentsOf } from "./goal-docs.ts";
 import {
   approveGoal,
@@ -156,7 +158,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
       req: Request,
       goal: GoalRow,
       t: Date,
-    ) => Promise<{ goal: GoalRow; pinned?: number }>,
+    ) => Promise<{ goal: GoalRow; pinned?: number; keeper_job?: QueueResult }>,
   ): RequestHandler[] => [
     requireHuman,
     limit,
@@ -173,6 +175,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
       res.status(200).json({
         goal: await goalWire(db, actor, done.goal, t),
         ...(done.pinned === undefined ? {} : { pinned: done.pinned }),
+        ...(done.keeper_job ? { keeper_job: done.keeper_job } : {}),
       });
     },
   ];
@@ -228,6 +231,26 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
     "/:id/cancel",
     humanWrite(async (tx, req, goal, t) => ({
       goal: await cancelGoal(tx, actorOf(req), goal, t),
+    })),
+  );
+  router.post(
+    "/:id/archive",
+    humanWrite(async (tx, req, goal, t) => ({
+      goal: await setArchived(tx, actorOf(req), goal, true, t),
+    })),
+  );
+  router.post(
+    "/:id/unarchive",
+    humanWrite(async (tx, req, goal, t) => ({
+      goal: await setArchived(tx, actorOf(req), goal, false, t),
+    })),
+  );
+  /** Queues the Librarian to file a done goal in Long-term memory (D60). */
+  router.post(
+    "/:id/send-to-long-term",
+    humanWrite(async (tx, req, goal, t) => ({
+      goal,
+      keeper_job: await sendToLongTerm(tx, actorOf(req), goal, t),
     })),
   );
   router.post(

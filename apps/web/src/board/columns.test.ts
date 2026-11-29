@@ -8,6 +8,7 @@ import {
   columnOf,
   digest,
   DIGEST_SIZE,
+  isDone,
 } from "./columns.ts";
 
 const zero = { pending: 0, in_progress: 0, done: 0, failed: 0, blocked: 0 };
@@ -23,6 +24,7 @@ function goal(over: Partial<Goal> = {}): Goal {
     status: "approved",
     approved_by: null,
     quarantined_because: null,
+    archived_at: null,
     author_kind: "agent",
     author: "mcp/claude.ai/po",
     counts: { ...zero },
@@ -31,6 +33,28 @@ function goal(over: Partial<Goal> = {}): Goal {
     ...over,
   };
 }
+
+describe("a done goal", () => {
+  it("can be archived: it leaves the board unless archived goals are shown, in Done", () => {
+    const g = goal({ counts: { ...zero, done: 2 } });
+    expect(isDone(g)).toBe(true);
+    expect(columnOf(g)).toBe("done");
+    const a = { ...g, archived_at: "2026-11-29T12:00:00.000Z" };
+    expect(columnOf(a)).toBeNull();
+    expect(columnOf(a, true)).toBe("done");
+    expect(isDone(a)).toBe(true);
+  });
+
+  it("is not done while a task is left, and a cancelled goal never is", () => {
+    expect(isDone(goal({ counts: { ...zero, done: 1, pending: 1 } }))).toBe(
+      false,
+    );
+    expect(
+      isDone(goal({ status: "cancelled", counts: { ...zero, done: 1 } })),
+    ).toBe(false);
+    expect(isDone(goal())).toBe(false);
+  });
+});
 
 describe("tasks added after approval", () => {
   it("bring an approved goal back to Needs you, approvable from its card", () => {

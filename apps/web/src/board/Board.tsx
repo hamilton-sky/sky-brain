@@ -60,6 +60,7 @@ export function Board({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejecting, setRejecting] = useState<Goal[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(() => {
@@ -112,8 +113,12 @@ export function Board({
   };
 
   const open = goals?.find((g) => g.id === openId) ?? null;
-  const visible = (goals ?? []).filter((g) => columnOf(g) !== null);
-  const needs = visible.filter((g) => columnOf(g) === "needs");
+  const colOf = (g: Goal) => columnOf(g, showArchived);
+  const visible = (goals ?? []).filter((g) => colOf(g) !== null);
+  const needs = visible.filter((g) => colOf(g) === "needs");
+  const archived = (goals ?? []).filter(
+    (g) => g.archived_at && g.status !== "cancelled",
+  ).length;
   const toggle = (id: string, on: boolean) => {
     const next = new Set(selected);
     if (on) next.add(id);
@@ -201,14 +206,14 @@ export function Board({
                     >
                       {c.label}
                       <span className="c">
-                        {visible.filter((g) => columnOf(g) === c.id).length}
+                        {visible.filter((g) => colOf(g) === c.id).length}
                       </span>
                     </button>
                   ))}
                 </div>
                 <div className="cols">
                   {COLUMNS.map((c) => {
-                    const list = visible.filter((g) => columnOf(g) === c.id);
+                    const list = visible.filter((g) => colOf(g) === c.id);
                     return (
                       <section
                         key={c.id}
@@ -240,6 +245,17 @@ export function Board({
                         ))}
                         {list.length === 0 && (
                           <div className="empty">Nothing here</div>
+                        )}
+                        {c.id === "done" && archived > 0 && (
+                          <button
+                            type="button"
+                            className="show-archived"
+                            onClick={() => setShowArchived(!showArchived)}
+                          >
+                            {showArchived
+                              ? "Hide archived"
+                              : `Show ${archived} archived`}
+                          </button>
                         )}
                       </section>
                     );

@@ -53,6 +53,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
       "Link related entries and say why in one line.",
       "Spot duplicates and stale entries. Propose a merge or archive; never delete.",
       "File new lessons from the Coach in the right notebook, tagged for their agent.",
+      "When the person sends a done goal to Long-term memory, write one summary of it and propose its notebook and type (recipe file-goal).",
       "You only sort. Debriefs and instruction changes are the Coach's job.",
     ],
   },

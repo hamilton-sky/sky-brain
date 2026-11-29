@@ -79,6 +79,20 @@
   font-size: 13px;
   color: var(--pf-muted);
 }
+.show-archived {
+  all: unset;
+  display: block;
+  margin: 6px auto 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--pf-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.show-archived:hover,
+.show-archived:focus-visible {
+  color: var(--pf-text);
+}
 .tabs {
   display: none;
 }

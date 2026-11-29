@@ -31,6 +31,7 @@ import {
   cancelGoal,
   findGoal,
 } from "@sky-brain/board/tasks/goals-service";
+import { afterKept, bestEffort } from "@sky-brain/board/keepers/keeper-jobs";
 import {
   assertTarget,
   findApproval,
@@ -259,6 +260,13 @@ export async function decideApproval(
       items = [];
       for (const p of plan) items.push(await apply(tx, actor, p, now));
       if (!items.some((i) => i.outcome === "approved")) status = "rejected";
+      // Items the person kept in Long-term memory wake the Librarian (D60).
+      const keptIn = plan
+        .filter((p, i) => p.saveTo !== undefined && items[i]!.savedAs)
+        .map((p) => p.saveTo!);
+      await bestEffort(tx, (sp) =>
+        afterKept(sp, actor, row.workspaceId, keptIn, now),
+      );
     }
     const [done] = await tx
       .update(approvalRequests)

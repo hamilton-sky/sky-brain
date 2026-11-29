@@ -970,3 +970,22 @@ folded away). It reads only existing routes, the agents' activity for the first 
 changes nothing. On a phone the drawing sits above the panel and the hat chips sit above the
 part chips.
 **Keeps:** D40 (the brain view reads, never writes), D57 (activity is the person's own).
+
+### D60. Keepers wake through Board jobs; done goals can be archived or sent to Long-term memory
+
+**Date:** 2026-11-29. **Decided by:** shammai asked that the Inbox wake the Secretary, the
+Secretary's routing wake the Librarian, and a done goal have a button to archive it or move it to
+Long-term memory with the Librarian's help.
+**Decision:** the server queues Keeper jobs as Board tasks in a built-in **Keepers** project per
+brain, one standing goal per Keeper. The person approves a Keeper's standing goal once (that turns
+it on; rejecting turns it off), and jobs queued after that are pinned at once because their text
+is fixed server text with ids only. A capture into an Inbox queues one Secretary job (never two
+waiting, never from a Keeper's own writes); keeping entries in Long-term memory through an
+approval queues one Librarian job. A done goal's card has **Send to long-term memory** (queues the
+Librarian's `file-goal` job and turns the Librarian on, since the person asked) and **Archive**
+(`goals.archived_at`; the goal leaves the board and can be unarchived). Jobs run when a connected
+model or the person's scheduled routine takes them (`recipe:keeper-jobs`). This is the first part
+of D25 part 4 (triggers), with the Board as the activation queue.
+**Keeps:** hard rules 1 and 3 (nothing is pushed or run by the server; Keepers only propose, and
+only a person archives, sends or approves), D20 (only the person's own approval lets a task run),
+BUILD-PLAN rule 5 (no server LLM).

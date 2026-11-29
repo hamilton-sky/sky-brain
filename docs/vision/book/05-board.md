@@ -8,6 +8,12 @@ are cleared; what is worth keeping becomes lessons in the Inbox. Workers (the Bu
 Reviewer, the Product owner) work here under their hat, and the Coach (a Keeper) debriefs each
 finished goal (`recipe:goal-debrief`).
 
+**Keeper jobs (D60).** Each brain has a built-in **Keepers** project. A capture into an Inbox
+queues a job there for the Secretary, and items kept in Long-term memory (or a done goal the
+person sends there) queue one for the Librarian. The person turns each Keeper on by approving its
+standing goal once; you take its jobs like any task (`recipe:keeper-jobs`). Only the person
+archives a done goal or sends it to Long-term memory, from the goal's card.
+
 ## How to use it
 
 A **project** holds **goals**. A goal holds **tasks**, which may depend on each other. The board

@@ -29,6 +29,7 @@ import { runTokenResolver } from "@sky-brain/kernel/run-tokens/resolver";
 import { verbMiddleware } from "@sky-brain/kernel/run-tokens/verbs";
 import { goalsRouter } from "@sky-brain/board/tasks/goals-router";
 import { tasksRouter } from "@sky-brain/board/tasks/tasks-router";
+import { afterCapture } from "@sky-brain/board/keepers/keeper-jobs";
 
 export interface AppOptions {
   db: Db;
@@ -194,6 +195,10 @@ export function createApp(options: AppOptions): express.Express {
       now,
       limiter: boardLimiter,
       ...semantic,
+      // Something new in an Inbox queues the Secretary's job (D60).
+      onCaptured: async (actor, entry) => {
+        await db.transaction((tx) => afterCapture(tx, actor, entry, now()));
+      },
     }),
   );
   app.use(
