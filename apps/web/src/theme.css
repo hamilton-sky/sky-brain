@@ -97,7 +97,9 @@
 
 /* The night sky behind every screen, as on the sign-in page. */
 html {
-  background: var(--sky-mid);
+  background: var(--sky-low);
+  /* No rubber-band past the end of a long page: it showed a plain band under the app. */
+  overscroll-behavior-y: none;
 }
 body {
   margin: 0;

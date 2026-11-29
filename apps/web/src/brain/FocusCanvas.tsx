@@ -148,7 +148,12 @@ export function FocusCanvas(props: {
         }
         ctx.fillStyle = rgba(pc, 0.95);
         ctx.font = `600 12px ${font}`;
-        ctx.fillText(PART_NAMES[p], x, y + r + 16);
+        const half = ctx.measureText(PART_NAMES[p]).width / 2 + 4;
+        ctx.fillText(
+          PART_NAMES[p],
+          Math.min(W - half, Math.max(half, x)),
+          y + r + 16,
+        );
         hits.current.push({ kind: "part", part: p, x, y, r: r + 14 });
       });
 
@@ -157,18 +162,24 @@ export function FocusCanvas(props: {
       const centre = (c: number) => {
         const a = -Math.PI / 2 + (c * Math.PI * 2) / k;
         return {
-          x: cx + Math.cos(a) * R * 0.52,
-          y: cy + Math.sin(a) * R * 0.52,
+          x: cx + Math.cos(a) * R * (phone ? 0.62 : 0.52),
+          y: cy + Math.sin(a) * R * (phone ? 0.62 : 0.52),
         };
       };
       const rnd = seeded(3);
+      const spread = R * (phone ? 0.22 : 0.3);
+      // Each cluster turns slowly around its centre (alternate ways), and every star also
+      // drifts on a small orbit of its own, so the part reads as alive.
       const placed = s.stars.map((st) => {
         const c = centre(st.cluster);
-        const a = rnd() * 6.283;
-        const d = Math.sqrt(rnd()) * R * 0.3;
+        const spin = (st.cluster % 2 ? -1 : 1) * 0.18;
+        const a = rnd() * 6.283 + t * spin;
+        const d = Math.sqrt(rnd()) * spread;
+        const wob = 2 + rnd() * 3;
+        const wa = rnd() * 6.283 + t * (0.6 + rnd() * 0.8);
         return {
-          x: c.x + Math.cos(a) * d,
-          y: c.y + Math.sin(a) * d * 0.85,
+          x: c.x + Math.cos(a) * d + Math.cos(wa) * wob,
+          y: c.y + Math.sin(a) * d * 0.85 + Math.sin(wa) * wob,
           hue: s.clusters[st.cluster]?.hue ?? col,
           tw: rnd() * 6.283,
           cluster: st.cluster,
@@ -194,7 +205,7 @@ export function FocusCanvas(props: {
         }
       });
       for (const p of placed) {
-        const tw = still ? 1 : 0.75 + 0.25 * Math.sin(t * 2 + p.tw);
+        const tw = still ? 1 : 0.6 + 0.4 * Math.sin(t * 2.5 + p.tw);
         ctx.fillStyle = rgba(p.hue, 0.95 * tw);
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.2, 0, 7);
@@ -202,9 +213,9 @@ export function FocusCanvas(props: {
       }
       s.clusters.forEach((c, i) => {
         const at = centre(i);
-        const dy = i === 0 ? -R * 0.36 : R * 0.42;
+        const dy = i === 0 ? -spread - 22 : spread + 14;
         ctx.fillStyle = c.hue;
-        ctx.font = `600 14px ${font}`;
+        ctx.font = `600 ${phone ? 12 : 14}px ${font}`;
         ctx.fillText(c.label, at.x, at.y + dy);
         ctx.fillStyle = muted;
         ctx.font = `400 12px ${font}`;
@@ -222,7 +233,7 @@ export function FocusCanvas(props: {
         ctx.fillText(`${PART_NAMES[s.part]} is empty`, cx, cy);
       }
 
-      const rot = t * 0.12;
+      const rot = t * 0.3;
       // Inner orbit: this part's Keepers.
       const r1 = R * 1.22;
       ctx.setLineDash([2, 6]);
@@ -267,7 +278,7 @@ export function FocusCanvas(props: {
       const r2 = R * 1.62;
       const seg = (Math.PI * 2) / Math.max(1, s.hats.length);
       s.hats.forEach((h, hi) => {
-        const a0 = -Math.PI / 2 + hi * seg + 0.14 + rot * 0.25;
+        const a0 = -Math.PI / 2 + hi * seg + 0.14 + rot * 0.3;
         const a1 = a0 + seg - 0.28;
         const lit = s.lens === null || s.lens === h.id;
         const busy = h.workers.length > 0;
@@ -285,11 +296,14 @@ export function FocusCanvas(props: {
         const la = busy ? a0 + (a1 - a0) / (2 * (h.workers.length + 1)) : mid;
         const half = ctx.measureText(label).width / 2 + 6;
         const lx = cx + Math.cos(la) * (r2 + 26);
-        ctx.fillText(
-          label,
-          Math.min(W - half, Math.max(half, lx)),
-          cy + Math.sin(la) * (r2 + 26) + 4,
-        );
+        // On a phone the hat chips under the drawing name the hats, in the same colours.
+        if (!phone) {
+          ctx.fillText(
+            label,
+            Math.min(W - half, Math.max(half, lx)),
+            cy + Math.sin(la) * (r2 + 26) + 4,
+          );
+        }
         h.workers.forEach((w, wi) => {
           const wa = a0 + ((a1 - a0) * (wi + 1)) / (h.workers.length + 1);
           const x = cx + Math.cos(wa) * r2;

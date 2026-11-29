@@ -135,3 +135,120 @@
     overflow-x: auto;
   }
 }
+/* The Connections list in the panel (the drawing numbers its arrows to match). */
+.bv-flows ol {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+}
+.bv-flows b {
+  color: var(--part);
+}
+.bv-flows small {
+  display: block;
+  color: var(--pf-muted);
+}
+@media (max-width: 760px) {
+  .bv-title h2 {
+    white-space: nowrap;
+  }
+}
+.bv-flows {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--pf-border);
+}
+
+/* About your brain: the four parts before the split, and one part's guide once it is picked. */
+.ab-parts {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ab-part {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--pf-border);
+  background: var(--glass);
+  color: var(--pf-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ab-part:hover,
+.ab-part:focus-visible {
+  border-color: var(--part);
+}
+.ab-part b {
+  display: block;
+  color: var(--part);
+}
+.ab-part small {
+  color: var(--pf-muted);
+}
+.ab-guide {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--pf-border);
+  background: var(--glass);
+}
+.ab-guide summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pf-muted);
+}
+.ab-guide p {
+  margin: 10px 0 0;
+}
+.ab-guide dl {
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ab-guide dt {
+  font-size: 11px;
+  color: var(--pf-muted);
+}
+.ab-guide dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.ab-example,
+.ab-head {
+  font-size: 13px;
+  color: var(--pf-muted);
+}
+.ab-guide b {
+  color: var(--pf-text);
+}
+@media (max-width: 760px) {
+  /* Two rows of part names, so none is cut off at the edge. */
+  .bv-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bv-stage canvas {
+    height: calc(100% - 136px);
+  }
+}
+.ab-guide > p:first-of-type {
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  /* Split, the phone's top row is the buttons; the chips and the panel name the parts. */
+  .bv-split .bv-title {
+    display: none;
+  }
+}

@@ -970,3 +970,25 @@ folded away). It reads only existing routes, the agents' activity for the first 
 changes nothing. On a phone the drawing sits above the panel and the hat chips sit above the
 part chips.
 **Keeps:** D40 (the brain view reads, never writes), D57 (activity is the person's own).
+
+### D60. The brain moves: turning rings on the picked part, and Connections
+
+**Date:** 2026-11-29. **Decided by:** shammai asked for the rings around a picked part to move,
+and for a button that shows how all the parts connect.
+**Decision:** the whole-brain view draws two dashed rings turning around the picked part, and a
+Connections button draws the brain model's five flows between the parts as moving arrows with
+their names (numbers on a phone, listed in the panel). Focus mode moves more (clusters turn,
+stars drift). Everything stays still under reduced motion, and nothing is written.
+**Keeps:** D40 (the brain view only reads), D59.
+
+### D61. The brain view opens whole, as "About your brain"
+
+**Date:** 2026-11-29. **Decided by:** shammai asked for an "about the brain" section that shows the
+brain in full, splits it into its parts on a click (a button on a phone), and carries the sign-in
+page's information.
+**Decision:** the brain view no longer splits by itself. It opens whole, with the sign-in page's
+story in the panel (the four parts, what each is like in a person's head, how they connect). A click
+on the brain, a part chip or Split splits it, picking that part; "Whole" puts it back. Each part's
+panel shows that part's guide (kind of memory, who writes, whether it fades, an example). The rings
+around the picked part now hug it, and the part chips wrap to two rows on a phone.
+**Keeps:** D40 (the brain view only reads), D60.

@@ -393,13 +393,17 @@ entry. Whoever may read the entry reads its comments (`GET /entries/:id/comments
 `GET /entries/:id`), so the model sees them with `get`. PDFs are not stored yet.
 
 The brain view (D40) shows the layers. Clicking the sidebar's brand banner (the star brain and
-the name), or the brain in the phone's top bar, opens it over the page: the brain forms, then splits into
+the name), or the brain in the phone's top bar, opens it over the page as **About your brain** (D61): the brain whole, with the sign-in page's
+story beside it (the four parts, what each is like in a person's head, and how they connect). A
+click on the brain, a part chip or Split splits it into
 Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind, each in its
 layer's colour with its name and count. A slow ring marks a part with something waiting for the
 person, and coloured sparks mark agents working there now: they wrote there in the last ten minutes, or
 hold a Board task (a live lease, read from the goals with running tasks). The view reads again
 every 20 seconds. Picking a part
-(click, legend chip, arrow keys, or a swipe) fills a side panel: what the layer is for, how many
+(click, legend chip, arrow keys, or a swipe) fills a side panel: what the layer is for (with the
+sign-in page's guide to it: kind of memory, who writes, whether it fades, an example, and the part
+of the brain it copies), how many
 items wait (with Review), the agents that wrote there, a search over that layer, and its newest
 items; an item linked to another layer by an `entry:<id>` ref says so, and hovering it draws an
 arc between the two parts. An item opens its document (`/docs/<id>`) or, for a goal, the Board with that goal open
@@ -420,7 +424,16 @@ hat chips dims every hat but one (the hat lens), and Esc or "Whole brain" goes b
 three tabs: the part (counts per type, its Keepers, its Workers by hat), every agent, and the
 picked agent (its job, what it is doing now, what waits for the person, and its instructions and
 skills folded away). Focus reads `GET /agents`, `GET /agents/hats` and each profile's
-`/activity` (the first 20), every 20 seconds while open, and changes nothing.
+`/activity` (the first 20), every 20 seconds while open, and changes nothing. The clusters turn
+and their stars drift, so the part reads as alive; on a phone the hat chips (in each hat's colour)
+name the hats instead of labels on the drawing.
+
+In the whole brain, the picked part has two dashed rings turning around it. A **Connections**
+button (D60) draws the five flows between the parts as moving arrows: Self-memory and Long-term
+memory feed the Board, a finished task sends lessons to the Inbox, and the Inbox is kept into
+Long-term memory (or by the Consolidator at night) and into Self-memory. On a phone the arrows
+carry numbers and the panel lists them. Reduced motion keeps all of it still. "Whole" puts the
+brain back together and shows About your brain again.
 
 On wide screens a button at the left of the top bar folds the side panel to a rail of icons
 (the brain, the layers' coloured dots, the pages) and opens it again; each icon shows its name on
