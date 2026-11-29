@@ -5,27 +5,13 @@
 // Keeper, a Worker or a corner part are reported up; reduced motion keeps the orbits still.
 import { useEffect, useRef } from "react";
 import { PART_NAMES, PARTS, type Part } from "./brainData.ts";
+import { pill } from "./brainOverlay.ts";
+import { rgba, seeded } from "./canvasUtil.ts";
 import { isLive, type FocusScene } from "./focusModel.ts";
 
 type Hit =
   | { kind: "agent"; id: string; x: number; y: number; r: number }
   | { kind: "part"; part: Part; x: number; y: number; r: number };
-
-/** The same random numbers every frame, so stars stay put. */
-function seeded(n: number): () => number {
-  let s = n * 9301 + 49297;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
-
-function rgba(hex: string, a: number): string {
-  const v = hex.trim();
-  if (!v.startsWith("#") || v.length !== 7) return v;
-  const n = parseInt(v.slice(1), 16);
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`;
-}
 
 const LAYER_VAR: Record<Part, string> = {
   core: "--l-core",
@@ -261,9 +247,16 @@ export function FocusCanvas(props: {
         const x = cx + Math.cos(a) * r1;
         const y = cy + Math.sin(a) * r1;
         glow(x, y, text, isLive(kp) ? 8 : 6, 1);
-        ctx.fillStyle = text;
-        ctx.font = `600 13px ${font}`;
-        ctx.fillText(kp.name, x, y - 16);
+        // The orbit turns past the type labels, so a Keeper's name sits on its own dark pill.
+        ctx.font = `600 ${phone ? 12 : 13}px ${font}`;
+        pill(
+          ctx,
+          kp.name,
+          x,
+          y - 21,
+          ctx.measureText(kp.name).width + 12,
+          text,
+        );
         if (s.picked === kp.id) {
           ctx.strokeStyle = rgba(col, 0.8);
           ctx.lineWidth = 2;
