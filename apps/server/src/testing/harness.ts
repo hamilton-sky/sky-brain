@@ -216,7 +216,7 @@ export interface TestServerOptions {
   semantic?: Semantic;
 }
 
-async function toTestResponse(res: Response): Promise<TestResponse> {
+export async function toTestResponse(res: Response): Promise<TestResponse> {
   const text = await res.text();
   let body: any;
   try {
@@ -294,10 +294,14 @@ export async function startTestServer(
       return testClient(url, token);
     },
     anonymous: testClient(url, undefined),
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()));
-        server.closeAllConnections();
-      }),
+    close: () => closeServer(server),
   };
+}
+
+/** Stops a test HTTP server, dropping keep-alive connections. */
+export function closeServer(server: Server): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    server.close((err) => (err ? reject(err) : resolve()));
+    server.closeAllConnections();
+  });
 }

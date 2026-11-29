@@ -14,6 +14,7 @@ import { personOf } from "@sky-brain/kernel/actor/keys";
 import { boundHat, withHat } from "../agents/hats.ts";
 import { boundProfile, withProfile } from "../agents/profiles.ts";
 import { actorFromMcpClaims } from "./actor.ts";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { mcpServerFactory } from "./server.ts";
 
 export interface McpRouteOptions {
@@ -25,6 +26,7 @@ export interface McpRouteOptions {
   limiter?: RateLimiter;
   publicUrl: string;
   push?: Push;
+  semantic?: Semantic;
 }
 
 export function mountMcp(app: express.Express, o: McpRouteOptions): void {
@@ -36,6 +38,7 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
       ...(o.limiter ? { limiter: o.limiter } : {}),
       publicUrl: o.publicUrl,
       ...(o.push ? { push: o.push } : {}),
+      ...(o.semantic ? { semantic: o.semantic } : {}),
     }),
   );
   const unauthorized = () =>

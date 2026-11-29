@@ -4,6 +4,7 @@ import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { createApp } from "../app.ts";
 import { authFromConfig } from "../auth/from-config.ts";
 import type { Config } from "../config.ts";
@@ -12,7 +13,7 @@ import {
   createFakePerminister,
   type PerministerAccount,
 } from "./fake-perminister.ts";
-import type { TestResponse } from "./harness.ts";
+import { closeServer, toTestResponse, type TestResponse } from "./harness.ts";
 import { navigate } from "./navigate.ts";
 
 export type { PerministerAccount };
@@ -27,6 +28,8 @@ export interface AuthTestServerOptions {
   db: Db;
   /** client_id URL -> metadata document; every other URL answers 404. */
   cimdDocuments?: Record<string, object>;
+  /** Hybrid search (D47); default words only. */
+  semantic?: Semantic;
 }
 
 export interface BrowserResponse extends TestResponse {
@@ -52,17 +55,6 @@ export interface AuthTestServer {
   /** A JWT signed with the server's own key. */
   signJwt(payload: Record<string, unknown>): Promise<string>;
   close(): Promise<void>;
-}
-
-async function toTestResponse(res: Response): Promise<TestResponse> {
-  const text = await res.text();
-  let body: any;
-  try {
-    body = text ? JSON.parse(text) : null;
-  } catch {
-    body = null;
-  }
-  return { status: res.status, headers: res.headers, body, text };
 }
 
 function fakeCimd(
@@ -165,6 +157,7 @@ export async function startAuthTestServer(
   const app = createApp({
     db: opts.db,
     auth: { instance: auth.instance, publicUrl: url },
+    ...(opts.semantic ? { semantic: opts.semantic } : {}),
   });
   server.on("request", app);
 
@@ -178,10 +171,6 @@ export async function startAuthTestServer(
       const { token } = await auth.instance.api.signJWT({ body: { payload } });
       return token;
     },
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()));
-        server.closeAllConnections();
-      }),
+    close: () => closeServer(server),
   };
 }
