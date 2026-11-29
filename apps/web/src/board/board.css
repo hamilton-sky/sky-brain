@@ -206,12 +206,15 @@
   background: var(--pf-danger-surface);
 }
 
-/* Hover (or keyboard focus) on a card shows the goal's summary above it. */
+/* Hover (or keyboard focus) on a card shows the goal's summary below it, or above it
+   when only above has room (GoalTile.tsx roomAbove). */
 .gc-peek {
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: calc(100% + 6px);
+  top: calc(100% + 6px);
+  max-height: min(320px, 45vh);
+  overflow: hidden;
   z-index: 5;
   padding: 10px 12px;
   border-radius: var(--pf-radius-md);
@@ -231,6 +234,10 @@
     transform 0.12s ease 0.25s,
     visibility 0s linear 0.37s;
   pointer-events: none;
+}
+.gc-peek.above {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 .gc-wrap:hover .gc-peek,
 .gc-wrap:focus-within .gc-peek {
