@@ -54,8 +54,10 @@ binding, and no role adds a right. Agents still never approve, reject or delete.
 
 Instructions are the template's lines plus the role's skills. The Coach proposes a change as one
 procedural entry tagged for that role (*old line, new line, evidence*); the person's approval is
-the change, and every earlier version is kept. If the role's next five tasks get worse, the Coach
-proposes the rollback.
+the change, and every earlier version is kept. It learns from rejections with reasons, redone
+tasks and comments, proposes at most 2 lessons per Worker after a goal and one change per role at a
+time, and checks a change after 5, 10 and 20 tasks; it proposes the rollback when redoing clearly
+rose, or at once when the person says the change made things worse (D63).
 
 ## Its APIs (generated)
 

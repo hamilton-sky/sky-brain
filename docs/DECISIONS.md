@@ -1014,6 +1014,24 @@ page, and the brain view will later show only live flows (what is moving now). T
 picked part; Focus mode's orbits are the rings. The part chips wrap to two rows on a phone.
 **Keeps:** D40 (only reads), D61.
 
+### D63. The Coach learns from outside signals, proposes less and checks changes at 5, 10 and 20 tasks
+
+**Date:** 2026-11-29. **Decided by:** shammai, after the Coach research
+(docs/vision/COACH-RESEARCH.md).
+**Decision:** refines D55's Coach. After a goal, successful or not, the Coach proposes at most 2
+lessons per Worker, each "when X, do Y" with outside evidence (was up to 5). It learns from
+rejections with reasons, redone or failed tasks and the person's comments, not from the approval
+rate. An instruction change needs at least two independent signals, and an agent has one change
+being checked at a time. A change is checked after 5, 10 and 20 of the agent's tasks: the Coach
+proposes the rollback when redoing clearly rose, and at once when the person says it made things
+worse (replaces "keep it if the next 5 tasks are not worse"). The Coach never grades or cites its
+own proposals and never targets its own instructions or anyone's rights.
+**Built now:** the Coach template's instructions (`packages/shared/src/agent-templates.ts`) and
+the `goal-debrief` and `coach-instructions` recipes in the book.
+**Later:** an instruction version per task, a server guard against whole rewrites, rework per
+version, replay of past tasks on another model.
+**Keeps:** D55 (the Coach, old line / new line / evidence, approval is the change); hard rule 3.
+
 ### D64. Hats are called identities
 
 **Date:** 2026-11-29. **Decided by:** shammai: "change the name from hat to identity: I am a self

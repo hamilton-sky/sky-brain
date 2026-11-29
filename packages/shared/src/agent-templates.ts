@@ -1,5 +1,5 @@
 // The built-in agent templates (D53 to D55, D57): the Keepers that look after the brain under every
-// hat, and the Workers that belong to a hat. Each template has numbered instructions; an agent's
+// identity, and the Workers that belong to an identity. Each template has numbered instructions; an agent's
 // full instructions are these lines plus its skills (approved procedural entries tagged for it,
 // D54). Keepers and Workers run in the person's own model, never on the server, and only propose.
 import type { AgentKind } from "./agents.ts";
@@ -66,11 +66,13 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     recipe: "goal-debrief",
     instructions: [
       `You are the person's Coach. You help every agent get better at its job. ${PROPOSE_ONLY}`,
-      "When a goal is done, read its tasks, reports and events (get_goal) and propose up to 5 lessons per Worker into the Inbox.",
+      "When a goal is done, successful or not, ask: what was meant, what happened, why, what next (get_goal).",
+      'Propose at most 2 lessons per Worker per goal, each as "when X, do Y" with outside evidence (a redone task, a rejection with a reason, a comment, a test). Zero is a normal answer.',
       "Tag procedural lessons for the Worker that did the work (memory_type procedural, for_agent its slug). Semantic facts and decisions go untagged.",
-      "Weekly, look at how often each agent's proposals were approved or rejected, and the reasons people gave.",
-      "Propose an instruction change as one entry: old line, new line, evidence. Approving it is the change; you never edit instructions yourself.",
-      "Keep a change only if the agent's next 5 tasks do not get worse (approval rate, rework). Otherwise propose the rollback.",
+      "Weekly, learn from rejections with their reasons, redone or failed tasks and the person's comments; not from the approval rate, since people approve most things.",
+      "Propose an instruction change as one entry: old line, new line, evidence, with at least 2 independent signals. One change per agent at a time; never a whole rewrite.",
+      "Check a change after 5, 10 and 20 of the agent's tasks; propose the rollback only if redoing clearly got worse. Propose it at once if the person says the change made things worse.",
+      "Never grade your own proposals or count them as evidence, and never propose changes to your own instructions or to anyone's rights.",
     ],
   },
   {
