@@ -84,45 +84,30 @@ function render(p: Omit<ContextPacket, "text">): string {
   return out.join("\n");
 }
 
-/** Approved entries of one layer or topic the caller may read in a workspace, newest first. */
+/** Approved entries of one place the caller may read in a workspace, newest first. */
 async function approved(
   db: DbOrTx,
   actor: Actor,
   workspaceId: string,
-  where: "core" | "rules",
+  where: "core" | "rules" | "skills",
   limit: number,
 ): Promise<EntryRow[]> {
-  const rows = await db
-    .select({ entry: entries })
-    .from(entries)
-    .innerJoin(memories, eq(memories.id, entries.memoryId))
-    .innerJoin(members, memberOfEntryWorkspace(actor))
-    .where(
-      and(
-        eq(entries.workspaceId, workspaceId),
-        eq(entries.trust, "approved"),
-        where === "core"
-          ? and(eq(memories.layer, "core"), eq(members.role, "owner"))
-          : and(eq(entries.topic, "rule"), ne(memories.layer, "core")),
-        entryInHat(actor),
-      ),
-    )
-    .orderBy(desc(entries.seq))
-    .limit(limit);
-  return rows.map((r) => r.entry);
-}
-
-/**
- * How you work here (D54): approved procedural entries the caller may read, outside Self-memory
- * and the rules. An agent with a profile gets its own skills first, then untagged ones; another
- * profile's skills never (a skill belongs to one profile). The hat lens narrows as everywhere.
- */
-async function skills(
-  db: DbOrTx,
-  actor: Actor,
-  workspaceId: string,
-): Promise<EntryRow[]> {
   const slug = actor.kind === "agent" ? actor.profile?.slug : undefined;
+  const place = {
+    core: and(eq(memories.layer, "core"), eq(members.role, "owner")),
+    rules: and(eq(entries.topic, "rule"), ne(memories.layer, "core")),
+    // How you work here (D54): approved procedural entries outside Self-memory and the rules. An
+    // agent with a profile gets its own skills first, then untagged ones; another profile's
+    // skills never (a skill belongs to one profile).
+    skills: and(
+      eq(entries.memoryType, "procedural"),
+      ne(memories.layer, "core"),
+      or(isNull(entries.topic), ne(entries.topic, "rule")),
+      slug
+        ? or(isNull(entries.forAgent), eq(entries.forAgent, slug))
+        : isNull(entries.forAgent),
+    ),
+  }[where];
   const rows = await db
     .select({ entry: entries })
     .from(entries)
@@ -132,20 +117,17 @@ async function skills(
       and(
         eq(entries.workspaceId, workspaceId),
         eq(entries.trust, "approved"),
-        eq(entries.memoryType, "procedural"),
-        ne(memories.layer, "core"),
-        or(isNull(entries.topic), ne(entries.topic, "rule")),
-        slug
-          ? or(isNull(entries.forAgent), eq(entries.forAgent, slug))
-          : isNull(entries.forAgent),
+        place,
         entryInHat(actor),
       ),
     )
     .orderBy(
-      ...(slug ? [sql`(${entries.forAgent} = ${slug}) desc nulls last`] : []),
+      ...(where === "skills" && slug
+        ? [sql`(${entries.forAgent} = ${slug}) desc nulls last`]
+        : []),
       desc(entries.seq),
     )
-    .limit(PACKET_CAPS.skills);
+    .limit(limit);
   return rows.map((r) => r.entry);
 }
 
@@ -222,7 +204,13 @@ export async function packetFor(
     "rules",
     PACKET_CAPS.rules,
   );
-  const how = await skills(db, actor, task.workspaceId);
+  const how = await approved(
+    db,
+    actor,
+    task.workspaceId,
+    "skills",
+    PACKET_CAPS.skills,
+  );
   const shown = new Set([...how, ...aboutMe, ...rules].map((r) => r.id));
   const q = words.slice(0, MEMORY_CAPS.query);
   const hits = await searchEntries(
