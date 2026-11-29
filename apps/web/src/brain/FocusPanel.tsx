@@ -89,9 +89,11 @@ function PartTab(props: {
           ))}
         </ul>
       )}
-      <div className="bv-label">Workers, by hat</div>
+      <div className="bv-label">Workers, by identity</div>
       {props.hats.length === 0 ? (
-        <p className="bv-note">No hats yet. Make one on the Agents page.</p>
+        <p className="bv-note">
+          No identities yet. Make one on the Agents page.
+        </p>
       ) : (
         props.hats.map((h) => (
           <div key={h.id} className="fp-hat">
@@ -103,7 +105,7 @@ function PartTab(props: {
               <p className="bv-note">
                 {part === "core"
                   ? "Workers read Self-memory but never write it."
-                  : "No Workers under this hat."}
+                  : "No Workers under this identity."}
               </p>
             ) : (
               <ul className="bv-agents">
@@ -132,7 +134,8 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
   if (!a) {
     return (
       <p className="bv-note">
-        Click a Keeper on the inner orbit or a Worker on a hat to see it here.
+        Click a Keeper on the inner orbit or a Worker on an identity to see it
+        here.
       </p>
     );
   }
@@ -147,8 +150,8 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
           <strong>{a.name}</strong>
           <small>
             {a.kind === "keeper"
-              ? `Keeper of ${a.part ? PART_NAMES[a.part] : "the brain"}, no hat`
-              : `Worker${props.hatName ? ` under ${props.hatName}` : ", no hat yet"}`}
+              ? `Keeper of ${a.part ? PART_NAMES[a.part] : "the brain"}, no identity`
+              : `Worker${props.hatName ? ` under ${props.hatName}` : ", no identity yet"}`}
           </small>
         </span>
         {isLive(a) && <Badge tone="warning">working now</Badge>}

@@ -292,7 +292,7 @@ export function FocusCanvas(props: {
         ctx.font = `600 12px ${font}`;
         // Between the arc's start and its first Worker, kept inside the canvas.
         const label =
-          phone || busy ? `${h.name} hat` : `${h.name} hat · no Workers here`;
+          phone || busy ? `${h.name}` : `${h.name} · no Workers here`;
         const la = busy ? a0 + (a1 - a0) / (2 * (h.workers.length + 1)) : mid;
         const half = ctx.measureText(label).width / 2 + 6;
         const lx = cx + Math.cos(la) * (r2 + 26);
@@ -382,7 +382,7 @@ export function FocusCanvas(props: {
       ref={ref}
       className="bv-focus-canvas"
       role="img"
-      aria-label={`${PART_NAMES[props.scene.part]} in focus: its memory types as clusters, its Keepers on the inner orbit and each hat's Workers on the outer orbit. The panel lists the same.`}
+      aria-label={`${PART_NAMES[props.scene.part]} in focus: its memory types as clusters, its Keepers on the inner orbit and each identity's Workers on the outer orbit. The panel lists the same.`}
       onPointerMove={(e) => {
         e.currentTarget.style.cursor = hitAt(e.clientX, e.clientY)
           ? "pointer"

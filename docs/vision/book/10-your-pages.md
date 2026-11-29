@@ -27,5 +27,5 @@ could not find it later."
 | Term | Means |
 | --- | --- |
 | PO | Product owner: the role that writes goals |
-| Hat | One of shammai's roles (Parent, Engineer). Not built yet |
+| Identity | One side of shammai (Parent, Husband, Engineer), stored as a hat |
 | Pathly | The earlier local tool sky-brain replaces |

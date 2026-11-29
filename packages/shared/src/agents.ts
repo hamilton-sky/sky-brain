@@ -66,15 +66,18 @@ export interface AgentActivity {
   last_at: string | null;
 }
 
-/** One row of the hat and agent menu (D55, D57): a hat with its Workers, or the Keepers. */
+/**
+ * The identity and agent menu (D55, D57, D64): each identity (stored as a hat) with its Workers,
+ * or the Keepers. Agents read these names, so they say identity, not hat.
+ */
 export interface AgentMenu {
-  hats: {
-    hat: { id: string; slug: string; name: string };
+  identities: {
+    identity: { id: string; slug: string; name: string };
     workers: { slug: string; display_name: string }[];
   }[];
   keepers: { slug: string; display_name: string }[];
-  /** Workers under no hat. */
-  unhatted: { slug: string; display_name: string }[];
+  /** Workers under no identity. */
+  no_identity: { slug: string; display_name: string }[];
   /** The bound profile's slug, or null: the agent then proposes one and the person picks. */
   suggested: string | null;
 }

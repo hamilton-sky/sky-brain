@@ -47,7 +47,7 @@ requests. Batch items into one request instead of asking one by one.
 | 0 | `capture` into the Inbox; notes on a task you hold | No approval; it is already a proposal |
 | 1 | Approve a draft goal or new tasks; keep an Inbox item | The approval link |
 | 2 | Edit Self-memory, rules, book pages; release a quarantined entry | The link in the person's own session (and a passkey, later) |
-| 3 | Sharing, hats, roles, connected apps | Only on the sky-brain web app, never through you |
+| 3 | Sharing, identities, roles, connected apps | Only on the sky-brain web app, never through you |
 
 ## Tools in this chapter (generated)
 

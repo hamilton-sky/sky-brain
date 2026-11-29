@@ -202,7 +202,7 @@ select,.btn{font:inherit;font-size:13px;border:1px solid var(--border);backgroun
         <div class="ctl">
           <label for="viewas">View as</label>
           <select id="viewas"><option>PO · claude.ai</option><option>Doer · Claude Code</option><option>Guest agent</option></select>
-          <label for="hat">Hat</label>
+          <label for="hat">Identity</label>
           <select id="hat"><option>None (all)</option><option>Engineer</option><option>Parent</option></select>
           <label for="mode">Tool mode</label>
           <select id="mode"><option>Full (21 tools)</option><option>Compact (9 tools)</option></select>
@@ -363,7 +363,7 @@ const INDEX = [{"kind": "tool", "name": "whoami", "chapter": "start-here", "titl
   }
   $('#q').addEventListener('input', e => showResults(e.target.value));
   $('#results').addEventListener('click', e => { const b = e.target.closest('.res[data-ch]'); if (!b) return; const i = CHAPTERS.findIndex(c => c.id === b.dataset.ch); if (i>=0) open(i, b.dataset.a); });
-  const examples = ['what do you know about me','remember a decision','what did we decide about the theme','start working on the next task','everything i know about hats','task lease ran out'];
+  const examples = ['what do you know about me','remember a decision','what did we decide about the theme','start working on the next task','everything i know about identities','task lease ran out'];
   $('#chips').innerHTML = examples.map(x => '<button class="chip">'+esc(x)+'</button>').join('');
   $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; $('#q').value = b.textContent; showResults(b.textContent); });
 

@@ -1013,3 +1013,20 @@ keeps splitting by itself and its part panel stays short; the fixed Connections 
 page, and the brain view will later show only live flows (what is moving now). The split brain draws no rings around the
 picked part; Focus mode's orbits are the rings. The part chips wrap to two rows on a phone.
 **Keeps:** D40 (only reads), D61.
+
+### D64. Hats are called identities
+
+**Date:** 2026-11-29. **Decided by:** shammai: "change the name from hat to identity: I am a self
+with different identities."
+**Decision:** what D30, D42, D44 and D57 call a **hat** is shown as an **identity** everywhere a
+person or an agent sees it: the web app (Agents page, brain view, Focus), the MCP tool
+descriptions and arguments, `whoami` (`identity`, `identities`, `menu.identities[].identity`,
+`menu.no_identity`), `role`, error codes (`identity_bound`, `no_such_identity`), the built-in agent
+instructions, the book and the living docs (BRAIN-MODEL.md, AGENTS.md, PLAN.md). It pairs with
+Self-memory (D55): one self, several identities. Memory tools take `identity`; `hat` stays
+accepted as its old name so a client holding the old tool list keeps working. The database keeps
+its names (`hats`, `hat_bindings`, `hat_id`, `capture_hat_id`), as do the REST paths under
+`/api/v1/agents/hats` and the code, since only the web app calls them: renaming them would need a
+migration and buys nothing a person sees. Hebrew has no hat label yet; when the app gains Hebrew
+labels for it, it is זהות. Identities are still made by the person only, on the Agents page.
+**Keeps:** D30, D42, D44 (an identity only narrows, never grants), D55, D57.

@@ -1,5 +1,5 @@
 // `role { slug }` (D55, D57): load one of the person's agent roles for this session: its job, its
-// hat, its instructions (the built-in template's lines) and its skills (approved procedural
+// identity, its instructions (the built-in template's lines) and its skills (approved procedural
 // entries tagged for it), so "be the Librarian" works in any connected model. Read-only. It never
 // changes who signs the writes: identity stays the app's binding (hard rule 2), and a role adds no
 // rights (D26). Skills are entries, so they come fenced as quoted data (hard rule 7).
@@ -21,8 +21,8 @@ const flat = (text: string) =>
 export function renderRole(card: RoleCard): string {
   const where =
     card.kind === "steward"
-      ? "Keeper, no hat: sees every hat"
-      : `Worker${card.hat ? `, ${card.hat.name} hat` : ""}`;
+      ? "Keeper, no identity: sees every identity"
+      : `Worker${card.identity ? `, ${card.identity.name} identity` : ""}`;
   return [
     `# ${card.display_name} (${where})`,
     ...(card.job ? [card.job] : []),
@@ -60,7 +60,7 @@ export function registerRoleTool(
       title: "Load a role",
       description:
         "Loads one of the person's agent roles (from whoami's menu) for this session: its job, " +
-        "hat, numbered instructions and skills. Use it when the person picks a role from the " +
+        "identity, numbered instructions and skills. Use it when the person picks a role from the " +
         'menu or asks you to switch ("be the Librarian"). Read-only.',
       inputSchema: z.object({
         slug: AgentSlugSchema.describe(

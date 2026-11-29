@@ -56,12 +56,14 @@ export function RoleRow(props: {
       </div>
       {template && <p className="muted small">{template.job}</p>}
       {keeper ? (
-        <p className="muted small">No hat: sees every hat, only proposes.</p>
+        <p className="muted small">
+          No identity: sees every identity, only proposes.
+        </p>
       ) : (
         hats.length > 0 && (
           <Select
             variant="compact"
-            label="Hat"
+            label="Identity"
             value={p.hat_id ?? NO_HAT}
             onValueChange={(id) =>
               props.run(api.setProfileHat(p.id, id === NO_HAT ? null : id))
@@ -69,13 +71,13 @@ export function RoleRow(props: {
             options={[
               {
                 value: NO_HAT,
-                label: "No hat",
-                description: "Shows under every hat",
+                label: "No identity",
+                description: "Shows under every identity",
               },
               ...hats.map((h) => ({
                 value: h.id,
                 label: h.name,
-                description: "Appears under this hat",
+                description: "Appears under this identity",
               })),
             ]}
           />

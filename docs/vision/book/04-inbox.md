@@ -10,7 +10,7 @@ them, so the Inbox stays small.
 ## What is in it
 
 Proposed entries from agents and people, and quarantined text from the web (hidden from you until
-the person releases it). A person can have several Inboxes (one per hat, later).
+the person releases it). A person can have several Inboxes (one per identity, later).
 
 ## How to use it
 
@@ -23,7 +23,7 @@ the person releases it). A person can have several Inboxes (one per hat, later).
   `refs`), `external` (with `source: web` or `import`; web text is quarantined).
 - **Suggest a memory type:** `episodic` (what happened), `semantic` (what is true) or
   `procedural` (how to do it). Add `for_agent` to a procedural entry that is one role's skill.
-  The hat you wear is recorded too: it is the Secretary's first clue for where the item goes.
+  The identity you work under is recorded too: it is the Secretary's first clue for where the item goes.
 - **Search before you capture** so you do not write a duplicate; link the older entry in `refs`.
 - **Never capture secrets** (refused) or small talk.
 
@@ -33,7 +33,7 @@ the person releases it). A person can have several Inboxes (one per hat, later).
   `topic?`, `memory_type?`, `for_agent?`, `refs?`, `source?`, `memory_id?` → the new entry,
   status `proposed`.
 - **search** · read-only · `q`, `layer: "short"` → recent items first.
-- **comment** · writes · `entry_id`, `body`; `quote?` (the passage), `color?`, `hat?` → a comment on any
+- **comment** · writes · `entry_id`, `body`; `quote?` (the passage), `color?`, `identity?` → a comment on any
   entry you may read, marked as yours. Only the person resolves or deletes comments.
 - **report_task** `lessons` (≤3, with outcome done) also land here, procedural unless they say
   another `memory_type`.

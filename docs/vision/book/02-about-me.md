@@ -11,8 +11,8 @@ a decision in Long-term memory means more when you know who made it and why.
 Up to about 60 short entries, each a `fact` or a `rule` about the person, mostly semantic (who
 they are) and procedural (how they like to work), with a few defining episodes ("Answers in Hebrew when I
 write in Hebrew", "No meetings before 10"). There is exactly one Self-memory per person. It never
-fades. Later, entries can be tagged with a hat (Parent, Engineer): you then see the shared part
-plus your hat's part.
+fades. Entries can be tagged with an identity (Parent, Engineer): you then see the shared part
+plus your identity's part.
 
 ## How to use it
 

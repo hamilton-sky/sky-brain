@@ -62,12 +62,12 @@ export function agentsRouter(options: { db: Db }): Router {
         throw new HttpError(
           400,
           "keeper_no_hat",
-          "A Keeper works under every hat; only a Worker has one.",
+          "A Keeper works under every identity; only a Worker has one.",
           { field: "hat_id" },
         );
       }
       if (!(await ownedHat(db, person, body.hat_id))) {
-        throw new HttpError(404, "not_found", "No such hat.");
+        throw new HttpError(404, "not_found", "No such identity.");
       }
     }
     const profile = await createProfile(db, person, body);
@@ -94,12 +94,12 @@ export function agentsRouter(options: { db: Db }): Router {
       throw new HttpError(404, "not_found", "No such profile.");
     }
     if (result === "no_hat")
-      throw new HttpError(404, "not_found", "No such hat.");
+      throw new HttpError(404, "not_found", "No such identity.");
     if (result === "keeper") {
       throw new HttpError(
         400,
         "keeper_no_hat",
-        "A Keeper works under every hat; only a Worker has one.",
+        "A Keeper works under every identity; only a Worker has one.",
         { field: "hat_id" },
       );
     }
@@ -153,7 +153,7 @@ export function agentsRouter(options: { db: Db }): Router {
       throw new HttpError(
         409,
         "slug_taken",
-        "You already have a hat with that name.",
+        "You already have an identity with that name.",
       );
     }
     res.status(201).json({ hat });
@@ -164,12 +164,12 @@ export function agentsRouter(options: { db: Db }): Router {
     const ws = await ownWorkspace(db, actorOf(req));
     const result = await deleteHat(db, ws, id);
     if (result === "not_found")
-      throw new HttpError(404, "not_found", "No such hat.");
+      throw new HttpError(404, "not_found", "No such identity.");
     if (result === "in_use") {
       throw new HttpError(
         409,
         "hat_in_use",
-        "Some memories still belong to this hat. Move them back to shared first.",
+        "Some memories still belong to this identity. Move them back to shared first.",
       );
     }
     res.status(204).end();
@@ -190,7 +190,7 @@ export function agentsRouter(options: { db: Db }): Router {
       throw new HttpError(404, "not_found", "You have not connected that app.");
     }
     if (result === "no_hat")
-      throw new HttpError(404, "not_found", "No such hat.");
+      throw new HttpError(404, "not_found", "No such identity.");
     res.status(200).json({ client_id: body.client_id, hat_id: body.hat_id });
   });
 

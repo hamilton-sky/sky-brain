@@ -1,8 +1,8 @@
-# Brain model: hats, brain parts and agents
+# Brain model: identities, brain parts and agents
 
 **Status:** proposal, D53 in [`docs/DECISIONS.md`](../DECISIONS.md), 29 Nov 2026; shammai's answers to
 its open questions are D54. Being built: the plan is [BRAIN-MODEL-BUILD.md](BRAIN-MODEL-BUILD.md);
-the memory type and the Self-memory / Long-term memory names are built (D56); Keepers, hat
+the memory type and the Self-memory / Long-term memory names are built (D56); Keepers, identity
 Workers, the menu, `role` and typed approvals are built (D57); the brain view's Focus mode is
 built (D59).
 Readable version with a diagram: https://claude.ai/artifact/GDMzFp2CQTTANjb1bQc4xv
@@ -15,7 +15,7 @@ It answers three questions shammai raised on 29 Nov 2026:
    the brain differently?
 3. Should every agent be connected to a specific part of the brain, with built-in agents (a
    librarian for long-term memory, a secretary for the Inbox) that keep the brain in order, and
-   the hat deciding which agents come up?
+   the identity deciding which agents come up?
 
 It builds on [BUILD-PLAN.md](BUILD-PLAN.md), [AGENTS.md](AGENTS.md) (D25, D26),
 [HATS-AND-APPROVAL.md](HATS-AND-APPROVAL.md) (D30, D31, D42, D44) and
@@ -24,7 +24,7 @@ It builds on [BUILD-PLAN.md](BUILD-PLAN.md), [AGENTS.md](AGENTS.md) (D25, D26),
 ## Summary
 
 The brain becomes a grid of **layer × memory type**, run by **processes**, and each process is
-owned by an **agent**. A **hat** is the lens that picks which parts of the grid, and which agents,
+owned by an **agent**. An **identity** is the lens that picks which parts of the grid, and which agents,
 are in focus. Three changes make this real:
 
 1. **Three long-term memory types.** Every entry gets an optional `memory_type`: episodic (what
@@ -32,9 +32,9 @@ are in focus. Three changes make this real:
    three new tables.
 2. **Processes, not just boxes.** Encoding, consolidation, retrieval and forgetting each get an
    owner. Retrieval stays plain server code; the other three are agents that propose.
-3. **Two kinds of agents.** *Keepers* look after the brain itself and work under every hat: the
+3. **Two kinds of agents.** *Keepers* look after the brain itself and work under every identity: the
    Secretary (Inbox) and the Librarian (Notebooks), later the Consolidator. *Workers* belong to a
-   hat: under the developer hat, the Builder and the Reviewer show up.
+   identity: under the developer identity, the Builder and the Reviewer show up.
 
 The rules stay as they are: agents propose and the person approves, sky-brain calls no LLM except
 for embeddings, and the tables stay generic. **The first slice** is the `memory_type` field plus
@@ -68,7 +68,7 @@ Librarian corrects it.
 
 **Each type is handled differently.**
 
-- *Episodic* entries must keep their context: time, hat, project, the agent that wrote them. The
+- *Episodic* entries must keep their context: time, identity, project, the agent that wrote them. The
   capture context we already store (HUMAN-MEMORY principle 4) is exactly that. They stay verbatim
   and are never rewritten.
 - *Semantic* entries are gists. They carry `derived_from` links to the episodes they came from, so
@@ -125,7 +125,7 @@ the type axis across them:
 | --- | --- | --- | --- |
 | Encoding | Gives a new entry its summary, type, tags, links and the questions it answers | The writing agent, then the **Secretary** (Inbox) and **Librarian** (Notebooks) | Agents that propose |
 | Consolidation | Turns episodes into facts and habits, merges duplicates, fills the Digest | **Consolidator** (later; the Librarian starts this job) | A scheduled run in the person's model |
-| Retrieval | Builds search results and the context packet: hat lens, hybrid search, About me, rules | **Server code** | No agent, so it stays fast, cheap and testable |
+| Retrieval | Builds search results and the context packet: identity lens, hybrid search, About me, rules | **Server code** | No agent, so it stays fast, cheap and testable |
 | Forgetting | Lets unused Inbox items fade, archives stale Notebook entries, never deletes | **Secretary** (Inbox), **Librarian** (Notebooks) | Proposals; decay is a ranking signal |
 
 Retrieval is deliberately not an agent. It runs on every call, so it has to be quick and the same
@@ -134,8 +134,8 @@ agents are for.
 
 ## 3. Agents: Keepers and Workers
 
-shammai's idea, "each part of the brain has a role agent, and the hat decides which ones come up",
-ties hats, brain parts and agents into one model. It splits agents into two kinds.
+shammai's idea, "each part of the brain has a role agent, and the identity decides which ones come up",
+ties identities, brain parts and agents into one model. It splits agents into two kinds.
 
 ```mermaid
 flowchart LR
@@ -162,7 +162,7 @@ flowchart LR
 ```
 
 **Keepers look after the brain itself.** They are built in, the person turns each one on, and
-they work under every hat, because the Inbox and the Notebooks need care whatever the person is
+they work under every identity, because the Inbox and the Notebooks need care whatever the person is
 doing. They are the Stewards from [VISION.md](VISION.md) under friendlier names.
 
 | Keeper | Brain part | Its job | Was (VISION.md) | When |
@@ -171,11 +171,11 @@ doing. They are the Stewards from [VISION.md](VISION.md) under friendlier names.
 | **Librarian** | Notebooks | Encodes well: summary, type, tags, links, "questions this answers"; spots duplicates and stale entries; proposes archiving | Curator + Archivist | Second |
 | **Consolidator** | Inbox → Notebooks | The nightly "sleep": replays new episodes next to old entries and proposes facts and habits; fills the Digest | Consolidator (+ Auditor) | Later, build step 6 |
 
-**Workers do the person's work, and they belong to a hat.** A hat is the lens: it picks the brain
+**Workers do the person's work, and they belong to an identity.** An identity is the lens: it picks the brain
 parts in focus (its Notebooks, Inbox, Board and About me entries, D30/D44) **and** which Workers
 appear.
 
-| Hat | Brain parts in focus | Workers that appear |
+| Identity | Brain parts in focus | Workers that appear |
 | --- | --- | --- |
 | Developer ("I am a computer developer") | Dev projects' Boards, the Work notebook, procedural memory on how the person codes | **Builder** (today's Doer), **Reviewer**, later the PO |
 | Parent | Family notebook, the School year board, About me as parent | None at first; a Planner when a need shows up |
@@ -188,19 +188,19 @@ Wurf 1987).
 **Every agent is scoped to brain parts.** Whether it is connected through Claude, Codex or Muse, or
 made by hand on the Agents page, an agent is a profile (D26) with:
 
-- **a hat** (from its binding, never chosen by the agent itself; Keepers have none, Workers have
+- **an identity** (from its binding, never chosen by the agent itself; Keepers have none, Workers have
   one),
 - **a scope**: which layers, memory types and memories or projects it may read and propose into
   (D25 part 2, with one new target kind, `type:<episodic|semantic|procedural>`),
 - **skills**: approved procedural entries tagged for it (D25 part 3).
 
 The effective right of a call stays the lowest of the person's role, the token's role, the
-profile's scope and the hat's reach. A Keeper or a Worker can only narrow; none of them can
+profile's scope and the identity's reach. A Keeper or a Worker can only narrow; none of them can
 approve.
 
 **Start with three agents.** Secretary, Librarian and Builder cover the Inbox, the Notebooks and
 the dev Board. Add the next one only when a real, repeated need shows up, preferably when the
-Consolidator's Digest suggests it (as with hats, D30).
+Consolidator's Digest suggests it (as with identities, D30).
 
 ## 4. How it fits what we already decided
 
@@ -211,7 +211,7 @@ Nothing here overturns an earlier decision. It names and orders work that was al
 | D22 kind and trust | `kind` and trust are separate; only a person raises trust or changes kind | `memory_type` is a third field. Proposed rule: an agent may set it on its own proposed entries; on approved ones it only proposes |
 | D25 profiles (open) | Scopes, skills and triggers per agent | Scope targets gain `type:`; skills come from procedural entries; Keepers are the first users of triggers |
 | D26 identity | One profile per connected app | Keepers and Workers are profile templates (`kind` keeper or worker, was steward or worker) |
-| D30, D42, D44 hats | A hat is a lens that only narrows | A hat also picks which Workers appear. Keepers run with no hat |
+| D30, D42, D44 identities | An identity is a lens that only narrows | An identity also picks which Workers appear. Keepers run with no identity |
 | D31, D39 approval | Only a person approves; item by item, with "Save to" | The Secretary's routing is one approval request with a "Save to" per item |
 | D45 everyday actions | Agents do everyday work; approve, delete and About me stay human | Keepers only propose; letting an item fade is not a delete |
 | BUILD-PLAN rule 5 | sky-brain calls no LLM except embeddings | Keepers run in the person's connected model, on request or on a schedule, never on the server |
@@ -229,10 +229,10 @@ Two pieces, one small PR each, and almost no new machinery.
   and the Librarian propose types for old entries.
 - `capture` and `report_task` lessons take an optional `memory_type`; `search` and `context` take a
   `type` filter.
-- The `claim_task` packet puts the active hat's approved procedural entries first, so a Builder
+- The `claim_task` packet puts the active identity's approved procedural entries first, so a Builder
   starts with "how you work here".
 - The web shows the type as a chip on each entry, and the person can change it.
-- Tests: allowed and refused writes, a cross-workspace read, and the filter under a hat.
+- Tests: allowed and refused writes, a cross-workspace read, and the filter under an identity.
 
 **Slice B: the Secretary triages the Inbox.**
 
@@ -240,7 +240,7 @@ Two pieces, one small PR each, and almost no new machinery.
    model does it.
 2. The agent wears the Secretary profile and reads the Inbox's newest items
    (`search { layer: "short" }`).
-3. For each item it calls `context` to see the person's hats, Notebooks, projects and rules, then
+3. For each item it calls `context` to see the person's identities, Notebooks, projects and rules, then
    picks a type and a route: a Notebook, a project's Board as a task, an About me suggestion, or
    "let it fade".
 4. It sends one approval request, one item per entry, with "Save to" preselected (D39). Board
@@ -256,7 +256,7 @@ tables and no server-side model.
 accepts unchanged, changes, or rejects. If most are accepted, build the Librarian next; if not,
 fix the recipe first.
 
-**Not in the slice:** the Librarian, the Consolidator, per-hat Workers, scopes (D25 part 2) and
+**Not in the slice:** the Librarian, the Consolidator, per-identity Workers, scopes (D25 part 2) and
 triggers (D25 part 4).
 
 ## 6. Decided on 29 Nov (D54)
@@ -266,8 +266,8 @@ shammai answered all six open questions:
 | Question | Decision |
 | --- | --- |
 | Who sets `memory_type` | The writing agent sets it on its own proposed entries. On approved entries it only proposes |
-| Keepers across hats | Yes. Keepers run with no hat and see every hat, and they only propose |
-| When an Inbox item gets its type | Both. At capture the agent suggests a type, and the server records the hat the agent wears (`capture_hat`, already built). That hat is the Secretary's first clue for where the item goes: something captured under the Parent hat goes to a Parent notebook unless the text says otherwise. The Secretary settles the type and the route when it runs |
+| Keepers across identities | Yes. Keepers run with no identity and see every identity, and they only propose |
+| When an Inbox item gets its type | Both. At capture the agent suggests a type, and the server records the identity the agent wears (`capture_hat`, already built). That identity is the Secretary's first clue for where the item goes: something captured under the Parent identity goes to a Parent notebook unless the text says otherwise. The Secretary settles the type and the route when it runs |
 | Renames | Stewards are **Keepers** and the Doer is the **Builder**, in the docs and on the Agents page. On the board, "Waiting to start" is **To do** and "Running" is **In progress** (built with D54) |
 | Procedural entries as skills | An approved procedural entry tagged for a profile becomes that profile's skill directly. A skill that improves the Builder does not change the Parent's Workers. Shared learning across all agents comes later |
 | Hebrew labels | Yes: אפיזודי, סמנטי, פרוצדורלי when the person's language is Hebrew |
@@ -289,7 +289,7 @@ sky-brain never starts a run itself (hard rule 1), so it comes in two steps:
 
 The model adds no new service. Agents still run in the person's own models and reach one server
 over MCP; the server stays plain code; Postgres stays the source of truth. New: the Keepers' daily
-routine (another connected app, with no hat), the `memory_type` field, and scopes and skills on
+routine (another connected app, with no identity), the `memory_type` field, and scopes and skills on
 agent profiles.
 
 ```mermaid
@@ -377,12 +377,12 @@ data): https://claude.ai/artifact/Mt4PRp3HWUkLpVag5LY5qc (copy in [brain-model/b
 3. **Keepers on the inner orbit.** The part's Keeper circles close in as a bright star with its
    name: the Secretary around the Inbox, the Librarian around the Notebooks. About me shows "only
    you write here".
-4. **Hats on the outer orbit.** Each hat is a coloured arc on a wider ring, with that hat's Workers
+4. **Identities on the outer orbit.** Each identity is a coloured arc on a wider ring, with that identity's Workers
    on it as small stars with initials. A Worker working now sends a spark into the cluster it is
-   writing to. A hat with no Workers in this part shows as a faint arc.
-5. **Hat chips as the lens.** Picking a hat lights its arc and keeps only the stars it can reach
-   bright, which shows that a hat only narrows.
-6. **The panel follows the focus:** the Keeper (last run, proposals waiting), the Workers by hat,
+   writing to. An identity with no Workers in this part shows as a faint arc.
+5. **Identity chips as the lens.** Picking an identity lights its arc and keeps only the stars it can reach
+   bright, which shows that an identity only narrows.
+6. **The panel follows the focus:** the Keeper (last run, proposals waiting), the Workers by identity,
    and counts per type.
 7. **Leave** with Esc or Back. With reduced motion the orbits stand still; on a phone the orbits'
    detail moves to the sheet.
@@ -399,7 +399,7 @@ with the new ones. The stored layer names do not change.
 **The Librarian only sorts.** Its job is to file and keep long-term memory in order: type,
 summary, tags, links, duplicates, stale entries. It does not debrief.
 
-**A fourth Keeper, the Coach** (on the Board, no hat, proposes only):
+**A fourth Keeper, the Coach** (on the Board, no identity, proposes only):
 
 1. **Debriefs finished goals.** Reads the goal's tasks, reports and events and proposes up to five
    lessons per Worker into the Inbox, procedural ones tagged for that Worker. The Librarian files
@@ -417,16 +417,16 @@ independent episodes agree (sources counted by lineage, so copies do not count t
 seen twice becomes a procedural entry for its agent; a contradiction becomes a "still true?" card;
 everything goes out as one Digest of at most ten cards.
 
-**Hats and roles by asking.** The agent proposes the hat and the role it should take for the
+**Identities and roles by asking.** The agent proposes the identity and the role it should take for the
 session, and the person can tell any connected model to switch ("be the Librarian", "work as the
-Builder under the Developer hat"). This extends D44. A bound app keeps its fixed hat and role, and
+Builder under the Developer identity"). This extends D44. A bound app keeps its fixed identity and role, and
 a role never adds rights (D26).
 
-**Pick from a menu.** At the start of a session the agent can show a short menu: each hat with its
-Workers, plus the Keepers (no hat). It marks the one it suggests; the person picks one or names
-another. The menu comes from the person's own hats and agent profiles, so a new hat (like Spouse)
+**Pick from a menu.** At the start of a session the agent can show a short menu: each identity with its
+Workers, plus the Keepers (no identity). It marks the one it suggests; the person picks one or names
+another. The menu comes from the person's own identities and agent profiles, so a new identity (like Spouse)
 and its Workers appear by themselves. After the pick the agent loads that role's instructions and
-skills and that hat's part of the brain. A bound app skips the menu.
+skills and that identity's part of the brain. A bound app skips the menu.
 
 **Open:** deep research on agent self-improvement (Reflexion, Voyager's skill library, ExpeL,
 DSPy prompt optimization, after-action reviews) before the Coach is built.

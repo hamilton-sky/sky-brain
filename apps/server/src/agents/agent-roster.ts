@@ -170,8 +170,9 @@ export async function profileActivity(
 }
 
 /**
- * The hat and agent menu (D55, D57): each hat of the brains the person owns with its Workers,
- * the Keepers (no hat) and Workers under no hat. A bound app sees only its own role and hat.
+ * The identity and agent menu (D55, D57, D64): each identity (hat) of the brains the person owns
+ * with its Workers, the Keepers (no identity) and Workers under none. A bound app sees only its own
+ * role and identity.
  */
 export async function agentMenu(
   db: DbOrTx,
@@ -200,14 +201,14 @@ export async function agentMenu(
     ? owned.filter((h) => h.id === actor.hat!.id)
     : owned;
   return {
-    hats: hatsShown.map((hat) => ({
-      hat,
+    identities: hatsShown.map((hat) => ({
+      identity: hat,
       workers: profiles
         .filter((p) => p.kind === "worker" && p.hat_id === hat.id && mine(p))
         .map(pick),
     })),
     keepers: profiles.filter((p) => p.kind === "steward" && mine(p)).map(pick),
-    unhatted: profiles
+    no_identity: profiles
       .filter((p) => p.kind === "worker" && p.hat_id === null && mine(p))
       .map(pick),
     suggested: bound ?? null,
@@ -218,7 +219,8 @@ export interface RoleCard {
   slug: string;
   display_name: string;
   kind: "worker" | "steward";
-  hat: { id: string; slug: string; name: string } | null;
+  /** The Worker's identity (stored as its hat). */
+  identity: { id: string; slug: string; name: string } | null;
   template: string | null;
   job: string | null;
   recipe: string | null;
@@ -226,7 +228,7 @@ export interface RoleCard {
   skills: { id: string; title: string; summary: string }[];
 }
 
-/** One of the person's profiles as a role to load: instructions, hat and skills. */
+/** One of the person's profiles as a role to load: instructions, identity and skills. */
 export async function roleCard(
   db: DbOrTx,
   person: string,
@@ -249,7 +251,7 @@ export async function roleCard(
     slug: row.slug,
     display_name: row.display_name,
     kind: row.kind,
-    hat: hat ?? null,
+    identity: hat ?? null,
     template: row.template,
     job: template?.job ?? null,
     recipe: template?.recipe ?? null,

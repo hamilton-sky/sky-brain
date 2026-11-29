@@ -16,15 +16,17 @@ export interface Whoami {
   /** For an agent: its id and the profile its person bound it to (null: the Guest agent). */
   agent?: { agent_id: string; profile: AgentProfileRef | null };
   /**
-   * For an agent (D44): the hat its app is bound to (null: none), and the hats it may wear. Under
-   * a bound hat that is the bound hat only; otherwise every hat of the brains the person owns, so
-   * the agent can pick the one that fits the session, or ask.
+   * For an agent (D44, D64): the identity its app is bound to (null: none), and the identities it
+   * may work under. Identities are stored as hats. Under a bound identity that is the bound one
+   * only; otherwise every identity of the brains the person owns, so the agent can pick the one
+   * that fits the session, or ask.
    */
-  hat?: HatRef | null;
-  hats?: (HatRef & { description: string })[];
+  identity?: HatRef | null;
+  identities?: (HatRef & { description: string })[];
   /**
-   * For an agent (D55, D57): the hat and agent menu. Each hat with its Workers, plus the Keepers
-   * (no hat), and the suggested pick. Show it at the start of a session; `role` loads a pick.
+   * For an agent (D55, D57): the identity and agent menu. Each identity with its Workers, plus the
+   * Keepers (no identity), and the suggested pick. Show it at the start of a session; `role` loads
+   * a pick.
    */
   menu?: AgentMenu;
 }
@@ -68,8 +70,8 @@ export async function whoami(db: Db, actor: Actor): Promise<Whoami> {
   };
   if (actor.kind === "agent") {
     result.agent = { agent_id: actor.agent_id, profile: actor.profile ?? null };
-    result.hat = actor.hat ?? null;
-    result.hats = await hatsFor(db, actor);
+    result.identity = actor.hat ?? null;
+    result.identities = await hatsFor(db, actor);
     result.menu = await agentMenu(db, actor);
   }
   return result;
@@ -83,8 +85,9 @@ export function registerWhoami(server: McpServer, db: Db, actor: Actor): void {
       description:
         "Connection check: returns the email of the person this connection acts for and " +
         "every sky-brain workspace they belong to, with their role in each, and the agent profile " +
-        "(role) the person bound this app to, or null for the Guest agent; and the person's hats " +
-        "(Parent, Engineer...) with the hat this app is bound to, if any; and `menu`: each hat " +
+        "(role) the person bound this app to, or null for the Guest agent; and the person's " +
+        "identities (Parent, Husband, Engineer...) with the identity this app is bound to, if any; " +
+        "and `menu`: each identity " +
         "with its Workers plus the Keepers, to offer the person at the start of a session " +
         "(recipe pick-role). Takes no arguments.",
       annotations: { readOnlyHint: true, openWorldHint: false },
