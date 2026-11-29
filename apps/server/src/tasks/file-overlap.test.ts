@@ -51,8 +51,8 @@ async function goalWith(files: (string[] | null)[]) {
 
 const agent = (person: string, n: number) =>
   ctx.server.as({ kind: "agent", agent_id: `fo-${n}`, on_behalf_of: person });
-const claim = (person: string, n: number, id: string) =>
-  agent(person, n).post(`/api/v1/tasks/${id}/claim`, {});
+const claim = (person: string, n: number, id: string, branch?: string) =>
+  agent(person, n).post(`/api/v1/tasks/${id}/claim`, branch ? { branch } : {});
 
 describe("two ready tasks with overlapping files (bar 5)", () => {
   it("cannot both be in progress: the second claim is 409 files_busy and stays pending", async () => {
@@ -123,5 +123,48 @@ describe("two ready tasks with overlapping files (bar 5)", () => {
     const b = await seedTask(ctx.db, { goalId: g.id, files: null });
     expect((await claim(w.editor, 1, ids[0]!)).status).toBe(200);
     expect((await claim(w.editor, 2, b.id)).status).toBe(200);
+  });
+});
+
+describe("file locks per branch (D58)", () => {
+  it("overlapping files on different branches are claimed at once; the holder shows its branch", async () => {
+    const { w, ids } = await goalWith([
+      ["apps/web/src"],
+      ["apps/web/src/b.ts"],
+    ]);
+    expect((await claim(w.editor, 1, ids[0]!, "claude/one")).status).toBe(200);
+    const res = await claim(w.editor, 2, ids[1]!, "claude/two");
+    expect(res.status).toBe(200);
+    expect(res.body.task.holder.branch).toBe("claude/two");
+  });
+
+  it("the same branch, or no branch on either side, still gets 409 files_busy", async () => {
+    const { w, ids } = await goalWith([
+      ["src"],
+      ["src/a.ts"],
+      ["lib"],
+      ["lib/c.ts"],
+    ]);
+    expect((await claim(w.editor, 1, ids[0]!, "claude/one")).status).toBe(200);
+    expectError(
+      await claim(w.editor, 2, ids[1]!, "claude/one"),
+      409,
+      "files_busy",
+    );
+    expectError(await claim(w.editor, 2, ids[1]!), 409, "files_busy");
+    expect((await claim(w.editor, 3, ids[2]!)).status).toBe(200);
+    expectError(
+      await claim(w.editor, 4, ids[3]!, "claude/two"),
+      409,
+      "files_busy",
+    );
+  });
+
+  it("a branch that is not a git branch name is 400 and claims nothing", async () => {
+    const { w, ids } = await goalWith([["x.ts"]]);
+    for (const bad of ["has space", "semi;colon", ""]) {
+      expect((await claim(w.editor, 1, ids[0]!, bad || " ")).status).toBe(400);
+    }
+    expect((await claim(w.editor, 1, ids[0]!)).body.lease.claim_seq).toBe(1);
   });
 });

@@ -29,7 +29,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
   add_tasks: {
     useWhen: "adding tasks to a goal you proposed or the person named.",
     pitfalls:
-      "depends_on is an index into this call's list or an existing task id from get_goal.",
+      "depends_on is an index into this call's list or an existing task id from get_goal. List the exact files a task touches, not whole folders: a folder locks every file under it.",
   },
   attach_document: {
     useWhen:
@@ -46,7 +46,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     useWhen:
       "you are about to do a task. Keep claim_seq for renew, release and report.",
     pitfalls:
-      "always end a claim with report_task: outcome done when the work is finished, outcome failed (with a reason) when it cannot be done. Do this before planning follow-up tasks. release_task only when you stop without finishing or failing.",
+      "pass branch (your git branch) so tasks on other branches with overlapping files are not blocked; files_busy means a running task on your branch, or one with no branch, holds a file. Always end a claim with report_task: outcome done when the work is finished, outcome failed (with a reason) when it cannot be done. Do this before planning follow-up tasks. release_task only when you stop without finishing or failing.",
   },
   renew_task: {
     useWhen:

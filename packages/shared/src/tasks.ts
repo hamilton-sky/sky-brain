@@ -135,8 +135,21 @@ export const ReadyQuerySchema = z.strictObject({
 });
 export type ReadyQuery = z.infer<typeof ReadyQuerySchema>;
 
-/** `POST /api/v1/tasks/:id/claim`: no fields; the holder comes from the token. */
-export const ClaimRequestSchema = z.strictObject({});
+/** A git branch name as the claimer sends it (D58): what the file lock is scoped to. */
+export const BranchSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9._/-]+$/, "a git branch name");
+
+/**
+ * `POST /api/v1/tasks/:id/claim`: the holder comes from the token. `branch` (optional) is the
+ * branch the work goes to; overlapping files only block running tasks on the same branch (D58).
+ */
+export const ClaimRequestSchema = z.strictObject({
+  branch: BranchSchema.optional(),
+});
 
 /** `POST /api/v1/tasks/:id/renew` and `/release`. */
 export const LeaseRequestSchema = z.strictObject({ claim_seq: claimSeq });
@@ -206,6 +219,8 @@ export interface Goal {
 export interface TaskHolder {
   actor: string;
   device_id: string | null;
+  /** The branch the holder named when claiming (D58), else null. */
+  branch: string | null;
   lease_expires_at: string;
 }
 

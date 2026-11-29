@@ -250,6 +250,44 @@ describe("files", () => {
   });
 });
 
+describe("files per branch (D58)", () => {
+  it("overlapping files on different branches run at once", async () => {
+    const w = await world(ctx.db);
+    const { tasks } = await approvedGoal(ctx, w, [{ files: ["apps/web/src"] }, { files: ["apps/web/src/board/a.ts"] }]);
+    const a = await worker(ctx, w.editor, w.projectId);
+    const b = await worker(ctx, w.editor, w.projectId);
+    expectStatus(await claim(a, tasks[0].id, "claude/brain-model"), 200);
+    const res = await claim(b, tasks[1].id, "claude/fix-card-peek");
+    expectStatus(res, 200);
+    expect(res.body.task.holder.branch).toBe("claude/fix-card-peek");
+    expect((await getTask(a.client, tasks[0].id)).holder.branch).toBe("claude/brain-model");
+  });
+
+  it("overlapping files on the same branch, or with a branch missing on either side, get files_busy", async () => {
+    const w = await world(ctx.db);
+    const { tasks } = await approvedGoal(ctx, w, [{ files: ["src"] }, { files: ["src/a.ts"] }, { files: ["src/b.ts"] }]);
+    const a = await worker(ctx, w.editor, w.projectId);
+    const b = await worker(ctx, w.editor, w.projectId);
+    expectStatus(await claim(a, tasks[0].id, "claude/one"), 200);
+    expectError(await claim(b, tasks[1].id, "claude/one"), 409, "files_busy");
+    expectError(await claim(b, tasks[1].id), 409, "files_busy");
+    expectStatus(await a.client.post(`/api/v1/tasks/${tasks[0].id}/release`, { claim_seq: 1 }), 200);
+    expectStatus(await claim(a, tasks[0].id), 200);
+    expectError(await claim(b, tasks[2].id, "claude/two"), 409, "files_busy");
+  });
+
+  it("a branch that is not a git branch name is refused", async () => {
+    const w = await world(ctx.db);
+    const { tasks } = await approvedGoal(ctx, w, [{}]);
+    const a = await worker(ctx, w.editor, w.projectId);
+    for (const bad of ["has space", "", "x".repeat(201), "semi;colon"]) {
+      const res = await a.client.post(`/api/v1/tasks/${tasks[0].id}/claim`, { branch: bad });
+      expect([400, 413]).toContain(res.status);
+    }
+    expect((await getTask(a.client, tasks[0].id)).status).toBe("pending");
+  });
+});
+
 describe("lease expiry", () => {
   // "A lease not renewed for 600 seconds returns the task to `pending` by itself: reads show
   // it `pending` with no holder, it is ready again, and the next claim writes a `reclaimed` event."

@@ -1,6 +1,6 @@
 {
-  "id": "faf493c4-bdd3-4d63-ad17-820e11b5252e",
-  "prevId": "8d7d4aaf-efd9-4f64-be16-30348fe22159",
+  "id": "ccb701c6-e8c3-4ac5-847f-f6c38b86cc71",
+  "prevId": "c882423e-fae1-4a4d-b678-795ae94d8596",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2646,6 +2646,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "holder_branch": {
+          "name": "holder_branch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "lease_expires_at": {
           "name": "lease_expires_at",
           "type": "timestamp with time zone",
@@ -3750,18 +3756,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "hat_id": {
-          "name": "hat_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "template": {
-          "name": "template",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3771,17 +3765,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "agent_profiles_hat_id_hats_id_fk": {
-          "name": "agent_profiles_hat_id_hats_id_fk",
-          "tableFrom": "agent_profiles",
-          "tableTo": "hats",
-          "columnsFrom": ["hat_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "agent_profiles_user_slug_unique": {
@@ -3800,10 +3784,6 @@
         "agent_profiles_kind": {
           "name": "agent_profiles_kind",
           "value": "\"agent_profiles\".\"kind\" in ('worker', 'steward')"
-        },
-        "agent_profiles_keeper_no_hat": {
-          "name": "agent_profiles_keeper_no_hat",
-          "value": "\"agent_profiles\".\"kind\" <> 'steward' or \"agent_profiles\".\"hat_id\" is null"
         }
       },
       "isRLSEnabled": false

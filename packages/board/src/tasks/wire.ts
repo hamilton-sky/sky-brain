@@ -89,6 +89,7 @@ export function toWireTask(row: TaskRow, dependsOn: string[], now: Date): Task {
         ? {
             actor: row.holderActor,
             device_id: row.holderDevice,
+            branch: row.holderBranch,
             lease_expires_at: row.leaseExpiresAt!.toISOString(),
           }
         : null,
