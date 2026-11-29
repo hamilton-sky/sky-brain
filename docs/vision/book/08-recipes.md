@@ -142,20 +142,30 @@ The person pressed "Send to long-term memory" on a done goal; the job names the 
 Run it in the same session as the report of the goal's last task.
 1. `role { slug: "coach" }` if the person has it
 2. `get_goal { goal_id }`: every task, its proof, failures and reports
-3. Up to 5 lessons per Worker: `capture { kind, title, body, summary, memory_type:
-   "procedural", for_agent: "<that Worker's slug>", topic: "lesson", refs: [task ids] }` for
-   know-how; facts and decisions as `semantic`, untagged.
-4. `request_approval` with the lessons; once approved they are that Worker's skills.
+3. Debrief successes too, with four questions: what was meant, what happened, why, what next. A
+   gap in the plan itself is a lesson about planning, not about a Worker.
+4. At most 2 lessons per Worker (zero is fine), each worded "when X, do Y" and backed by outside
+   evidence: a failed or redone task, a rejection with its reason, a comment, a test.
+   `capture { kind, title, body, summary, memory_type: "procedural", for_agent: "<that Worker's
+   slug>", topic: "lesson", refs: [task ids] }` for know-how; facts and decisions as `semantic`,
+   untagged. A lesson with only your own reflection behind it says "self-reported" in its body.
+5. `request_approval` with the lessons; once approved they are that Worker's skills.
 
 ## coach-instructions: the Coach proposes better instructions (weekly)
 1. `role { slug: "coach" }`
-2. For each agent: `search { q: "<its slug>" }` and count how many of its proposals were approved,
-   rejected or changed, and why (comments on them).
-3. For a change worth making, one entry: `capture { kind: "hypothesis", memory_type:
-   "procedural", for_agent: "<slug>", title: "Instruction change: ...", body: "Old line: ...
-   New line: ... Evidence: <ids>", refs: [ids] }`. Approving it is the change; you never edit
-   instructions.
-4. After the agent's next 5 tasks, compare. If it got worse, propose the rollback the same way.
+2. For each agent: `search { q: "<its slug>" }` and gather the outside signals: its proposals
+   the person rejected (with the reasons), its tasks that failed or were redone, and the person's
+   comments. Do not use the approval rate: people approve most of what they see.
+3. A change needs at least 2 independent signals (one incident makes a lesson, not a change), and
+   an agent with a change still being checked gets none. Then one entry: `capture { kind:
+   "hypothesis", memory_type: "procedural", for_agent: "<slug>", title: "Instruction change:
+   ...", body: "Old line: ... New line: ... Evidence: <ids> Expected effect: ...", refs: [ids] }`.
+   A few lines, never a rewrite. Approving it is the change; you never edit instructions, and
+   never your own.
+4. Check the change after the agent's 5th, 10th and 20th task under it. Propose the rollback (the
+   same way) only if redone or failed tasks clearly rose; five tasks alone cannot show it helped.
+   If the person says the change made things worse, propose the rollback at once. After 20 tasks
+   with no rollback, the agent may get its next change.
 
 ## consolidate: the Consolidator's nightly run
 1. `role { slug: "consolidator" }`
