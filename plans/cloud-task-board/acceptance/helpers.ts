@@ -341,8 +341,8 @@ export async function approvedGoal(
   return { goal, tasks: made };
 }
 
-export function claim(w: Worker, taskId: string): Promise<Res> {
-  return w.client.post(`/api/v1/tasks/${taskId}/claim`, {});
+export function claim(w: Worker, taskId: string, branch?: string): Promise<Res> {
+  return w.client.post(`/api/v1/tasks/${taskId}/claim`, branch ? { branch } : {});
 }
 
 /** Claims and expects 200; returns the claim_seq. */
