@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { IdSchema } from "./scope.ts";
 
+// "steward" is stored as is and shown as "Keeper" (D53): Keepers look after the brain itself.
 export const AGENT_KINDS = ["worker", "steward"] as const;
 export type AgentKind = (typeof AGENT_KINDS)[number];
 

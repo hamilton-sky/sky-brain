@@ -881,3 +881,33 @@ the Inbox through one approval request with "Save to" per item (D39).
 procedural entries as skills, Hebrew labels).
 **Keeps:** agents propose, people approve (hard rule 3, D31); sky-brain calls no LLM except
 embeddings (BUILD-PLAN rule 5); a hat only narrows (D30); generic fixed tables.
+
+### D54. Brain model answers: types, Keepers across hats, renames, skills per profile, debrief
+
+**Date:** 2026-11-29. **Decided by:** shammai (answers to D53's open questions).
+**Decision:** an agent sets `memory_type` on its own proposed entries and only proposes it on
+approved ones. Keepers run with no hat and see every hat, proposing only. An Inbox item gets a
+suggested type at capture, with the capture hat as the routing clue; the Secretary settles type
+and route. An approved procedural entry tagged for a profile becomes that profile's skill; skills
+do not spread to other profiles (shared learning later). Memory types show in Hebrew for Hebrew
+speakers. New: when a goal is done, the Librarian debriefs it and proposes lessons (now through a
+`goal-debrief` recipe run by the agent that reported the last task; later through the
+`goal.finished` trigger). Recommended UI: a Focus mode in the brain view (BRAIN-MODEL.md part 8).
+**Built now:** the renames. The Agents page shows Keeper (stored value stays `steward`) and the
+templates are Builder (was Doer) and Secretary; the board's columns read To do and In progress,
+and task states read "to do" and "in progress".
+**Keeps:** D53; hard rule 1 (sky-brain never starts a run).
+
+### D55. Self-memory, a Coach Keeper for debriefs and agent improvement, panel tabs
+
+**Date:** 2026-11-29. **Decided by:** shammai (feedback on the D54 mock).
+**Decision:** "About me" is shown as Self-memory and "Notebooks" as Long-term memory; stored names
+stay. The Librarian only sorts long-term memory; the debrief from D54 moves to a new Keeper, the
+Coach, which also improves every agent's instructions: weekly it proposes *old line, new line,
+evidence* changes, never edits them itself, and proposes a rollback when the agent's next five
+tasks get worse. Recommended Consolidator instructions are in BRAIN-MODEL.md part 9. The agent
+proposes the hat and role for a session and the person can ask any model to switch (extends
+D44); bound apps stay fixed and a role adds no rights (D26). The brain view panel gets tabs: part,
+Agents, picked agent.
+**Open:** deep research on agent self-improvement before the Coach is built.
+**Keeps:** D54 except who debriefs; hard rule 3 (agents propose, people approve).

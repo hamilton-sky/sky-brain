@@ -216,7 +216,7 @@ clients work too); today it has `whoami`, the connection check, and the task boa
 agent `mcp/<client host>` acting for the token's subject, across all of that person's workspaces.
 
 **Agent profiles (D25 part 1, D26).** A person names the roles their agents play (Product owner,
-Doer, Reviewer, Librarian, or any other) on the web page's Agents tab, and picks which role each
+Builder (was Doer), Reviewer, Librarian, or any other) on the web page's Agents tab, and picks which role each
 connected app acts as. The binding is stored on the server (`agent_profiles`, `agent_bindings`,
 keyed by the person and the token's `azp`), so an agent never chooses its own role (hard rule 2).
 On every `/mcp` call the server looks the binding up; a bound app becomes the agent
@@ -228,7 +228,7 @@ Profiles give no extra rights yet: scopes, skills and triggers are D25 parts 2 t
 ([docs/vision/AGENTS.md](vision/AGENTS.md)).
 
 People only, under `/api/v1/agents`: `GET /` (profiles and connected apps), `POST /profiles`
-(`slug`, `display_name`, `kind` worker or steward), `DELETE /profiles/:id` (its bindings go with
+(`slug`, `display_name`, `kind` worker or steward, shown as Keeper), `DELETE /profiles/:id` (its bindings go with
 it) and `POST /bind` (`client_id`, `profile_id` or null). A person sees and binds only their own
 profiles and only apps they allowed on the consent page.
 

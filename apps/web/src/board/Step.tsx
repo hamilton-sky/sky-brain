@@ -4,8 +4,8 @@ import { Alert, Badge, Button } from "panel-frame-ui";
 import { api, type Task, type TaskStatus } from "../api.ts";
 
 export const STEP_LABEL: Record<TaskStatus, string> = {
-  pending: "waiting",
-  in_progress: "running",
+  pending: "to do",
+  in_progress: "in progress",
   done: "done",
   failed: "failed",
   blocked: "blocked",
