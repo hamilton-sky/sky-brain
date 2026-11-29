@@ -6,13 +6,11 @@
 import { Alert, Button } from "panel-frame-ui";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { entriesApi } from "../api.ts";
 import { navigate } from "../router.ts";
 import { BrainPanel } from "./BrainPanel.tsx";
 import {
   activeColours,
   countText,
-  entryItem,
   linkOf,
   loadBrain,
   PART_NAMES,
@@ -22,7 +20,10 @@ import {
   type PartItem,
   type PartLink,
 } from "./brainData.ts";
-import { makeOverlay, type OverlayState } from "./brainOverlay.ts";
+import { makeOverlay } from "./brainOverlay.ts";
+import { useOverlay } from "./useOverlay.ts";
+import { HatLens } from "./BrainChips.tsx";
+import { useSearch } from "./useSearch.ts";
 import { FocusCanvas } from "./FocusCanvas.tsx";
 import { sceneOf } from "./focusModel.ts";
 import { FocusPanel, type FocusTab } from "./FocusPanel.tsx";
@@ -40,59 +41,14 @@ interface BrainCanvas extends HTMLCanvasElement {
   skyBrainOverlay?: ReturnType<typeof makeOverlay>;
 }
 
-const PART_KEY = "sky-brain.brain-part";
 const SPLIT_AFTER_MS = 900;
 const REFRESH_MS = 20_000;
-
-function rememberedPart(): Part | null {
-  try {
-    const v = localStorage.getItem(PART_KEY) as Part | null;
-    return v && PARTS.includes(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-function rememberPart(p: Part): void {
-  try {
-    localStorage.setItem(PART_KEY, p);
-  } catch {
-    // Storage refused: the view opens with nothing picked next time.
-  }
-}
-
-/** Searches one part: the server's word search for entries, the loaded goals for the Board. */
-function useSearch(data: BrainData | null, part: Part | null, query: string) {
-  const [results, setResults] = useState<PartItem[] | null>(null);
-  useEffect(() => {
-    const q = query.trim();
-    if (!part || !q || !data) return setResults(null);
-    if (part === "work") {
-      const low = q.toLowerCase();
-      return setResults(
-        data.work.items.filter((i) => i.title.toLowerCase().includes(low)),
-      );
-    }
-    let live = true;
-    const t = setTimeout(() => {
-      entriesApi.list(part, q, 20).then(
-        (rows) => live && setResults(rows.map(entryItem)),
-        () => live && setResults([]),
-      );
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [data, part, query]);
-  return results;
-}
 
 export function BrainView({ onClose }: { onClose: () => void }) {
   const canvas = useRef<BrainCanvas>(null);
   const [data, setData] = useState<BrainData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Part | null>(rememberedPart);
+  const [picked, setPicked] = useState<Part | null>(null);
   const [query, setQuery] = useState("");
   const [tip, setTip] = useState<{ part: Part; x: number; y: number } | null>(
     null,
@@ -122,14 +78,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     setAgent(id);
     setTab("agent");
   };
-  const overlay = useRef<OverlayState>({
-    labels: Object.fromEntries(
-      PARTS.map((p) => [p, { name: PART_NAMES[p], count: "" }]),
-    ) as OverlayState["labels"],
-    waiting: {},
-    link: null,
-    still: matchMedia("(prefers-reduced-motion: reduce)").matches,
-  });
+  const { overlay } = useOverlay();
   const results = useSearch(data, picked, query);
   // The part under the pointer, as brain.js last reported it.
   const hovered = useRef<Part | null>(null);
@@ -137,32 +86,44 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   const pick = useCallback((p: Part | null) => {
     setPicked(p);
     setQuery("");
-    if (p) rememberPart(p);
   }, []);
+  const splitRef = useRef(false);
+  // Splits the whole brain into its parts (optionally picking one), or puts it back together.
+  const splitTo = useCallback(
+    (on: boolean, p: Part | null = null) => {
+      canvas.current?.skyBrain?.split(on);
+      splitRef.current = on;
+      setSplit(on);
+      pick(p);
+    },
+    [pick],
+  );
 
-  // Draw the brain, hang the overlay on it, and split it once it has formed.
+  // Draw the brain, hang the overlay on it, and split it once it has formed. (The whole brain,
+  // with what each part is, is the About page, D62.)
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
     c.skyBrainOverlay = makeOverlay(() => overlay.current);
     window.skyBrainInit?.(c);
-    const onPick = (e: Event) => pick((e as CustomEvent<Part>).detail);
+    const onPick = (e: Event) => {
+      const p = (e as CustomEvent<Part>).detail;
+      if (splitRef.current) pick(p);
+      else splitTo(true, p);
+    };
     const onHover = (e: Event) => {
       hovered.current = (e as CustomEvent<Part | null>).detail;
       if (!hovered.current) setTip(null);
     };
     c.addEventListener("brain:pick", onPick);
     c.addEventListener("brain:hover", onHover);
-    const t = setTimeout(() => {
-      c.skyBrain?.split(true);
-      setSplit(true);
-    }, SPLIT_AFTER_MS);
+    const t = setTimeout(() => splitTo(true), SPLIT_AFTER_MS);
     return () => {
       clearTimeout(t);
       c.removeEventListener("brain:pick", onPick);
       c.removeEventListener("brain:hover", onHover);
     };
-  }, [pick]);
+  }, [pick, splitTo]);
 
   // Read again every 20 seconds, so agents that start or stop working show up while it is open.
   useEffect(() => {
@@ -215,7 +176,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   // On <body>, so the view sits above the shell and its tooltips, not inside its main area.
   return createPortal(
     <div
-      className={focused ? "bv bv-focused" : "bv"}
+      className={focused ? "bv bv-focused" : split ? "bv bv-split" : "bv"}
       role="dialog"
       aria-modal="true"
       aria-label="Your brain"
@@ -290,23 +251,13 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           </p>
         </div>
         {focused && focusData && focusData.hats.length > 0 && (
-          <div className="fp-lens" aria-label="Hat lens">
-            {[null, ...focusData.hats].map((h) => (
-              <button
-                key={h?.id ?? "all"}
-                type="button"
-                className="bv-chip"
-                aria-pressed={lens === (h?.id ?? null)}
-                onClick={() => setLens(h?.id ?? null)}
-              >
-                {h ? h.name : "All hats"}
-              </button>
-            ))}
-          </div>
+          <HatLens hats={scene?.hats ?? []} lens={lens} onLens={setLens} />
         )}
-        <Button variant="secondary" className="bv-close" onClick={onClose}>
-          Close
-        </Button>
+        <div className="bv-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        </div>
         {tip && data && (
           <div className="bv-tip" style={{ left: tip.x + 14, top: tip.y + 14 }}>
             <strong className={`part-${tip.part}`}>
@@ -326,7 +277,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
               type="button"
               className={`bv-chip part-${p}`}
               aria-pressed={picked === p}
-              onClick={() => pick(p)}
+              onClick={() => (split ? pick(p) : splitTo(true, p))}
             >
               <i aria-hidden="true" />
               <span>{PART_NAMES[p]}</span>

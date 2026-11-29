@@ -438,7 +438,22 @@ hat chips dims every hat but one (the hat lens), and Esc or "Whole brain" goes b
 three tabs: the part (counts per type, its Keepers, its Workers by hat), every agent, and the
 picked agent (its job, what it is doing now, what waits for the person, and its instructions and
 skills folded away). Focus reads `GET /agents`, `GET /agents/hats` and each profile's
-`/activity` (the first 20), every 20 seconds while open, and changes nothing.
+`/activity` (the first 20), every 20 seconds while open, and changes nothing. The clusters turn
+and their stars drift, so the part reads as alive; on a phone the hat chips (in each hat's colour)
+name the hats instead of labels on the drawing.
+
+Turning rings belong to Focus mode only, and the fixed map of how the parts connect lives on the
+About page (D62).
+
+**About your brain** (`/about`, in the sidebar after Book, D62) shows the brain whole, sized as on
+the sign-in page, with the sign-in page's story. A click on the brain, or Split into parts (for a
+phone), splits it; a part chip picks a part and brings its card into view; Whole brain puts it
+back, and **Connections** (D61) draws the five flows between the parts as moving arrows:
+Self-memory and Long-term memory feed the Board, a finished task sends lessons to the Inbox, and the
+Inbox is kept into Long-term memory (or by the Consolidator at night) and into Self-memory. On a
+phone the arrows carry numbers. Reduced motion keeps all of it still. A card per part gives its kind of memory, who writes it,
+whether it fades, an example, and the part of a person's brain it copies; the page ends with how
+the parts connect. It reads nothing and changes nothing.
 
 On wide screens a button at the left of the top bar folds the side panel to a rail of icons
 (the brain, the layers' coloured dots, the pages) and opens it again; each icon shows its name on

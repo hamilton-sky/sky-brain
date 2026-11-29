@@ -989,3 +989,27 @@ of D25 part 4 (triggers), with the Board as the activation queue.
 **Keeps:** hard rules 1 and 3 (nothing is pushed or run by the server; Keepers only propose, and
 only a person archives, sends or approves), D20 (only the person's own approval lets a task run),
 BUILD-PLAN rule 5 (no server LLM).
+
+### D61. The brain moves: Connections, and a livelier Focus mode
+
+**Date:** 2026-11-29. **Decided by:** shammai asked for moving rings around a focused part, and
+for a button that shows how all the parts connect.
+**Decision:** a Connections button draws the brain model's five flows between
+the parts as moving arrows with their names (numbers on a phone, listed in the panel). Focus mode
+moves more (clusters turn, stars drift, orbits turn faster). Everything stays still under reduced
+motion, and nothing is written.
+**Keeps:** D40 (the brain view only reads), D59.
+
+### D62. "About your brain" is its own page; rings only in Focus
+
+**Date:** 2026-11-29. **Decided by:** shammai asked for an about section in the sidebar (like
+Agents and Approvals) that shows the brain in full as on the sign-in page, splits it on a click
+(a button on a phone), and carries the sign-in page's information; and for rings only when a part
+is in focus.
+**Decision:** a new page, `/about`, after Book in the sidebar: the whole brain at the sign-in
+page's size, Split into parts / Whole brain, part chips that pick a part and bring its card into
+view, one card per part with the sign-in page's guide, and the list of connections. The brain view
+keeps splitting by itself and its part panel stays short; the fixed Connections map moves to this
+page, and the brain view will later show only live flows (what is moving now). The split brain draws no rings around the
+picked part; Focus mode's orbits are the rings. The part chips wrap to two rows on a phone.
+**Keeps:** D40 (only reads), D61.

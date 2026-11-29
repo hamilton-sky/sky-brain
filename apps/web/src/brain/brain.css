@@ -45,7 +45,7 @@
   position: absolute;
   left: 24px;
   top: 20px;
-  right: 120px;
+  right: 280px;
   pointer-events: none;
 }
 .bv-title h2 {
@@ -58,10 +58,12 @@
   color: var(--pf-muted);
   font-size: 14px;
 }
-.bv-close {
+.bv-actions {
   position: absolute;
   top: 16px;
   right: 16px;
+  display: flex;
+  gap: 8px;
 }
 .bv-legend {
   position: absolute;

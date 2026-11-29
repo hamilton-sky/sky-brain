@@ -82,10 +82,15 @@ export function BrainPanel(props: {
   const name = PART_NAMES[d.part];
   return (
     <div className="bv-panel-body" onPointerLeave={() => props.onLink(null)}>
-      <h3>
-        <i className={`bv-dot part-${d.part}`} aria-hidden="true" />
-        {name}
-      </h3>
+      <div className="fp-head">
+        <h3>
+          <i className={`bv-dot part-${d.part}`} aria-hidden="true" />
+          {name}
+        </h3>
+        <Button onClick={props.onFocus} title="Zoom into this part">
+          Focus
+        </Button>
+      </div>
       <p className="bv-about">{PART_ABOUT[d.part]}</p>
       {d.waiting > 0 && (
         <div className="bv-needs">
@@ -146,12 +151,9 @@ export function BrainPanel(props: {
           })}
         </ul>
       )}
-      <div className="row">
-        <Button onClick={props.onFocus}>Focus</Button>
-        <Button variant="secondary" onClick={() => props.onOpen(d.part)}>
-          Open {d.part === "work" ? "the Board" : name}
-        </Button>
-      </div>
+      <Button variant="secondary" onClick={() => props.onOpen(d.part)}>
+        Open {d.part === "work" ? "the Board" : name}
+      </Button>
     </div>
   );
 }
