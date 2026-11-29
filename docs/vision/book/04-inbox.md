@@ -3,7 +3,8 @@
 ## What it is for
 
 The Inbox is where new things land: your captures, lessons from tasks, imports. It is the brain's
-**recent memory**: days to weeks, unsorted, unchecked. Items fade unless the person uses or keeps
+**recent memory**: days to weeks, unchecked, waiting to be sorted. The Secretary (a Keeper) gives
+each item a type and a place, through one approval the person answers item by item. Items fade unless the person uses or keeps
 them, so the Inbox stays small.
 
 ## What is in it
@@ -20,17 +21,22 @@ the person releases it). A person can have several Inboxes (one per hat, later).
   what, when and why. Add up to 3 questions it answers.
 - **Choose the kind:** `fact`, `decision` (say who decided), `hypothesis`, `observation` (needs
   `refs`), `external` (with `source: web` or `import`; web text is quarantined).
+- **Suggest a memory type:** `episodic` (what happened), `semantic` (what is true) or
+  `procedural` (how to do it). Add `for_agent` to a procedural entry that is one role's skill.
+  The hat you wear is recorded too: it is the Secretary's first clue for where the item goes.
 - **Search before you capture** so you do not write a duplicate; link the older entry in `refs`.
 - **Never capture secrets** (refused) or small talk.
 
 ## Its APIs (generated)
 
 - **capture** · writes · `kind`, `title` (≤200), `body` (≤16 KB), `summary` (≤600); `questions?` (≤3),
-  `topic?`, `refs?`, `source?`, `memory_id?` → the new entry, status `proposed`.
+  `topic?`, `memory_type?`, `for_agent?`, `refs?`, `source?`, `memory_id?` → the new entry,
+  status `proposed`.
 - **search** · read-only · `q`, `layer: "short"` → recent items first.
 - **comment** · writes · `entry_id`, `body`; `quote?` (the passage), `color?`, `hat?` → a comment on any
   entry you may read, marked as yours. Only the person resolves or deletes comments.
-- **report_task** `lessons` (≤3, with outcome done) also land here.
+- **report_task** `lessons` (≤3, with outcome done) also land here, procedural unless they say
+  another `memory_type`.
 
 ## Recipe: keep a decision the person just made
 

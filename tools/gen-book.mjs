@@ -19,6 +19,7 @@ const IDS = {
   "08": "recipes",
   "09": "errors",
   10: "your-pages",
+  11: "brain-model",
 };
 
 function chapters() {

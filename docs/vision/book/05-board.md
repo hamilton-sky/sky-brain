@@ -4,7 +4,9 @@
 
 The Board is the brain's **working memory**: what is being done now. A project has one Board. It
 holds goals, their tasks, and the documents attached to goals. When a goal closes, its Board items
-are cleared; what is worth keeping becomes lessons in the Inbox.
+are cleared; what is worth keeping becomes lessons in the Inbox. Workers (the Builder, the
+Reviewer, the Product owner) work here under their hat, and the Coach (a Keeper) debriefs each
+finished goal (`recipe:goal-debrief`).
 
 ## How to use it
 

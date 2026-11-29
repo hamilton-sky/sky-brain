@@ -27,7 +27,8 @@ Book version `{version}`. Open a chapter with `book { id }`.
 ## Chapters
 
 Open one with `book { id }`. The brain has four layers; each layer's chapter says what it is for,
-how to use it, and its APIs.
+how to use it, and its APIs. Across the layers, entries have a memory type (episodic, semantic,
+procedural), and Keepers and hat Workers look after them (`brain-model`).
 
 | id | Chapter | Read it when | APIs |
 | --- | --- | --- | --- |
@@ -40,12 +41,14 @@ how to use it, and its APIs.
 | **Using the brain** | | | |
 | `across` | Across the brain | You need all layers together | context, search |
 | `approval` | Approval | You need the person to approve something | request_approval, approval_status |
-| `recipes` | Recipes | You want the right sequence for a common job | |
+| `recipes` | Recipes | You want the right sequence for a common job (Keepers' recipes too) | |
 | `errors` | When things go wrong | A tool returned an error | |
+| `brain-model` | Memory types, Keepers, Workers and roles | You pick a role, sort memory, or keep the brain | whoami (menu), role |
 | `your-pages` | From {person} | Notes, recipes and terms the person added | |
 
 ## Most used recipes for {role}
 
+- `recipe:pick-role`: offer the hat and agent menu, then load the role
 - `recipe:next-task`: do the next ready task, from claim to report
 - `recipe:save-decision`: keep a decision the person just made
 - `recipe:session-start`: start a session in this brain
