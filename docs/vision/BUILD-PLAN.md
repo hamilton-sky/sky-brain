@@ -183,7 +183,9 @@ off.
 Who each agent is, what it may touch, its skills, and the board events that wake it:
 [AGENTS.md](AGENTS.md) (D25, open). Identity can land during the step 3 measurement, since it
 only adds bylines; scopes must land with step 6, because the Consolidator is the first agent that
-needs narrower rights than a Doer; skills and triggers follow once two profiles are in daily use.
+needs narrower rights than a Doer; skills and triggers follow once two profiles are in daily use. The brain model (three memory types,
+Keepers and hat Workers, first slice: `memory_type` + the Secretary) is proposed in
+[BRAIN-MODEL.md](BRAIN-MODEL.md) (D53).
 
 ### 6. The Consolidator, as one Steward
 
