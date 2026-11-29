@@ -13,7 +13,7 @@ import {
 } from "./brainData.ts";
 
 /** Memory type hues, as in the mock: episodic pink, semantic blue, procedural green. */
-export const TYPE_HUE: Record<MemoryType | "unsorted", string> = {
+const TYPE_HUE: Record<MemoryType | "unsorted", string> = {
   episodic: "#ff9fb8",
   semantic: "#8fc3ff",
   procedural: "#9be7a6",
