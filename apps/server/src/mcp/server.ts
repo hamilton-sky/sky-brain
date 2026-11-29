@@ -14,6 +14,7 @@ import {
   type RateLimiter,
 } from "@sky-brain/kernel/guards/ratelimit";
 import type { Push } from "@sky-brain/approvals/push/push";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { registerApprovalTools } from "./approval-tools.ts";
 import { boardDispatcher } from "./board-dispatch.ts";
 import { registerBoardTools } from "./board-tools.ts";
@@ -33,6 +34,8 @@ export interface McpServerOptions {
   publicUrl?: string;
   /** Alerts for approval requests. Default: none. */
   push?: Push;
+  /** Hybrid search (D47) for search, context and claim. Default: words only. */
+  semantic?: Semantic;
   /**
    * The brain book's parts (BOOK.md 11 step 1), all on by default. The book bench turns them
    * off to compare arms; nothing else should.
@@ -49,6 +52,7 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     now,
     limiter,
     ...(options.push ? { push: options.push } : {}),
+    ...(options.semantic ? { semantic: options.semantic } : {}),
   });
   return (ctx: McpRequestContext): McpServer => {
     // route.ts only calls the handler with a verified actor; check it again rather than trust it.

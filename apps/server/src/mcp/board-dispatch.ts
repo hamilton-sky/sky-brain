@@ -10,6 +10,7 @@ import { attachVerifiedActor } from "@sky-brain/kernel/actor/middleware";
 import type { Db } from "@sky-brain/db/client";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import type { Push } from "@sky-brain/approvals/push/push";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { errorHandler } from "@sky-brain/kernel/http/error-handler";
 import { approvalsRouter } from "@sky-brain/approvals/approvals/approvals-router";
 import { entriesRouter, memoriesRouter } from "@sky-brain/memory/memory-router";
@@ -46,11 +47,14 @@ export interface BoardDispatchOptions {
   now: () => Date;
   limiter: RateLimiter;
   push?: Push;
+  /** Hybrid search (D47): without it the tools search on words only. */
+  semantic?: Semantic;
 }
 
 /** One in-process board app; `forActor(actor)` gives a caller bound to that actor. */
 export function boardDispatcher(options: BoardDispatchOptions) {
   const { db, now, limiter, push } = options;
+  const semantic = options.semantic ? { semantic: options.semantic } : {};
   const actorOfRequest = new WeakMap<object, Actor>();
   const app = express();
   app.set("trust proxy", false);
@@ -66,9 +70,9 @@ export function boardDispatcher(options: BoardDispatchOptions) {
   );
   app.use("/api/v1/projects", projectsRouter({ db, limiter }));
   app.use("/api/v1/goals", goalsRouter({ db, now, limiter }));
-  app.use("/api/v1/tasks", tasksRouter({ db, now, limiter }));
+  app.use("/api/v1/tasks", tasksRouter({ db, now, limiter, ...semantic }));
   app.use("/api/v1/memories", memoriesRouter({ db, now, limiter }));
-  app.use("/api/v1/entries", entriesRouter({ db, now, limiter }));
+  app.use("/api/v1/entries", entriesRouter({ db, now, limiter, ...semantic }));
   app.use(
     "/api/v1/approvals",
     approvalsRouter({ db, now, limiter, ...(push ? { push } : {}) }),

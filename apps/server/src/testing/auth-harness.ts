@@ -4,6 +4,7 @@ import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { createApp } from "../app.ts";
 import { authFromConfig } from "../auth/from-config.ts";
 import type { Config } from "../config.ts";
@@ -27,6 +28,8 @@ export interface AuthTestServerOptions {
   db: Db;
   /** client_id URL -> metadata document; every other URL answers 404. */
   cimdDocuments?: Record<string, object>;
+  /** Hybrid search (D47); default words only. */
+  semantic?: Semantic;
 }
 
 export interface BrowserResponse extends TestResponse {
@@ -165,6 +168,7 @@ export async function startAuthTestServer(
   const app = createApp({
     db: opts.db,
     auth: { instance: auth.instance, publicUrl: url },
+    ...(opts.semantic ? { semantic: opts.semantic } : {}),
   });
   server.on("request", app);
 

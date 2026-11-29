@@ -140,6 +140,7 @@ export function createApp(options: AppOptions): express.Express {
       limiter: boardLimiter,
       publicUrl: options.auth.publicUrl,
       push,
+      ...(options.semantic ? { semantic: options.semantic } : {}),
     });
   }
 
@@ -202,7 +203,15 @@ export function createApp(options: AppOptions): express.Express {
   app.use("/api/v1/push", pushRouter({ db, push, limiter: boardLimiter }));
   app.use(
     "/api/v1/book",
-    bookRouter(boardDispatcher({ db, now, limiter: boardLimiter, push })),
+    bookRouter(
+      boardDispatcher({
+        db,
+        now,
+        limiter: boardLimiter,
+        push,
+        ...(options.semantic ? { semantic: options.semantic } : {}),
+      }),
+    ),
   );
 
   app.use("/api", (_req, res) => {
