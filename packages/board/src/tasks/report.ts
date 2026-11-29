@@ -194,6 +194,8 @@ async function proposeLessons(
       actorOf(f.req),
       {
         ...lesson,
+        // A lesson is know-how unless its writer says otherwise (D53).
+        memory_type: lesson.memory_type ?? "procedural",
         workspace_id: task.workspaceId,
         topic: "lesson",
         refs: [...(lesson.refs ?? []), `task:${task.id}`],

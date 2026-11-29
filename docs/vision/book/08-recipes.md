@@ -65,7 +65,7 @@ record made at the end.
 
 ## check-inbox: go through the Inbox and find contradictions
 1. `search { layer: "short" }` with no `q`: the Inbox's newest entries
-2. For each entry, `context { q: "<its topic>" }` to see About me, the Notebooks and the rules
+2. For each entry, `context { q: "<its topic>" }` to see Self-memory, the Long-term memory and the rules
 3. Where a proposed entry disagrees with an approved one, `capture { kind: "observation", refs: [both ids] }`
 4. Tell the person which side is approved
 

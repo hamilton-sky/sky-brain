@@ -911,3 +911,18 @@ D44); bound apps stay fixed and a role adds no rights (D26). The brain view pane
 Agents, picked agent.
 **Open:** deep research on agent self-improvement before the Coach is built.
 **Keeps:** D54 except who debriefs; hard rule 3 (agents propose, people approve).
+
+### D56. The memory type is built: `memory_type`, skills by `for_agent`, new display names
+
+**Date:** 2026-11-29. **Decided by:** shammai asked to build the brain model (D53 to D55); the
+details below were settled while building ([vision/BRAIN-MODEL-BUILD.md](vision/BRAIN-MODEL-BUILD.md)).
+**Decision:** `entries` and `entry_versions` gain `memory_type` (episodic, semantic, procedural,
+nullable) and `for_agent` (a profile slug, only on procedural entries), both versioned. Agents set
+them on their own capture or lessons; lessons default to procedural. A person changes them as a
+new version from the type chip; a change of only the type keeps the entry's trust. `search` and
+`context` filter by `type`. The packet starts with "How you work here": the caller's own approved
+skills first, then untagged procedural entries, never another profile's. The app shows "About
+me" as Self-memory and "Notebooks" as Long-term memory, in the web, the sign-in page, the book
+and the tool descriptions; stored names and arguments stay. Type labels are Hebrew when the
+browser's language is Hebrew.
+**Keeps:** D22 (kind and trust), D54 (skills per profile), hard rules 3 and 7.

@@ -1,8 +1,8 @@
-# 3. Layer: Notebooks
+# 3. Layer: Long-term memory
 
 ## What it is for
 
-Notebooks hold what lasts: facts that stay true, decisions with their reasons, lessons the person
+Long-term memory hold what lasts: facts that stay true, decisions with their reasons, lessons the person
 kept. They are the brain's **long-term memory**. A person can have many (Work, Family, Health), each
 shared or private on its own.
 

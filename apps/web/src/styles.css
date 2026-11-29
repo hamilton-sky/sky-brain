@@ -230,3 +230,49 @@
 .notify {
   margin-bottom: 1rem;
 }
+
+/* Memory type chips (D56). */
+.mt-chip {
+  --mt: var(--pf-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--mt) 55%, transparent);
+  border-radius: 999px;
+  color: var(--mt);
+  background: color-mix(in srgb, var(--mt) 10%, transparent);
+  font: inherit;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.mt-episodic {
+  --mt: var(--t-episodic);
+}
+.mt-semantic {
+  --mt: var(--t-semantic);
+}
+.mt-procedural {
+  --mt: var(--t-procedural);
+}
+.mt-all {
+  --mt: var(--pf-text);
+}
+button.mt-chip {
+  cursor: pointer;
+}
+button.mt-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--mt) 26%, transparent);
+  border-color: var(--mt);
+}
+.mt-pick {
+  appearance: none;
+  padding-right: 0.6rem;
+  cursor: pointer;
+}
+.mt-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.75rem;
+}

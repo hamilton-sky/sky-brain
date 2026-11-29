@@ -113,6 +113,13 @@
       "when": 1795709753462,
       "tag": "0015_entry-vectors",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795951661380,
+      "tag": "0016_memory-type",
+      "breakpoints": true
     }
   ]
 }

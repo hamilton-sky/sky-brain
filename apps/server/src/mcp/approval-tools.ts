@@ -62,7 +62,7 @@ export function registerApprovalTools(
               id: IdSchema,
               save_to: IdSchema.optional().describe(
                 "Entries only: a memory_id (from list_memories) you suggest keeping it in, " +
-                  "such as a Notebook. The person sees it preselected and may pick another.",
+                  "such as a notebook in Long-term memory. The person sees it preselected and may pick another.",
               ),
             }),
           )

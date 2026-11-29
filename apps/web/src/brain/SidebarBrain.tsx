@@ -1,5 +1,5 @@
 // The sidebar's brain (D41): the brand banner opens the brain view, and its arrow drops the
-// brain's layers (About me, Notebooks, Inbox, Board) down under it as direct links.
+// brain's layers (Self-memory, Long-term memory, Inbox, Board) down under it as direct links.
 import {
   useEffect,
   useRef,

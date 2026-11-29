@@ -35,9 +35,9 @@ import {
   captureEntry,
   entryVersionsOf,
   findEntry,
-  reviseEntry,
   setTrust,
 } from "./entries-service.ts";
+import { reviseEntry } from "./revise.ts";
 import { searchEntries } from "./search.ts";
 import {
   queryEmbedding,
@@ -170,7 +170,15 @@ export function entriesRouter({
     const workspaceId = query.workspace_id ?? (await ownWorkspace(db, actor));
     const { vector, match } = await queryEmbedding(semantic, query.q);
     res.status(200).json({
-      context: await packetFor(db, actor, workspaceId, query.q, now(), vector),
+      context: await packetFor(
+        db,
+        actor,
+        workspaceId,
+        query.q,
+        now(),
+        vector,
+        query.type,
+      ),
       match,
     });
     refreshLater(semantic, db, workspaceId);

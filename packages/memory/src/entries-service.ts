@@ -9,7 +9,6 @@ import {
   fallbackSummary,
   INBOX_TTL_DAYS,
   type CaptureRequest,
-  type ReviseRequest,
   type TrustLevel,
 } from "@sky-brain/shared/memory";
 import { and, asc, eq } from "drizzle-orm";
@@ -43,7 +42,11 @@ function isWriter(role: Role): boolean {
 }
 
 /** Owner and editor write; About me only the owner, in person. */
-function assertMayWrite(actor: Actor, memory: MemoryRow, role: Role): void {
+export function assertMayWrite(
+  actor: Actor,
+  memory: MemoryRow,
+  role: Role,
+): void {
   if (!isWriter(role)) {
     throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
   }
@@ -57,7 +60,7 @@ function assertMayWrite(actor: Actor, memory: MemoryRow, role: Role): void {
 }
 
 /** Why the text is held, or undefined: web text always, instruction-like text anywhere. */
-function quarantineReason(
+export function quarantineReason(
   source: string,
   fields: { title: string; body: string; summary: string; questions: string[] },
 ): string | undefined {
@@ -69,7 +72,7 @@ function quarantineReason(
   );
 }
 
-function refuseSecretsIn(fields: {
+export function refuseSecretsIn(fields: {
   title: string;
   body: string;
   summary?: string;
@@ -91,13 +94,28 @@ function refuseSecretsIn(fields: {
 }
 
 /** D22: an observation carries its evidence (a test, a CI run, a commit) as a ref. */
-function assertEvidence(kind: string, refs: string[]): void {
+export function assertEvidence(kind: string, refs: string[]): void {
   if (kind === "observation" && refs.length === 0) {
     throw new HttpError(
       400,
       "evidence_required",
       "An observation needs evidence: at least one ref (a test, a CI run, a commit).",
       { field: "refs" },
+    );
+  }
+}
+
+/** D54: a skill (`for_agent`) is procedural memory; nothing else names a profile. */
+export function assertSkill(
+  memoryType: string | null,
+  forAgent: string | null,
+): void {
+  if (forAgent !== null && memoryType !== "procedural") {
+    throw new HttpError(
+      400,
+      "skill_needs_procedural",
+      "Only a procedural entry is a skill of a profile: send memory_type procedural with for_agent.",
+      { field: "for_agent" },
     );
   }
 }
@@ -175,6 +193,7 @@ export async function captureInTx(
   const refs = body.refs ?? [];
   const questions = body.questions ?? [];
   assertEvidence(body.kind, refs);
+  assertSkill(body.memory_type ?? null, body.for_agent ?? null);
   refuseSecretsIn({ ...body, refs, questions });
 
   const source = body.source ?? actor.kind;
@@ -200,6 +219,8 @@ export async function captureInTx(
       layer: memory.layer,
       kind: body.kind,
       topic: body.topic ?? null,
+      memoryType: body.memory_type ?? null,
+      forAgent: body.for_agent ?? null,
       trust,
       title: body.title,
       body: body.body,
@@ -228,7 +249,13 @@ export async function captureInTx(
     actor: who.actor,
     action: "entry.capture",
     targetId: row!.id,
-    details: { ...who.details, memory_id: memory.id, trust, kind: body.kind },
+    details: {
+      ...who.details,
+      memory_id: memory.id,
+      trust,
+      kind: body.kind,
+      ...(body.memory_type ? { memory_type: body.memory_type } : {}),
+    },
   });
   return row!;
 }
@@ -243,7 +270,7 @@ export function captureEntry(
   return db.transaction((tx) => captureInTx(tx, actor, body, now));
 }
 
-function versionOf(
+export function versionOf(
   row: EntryRow,
   now: Date,
 ): typeof entryVersions.$inferInsert {
@@ -252,6 +279,8 @@ function versionOf(
     version: row.version,
     kind: row.kind,
     topic: row.topic,
+    memoryType: row.memoryType,
+    forAgent: row.forAgent,
     title: row.title,
     body: row.body,
     summary: row.summary,
@@ -297,111 +326,6 @@ export async function entryVersionsOf(
     .from(entryVersions)
     .where(eq(entryVersions.entryId, entryId))
     .orderBy(asc(entryVersions.version));
-}
-
-/** A person's new version: new text, kind or summary. Their text is approved unless held. */
-export async function reviseEntry(
-  db: Db,
-  actor: Actor & { kind: "human" },
-  entryId: string,
-  body: ReviseRequest,
-  now: Date,
-): Promise<EntryRow> {
-  const { entry, memory, role } = await findEntry(db, actor, entryId);
-  assertMayWrite(actor, memory, role);
-  const title = body.title ?? entry.title;
-  const text = body.body ?? entry.body;
-  const textChanged = title !== entry.title || text !== entry.body;
-  const summaryGiven = body.summary !== undefined;
-  const summary = summaryGiven
-    ? body.summary!
-    : textChanged
-      ? fallbackSummary(title, text)
-      : entry.summary;
-  const summarySource = summaryGiven
-    ? "writer"
-    : textChanged
-      ? "fallback"
-      : entry.summarySource;
-  const questions = body.questions ?? entry.questions;
-  const refs = body.refs ?? entry.refs;
-  const kind = body.kind ?? entry.kind;
-  if (
-    entry.source !== "human" &&
-    entry.source !== "agent" &&
-    kind !== "external"
-  ) {
-    throw new HttpError(
-      400,
-      "external_kind",
-      "Text from the web or an import is kind external.",
-      {
-        field: "kind",
-      },
-    );
-  }
-  assertEvidence(kind, refs);
-  refuseSecretsIn({ title, body: text, summary, questions, refs });
-  const reason = quarantineReason("human", {
-    title,
-    body: text,
-    summary,
-    questions,
-  });
-
-  return db.transaction(async (tx) => {
-    const next: EntryRow = {
-      ...entry,
-      version: entry.version + 1,
-      kind,
-      topic: body.topic === undefined ? entry.topic : body.topic,
-      title,
-      body: text,
-      summary,
-      summarySource,
-      questions,
-      refs,
-      trust: reason !== undefined ? "quarantined" : "approved",
-      quarantinedBecause: reason ?? null,
-    };
-    await tx.insert(entryVersions).values({
-      ...versionOf(next, now),
-      authorKind: "human",
-      author: actor.user_id,
-    });
-    const [row] = await tx
-      .update(entries)
-      .set({
-        version: next.version,
-        kind: next.kind,
-        topic: next.topic,
-        title: next.title,
-        body: next.body,
-        summary: next.summary,
-        summarySource: next.summarySource,
-        questions: next.questions,
-        refs: next.refs,
-        trust: next.trust,
-        quarantinedBecause: next.quarantinedBecause,
-      })
-      .where(and(eq(entries.id, entry.id), eq(entries.version, entry.version)))
-      .returning();
-    if (!row) {
-      throw new HttpError(
-        409,
-        "stale_version",
-        "Someone else changed this entry; read it again.",
-      );
-    }
-    await writeAudit(tx, {
-      workspaceId: entry.workspaceId,
-      actor: `human:${actor.user_id}`,
-      action: "entry.revise",
-      targetId: entry.id,
-      details: { version: next.version, trust: next.trust, kind },
-    });
-    return row;
-  });
 }
 
 /** A person approves or rejects. Approving also releases a quarantined entry. */

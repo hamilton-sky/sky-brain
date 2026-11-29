@@ -2,6 +2,7 @@
 // every write as JSON (the server refuses other bodies from a browser session).
 import type { CommentColor, EntryComment } from "@sky-brain/shared/comments";
 import type { Hat } from "@sky-brain/shared/hats";
+import type { MemoryType } from "@sky-brain/shared/memory";
 
 export interface Me {
   kind: "human" | "agent";
@@ -73,6 +74,8 @@ export type EntryTrust = "proposed" | "approved" | "rejected" | "quarantined";
 export interface Entry {
   id: string;
   kind: string;
+  memory_type: MemoryType | null;
+  for_agent: string | null;
   trust: EntryTrust;
   title: string;
   body: string;
@@ -206,7 +209,9 @@ export const api = {
     request<null>("DELETE", `/api/v1/entries/${entryId}/comments/${commentId}`),
   reviseEntry: (
     entryId: string,
-    change: { title: string; body: string; summary: string },
+    change:
+      | { title: string; body: string; summary: string }
+      | { memory_type: MemoryType | null },
   ) =>
     request<{ entry: Entry }>(
       "POST",
@@ -345,6 +350,8 @@ export interface EntrySummary {
   memory_id: string;
   layer: "core" | "long" | "short";
   kind: string;
+  memory_type: MemoryType | null;
+  for_agent: string | null;
   trust: EntryTrust;
   title: string;
   summary: string;

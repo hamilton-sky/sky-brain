@@ -1,7 +1,7 @@
 // Everyday actions an agent does for its person (D45): create and rename a project, and comment
 // on an entry. Each is a thin call to the REST route through board-dispatch.ts, so the agent gets
 // exactly the person's checks (owner or editor; another workspace is 404). Approving, rejecting,
-// releasing, deleting, rules, About me and sharing stay with people (CLAUDE.md hard rule 3).
+// releasing, deleting, rules, Self-memory and sharing stay with people (CLAUDE.md hard rule 3).
 import type { McpServer } from "@modelcontextprotocol/server";
 import { CommentCreateRequestSchema } from "@sky-brain/shared/comments";
 import { ProjectRenameRequestSchema } from "@sky-brain/shared/projects";

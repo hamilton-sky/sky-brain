@@ -14,7 +14,7 @@ export const brainScript = `"use strict";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   // data-regions="on" colours the brain by memory layer and makes the regions clickable.
   var REG = canvas.getAttribute("data-regions") === "on";
-  var NAMES = { core: "About me", work: "Board", short: "Inbox", long: "Notebooks" };
+  var NAMES = { core: "Self-memory", work: "Board", short: "Inbox", long: "Long-term memory" };
   var hl = null, hover = null;
 
   // Seeded random so the brain is the same on every visit.
@@ -59,7 +59,7 @@ export const brainScript = `"use strict";
     add(ix, iy, iz, 3);
   }
 
-  // Core ("About me"): a small bright nucleus at the centre of the brain.
+  // Core ("Self-memory"): a small bright nucleus at the centre of the brain.
   for (i = 0; i < 34; i++) {
     u = rnd() * 2 - 1; th = rnd() * Math.PI * 2; s = Math.sqrt(1 - u * u);
     var rr = 0.06 + rnd() * 0.13;
@@ -76,7 +76,7 @@ export const brainScript = `"use strict";
       pts[pts.length - 1].reg = "short";
     }
   }
-  // Every other point: Board at the front (prefrontal), Notebooks across the rest of the cortex.
+  // Every other point: Board at the front (prefrontal), Long-term memory across the rest of the cortex.
   for (i = 0; i < pts.length; i++) {
     var pp = pts[i];
     if (pp.reg) continue;
@@ -86,7 +86,7 @@ export const brainScript = `"use strict";
     else pp.reg = "long";
   }
 
-  // Split view (the web app's brain view): each layer moves out from About me, in the middle.
+  // Split view (the web app's brain view): each layer moves out from Self-memory, in the middle.
   for (i = 0; i < pts.length; i++) {
     var q0 = pts[i], back = q0.kind === 1 || q0.kind === 2;
     q0.ox = q0.reg === "work" ? q0.x * 0.2 : q0.reg === "short" ? (q0.x > 0 ? 0.12 : -0.12) : q0.reg === "long" && !back ? q0.x * 0.3 : 0;

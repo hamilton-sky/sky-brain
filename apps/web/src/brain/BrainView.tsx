@@ -1,5 +1,5 @@
 // The brain view (D40): the header's star brain opens big in the middle of the screen and splits
-// into its layers: About me in the middle, the Board in front, the Inbox below, the Notebooks
+// into its layers: Self-memory in the middle, the Board in front, the Inbox below, the Long-term memory
 // behind. Clicking a part shows its agents and what it holds; clicking an item goes there.
 // The stars are brain.js's own (public, same as the sign-in page); this file feeds it data.
 import { Alert, Button } from "panel-frame-ui";
@@ -215,7 +215,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           data-regions="on"
           data-pick=""
           role="img"
-          aria-label="Your brain made of stars, split into About me in the middle, the Board in front, the Inbox below and the Notebooks behind. Use the arrow keys to move between parts."
+          aria-label="Your brain made of stars, split into Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind. Use the arrow keys to move between parts."
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             const part = split ? hovered.current : null;

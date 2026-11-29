@@ -39,6 +39,18 @@ export const ENTRY_TOPICS = [
 ] as const;
 export type EntryTopic = (typeof ENTRY_TOPICS)[number];
 
+/**
+ * D53, D54: which long-term memory system an entry belongs to (Tulving, Squire): what happened,
+ * what is true, or how to do it. Optional; empty is "not sorted yet".
+ */
+export const MEMORY_TYPES = ["episodic", "semantic", "procedural"] as const;
+export type MemoryType = (typeof MEMORY_TYPES)[number];
+
+/** D54: the profile a procedural entry is a skill of. Same shape as an agent profile slug. */
+export const ForAgentSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{0,23}$/, "A profile's short id, like builder.");
+
 /** Where the text came from. `web` and `import` make the kind `external`; `web` is quarantined. */
 export const ENTRY_SOURCES = ["human", "agent", "web", "import"] as const;
 export type EntrySource = (typeof ENTRY_SOURCES)[number];
@@ -111,6 +123,8 @@ export const CaptureRequestSchema = z.strictObject({
   questions: questions.optional(),
   refs: refs.optional(),
   source: z.enum(["web", "import"]).optional(),
+  memory_type: z.enum(MEMORY_TYPES).optional(),
+  for_agent: ForAgentSchema.optional(),
 });
 export type CaptureRequest = z.infer<typeof CaptureRequestSchema>;
 
@@ -123,6 +137,8 @@ export const ReviseRequestSchema = z.strictObject({
   summary: summary.optional(),
   questions: questions.optional(),
   refs: refs.optional(),
+  memory_type: z.enum(MEMORY_TYPES).nullable().optional(),
+  for_agent: ForAgentSchema.nullable().optional(),
 });
 export type ReviseRequest = z.infer<typeof ReviseRequestSchema>;
 
@@ -148,6 +164,8 @@ export const SearchQuerySchema = z
     /** One layer only: core (About me), long (Notebooks) or short (Inboxes). */
     layer: z.enum(ENTRY_LAYERS).optional(),
     kind: z.enum(KNOWLEDGE_KINDS).optional(),
+    /** One memory type only (D53). */
+    type: z.enum(MEMORY_TYPES).optional(),
     trust: z.enum(TRUST_LEVELS).optional(),
     limit: z.coerce
       .number()
@@ -193,6 +211,8 @@ export interface Entry {
   layer: MemoryLayer;
   kind: KnowledgeKind;
   topic: EntryTopic | null;
+  memory_type: MemoryType | null;
+  for_agent: string | null;
   trust: TrustLevel;
   title: string;
   summary: string;
@@ -215,6 +235,8 @@ export interface EntryVersion {
   version: number;
   kind: KnowledgeKind;
   topic: EntryTopic | null;
+  memory_type: MemoryType | null;
+  for_agent: string | null;
   title: string;
   body: string;
   summary: string;
@@ -250,6 +272,8 @@ export const LessonSchema = z.strictObject({
   summary,
   questions: questions.optional(),
   refs: refs.optional(),
+  memory_type: z.enum(MEMORY_TYPES).optional(),
+  for_agent: ForAgentSchema.optional(),
 });
 export type Lesson = z.infer<typeof LessonSchema>;
 
@@ -257,11 +281,15 @@ export type Lesson = z.infer<typeof LessonSchema>;
 export const ContextQuerySchema = z.strictObject({
   q: z.string().trim().min(1).max(MEMORY_CAPS.query),
   workspace_id: IdSchema.optional(),
+  /** Only this memory type under Relevant (D53). */
+  type: z.enum(MEMORY_TYPES).optional(),
 });
 export type ContextQuery = z.infer<typeof ContextQuerySchema>;
 
 /** The context packet's budget (BUILD-PLAN step 2): a few chunks with pointers, never a dump. */
 export const PACKET_CAPS = {
+  /** How you work here: the caller's approved procedural entries (D54). */
+  skills: 5,
   aboutMe: 10,
   rules: 10,
   relevant: 4,
@@ -273,6 +301,8 @@ export interface PacketItem {
   id: string;
   kind: KnowledgeKind;
   topic: EntryTopic | null;
+  memory_type: MemoryType | null;
+  for_agent: string | null;
   trust: TrustLevel;
   layer: MemoryLayer;
   title: string;
@@ -285,6 +315,7 @@ export interface PacketItem {
 
 /** What `claim_task` hands the agent with its task. `text` is the fenced rendering. */
 export interface ContextPacket {
+  skills: PacketItem[];
   about_me: PacketItem[];
   rules: PacketItem[];
   relevant: PacketItem[];

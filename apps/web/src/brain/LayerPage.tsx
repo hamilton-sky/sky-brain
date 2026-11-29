@@ -5,12 +5,16 @@ import { useEffect, useState } from "react";
 import { entriesApi, type EntrySummary } from "../api.ts";
 import { navigate, type EntryLayer } from "../router.ts";
 import { agentLabel, ago, PART_ABOUT, PART_NAMES } from "./brainData.ts";
+import { MemoryTypeChip } from "../MemoryTypeChip.tsx";
+import { MEMORY_TYPE_LIST, typeLabel, type MemoryType } from "../memoryType.ts";
 import "./brain.css";
 
 export function LayerPage({ layer }: { layer: EntryLayer }) {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<EntrySummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The memory type chips (D56): all, one type, or not sorted yet. */
+  const [type, setType] = useState<MemoryType | "unsorted" | "all">("all");
   const name = PART_NAMES[layer];
 
   useEffect(() => {
@@ -31,6 +35,13 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
   }, [layer, query]);
 
   const now = Date.now();
+  const shown = (rows ?? []).filter((e) =>
+    type === "all"
+      ? true
+      : type === "unsorted"
+        ? e.memory_type === null
+        : e.memory_type === type,
+  );
   return (
     <>
       <PageHeader title={name} description={PART_ABOUT[layer]} />
@@ -44,10 +55,35 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
+      <div className="mt-filter" role="group" aria-label="Memory type">
+        {(["all", ...MEMORY_TYPE_LIST, "unsorted"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={`mt-chip mt-${t}`}
+            aria-pressed={type === t}
+            onClick={() => setType(t)}
+          >
+            {t === "all" ? "All" : typeLabel(t === "unsorted" ? null : t)}
+            {rows && (
+              <small>
+                {" "}
+                {t === "all"
+                  ? rows.length
+                  : rows.filter((e) =>
+                      t === "unsorted"
+                        ? e.memory_type === null
+                        : e.memory_type === t,
+                    ).length}
+              </small>
+            )}
+          </button>
+        ))}
+      </div>
       {error && <Alert tone="error">{error}</Alert>}
       {rows === null ? (
         <Skeleton className="loading" />
-      ) : rows.length === 0 ? (
+      ) : shown.length === 0 ? (
         <EmptyState
           title={query ? `Nothing matches “${query}”` : `${name} is empty`}
           description={
@@ -58,7 +94,7 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
         />
       ) : (
         <ul className="layer-list">
-          {rows.map((e) => (
+          {shown.map((e) => (
             <li key={e.id}>
               <button
                 type="button"
@@ -76,6 +112,7 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
                     <small className="layer-summary">{e.summary}</small>
                   )}
                 </span>
+                <MemoryTypeChip type={e.memory_type} />
                 <Badge tone={e.trust === "approved" ? "accent" : "neutral"}>
                   {e.trust}
                 </Badge>
