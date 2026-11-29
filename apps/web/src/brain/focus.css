@@ -336,3 +336,54 @@
     aspect-ratio: 1 / 1;
   }
 }
+.ab-views {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+/* The table view: a column per part, scrolling sideways on a phone. */
+.ab-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 24px;
+  border: 1px solid var(--pf-border);
+  border-radius: 12px;
+  background: var(--glass);
+}
+.ab-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.ab-table th,
+.ab-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--pf-border);
+}
+.ab-table tr:last-child th,
+.ab-table tr:last-child td {
+  border-bottom: none;
+}
+.ab-table thead th {
+  font-size: 15px;
+  color: var(--part);
+  white-space: nowrap;
+}
+.ab-table thead th .bv-dot {
+  margin-left: 0;
+}
+.ab-table tbody th {
+  width: 110px;
+  font-size: 12px;
+  color: var(--pf-muted);
+  font-weight: 600;
+}
+.ab-table thead th.ab-on,
+.ab-table td.ab-on-col {
+  background: color-mix(in srgb, var(--pf-accent) 10%, transparent);
+}
+.ab-table .ab-on {
+  box-shadow: none;
+}

@@ -5,6 +5,8 @@
 import { Button, PageHeader } from "panel-frame-ui";
 import { useEffect, useRef, useState } from "react";
 import { navigate } from "../router.ts";
+import { ViewSwitch } from "../ViewSwitch.tsx";
+import { AboutTable } from "./AboutTable.tsx";
 import { ConnectionList } from "./BrainChips.tsx";
 import { PART_NAMES, PARTS, type Part } from "./brainData.ts";
 import { ABOUT_BRAIN, ABOUT_RINGS, PART_GUIDE } from "./brainGuide.ts";
@@ -64,7 +66,27 @@ function PartCard({ part, on }: { part: Part; on: boolean }) {
   );
 }
 
+type PartsView = "cards" | "table";
+const VIEW_KEY = "sky-brain.about-view";
+
+function rememberedView(): PartsView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards";
+  } catch {
+    return "cards";
+  }
+}
+
 export function AboutPage() {
+  const [view, setView] = useState<PartsView>(rememberedView);
+  const pickView = (v: PartsView) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Storage refused: the page opens on cards next time.
+    }
+  };
   const canvas = useRef<AboutCanvas>(null);
   const [split, setSplit] = useState(false);
   const [picked, setPicked] = useState<Part | null>(null);
@@ -140,11 +162,26 @@ export function AboutPage() {
         ))}
       </div>
       <p className="bv-note ab-rings">{ABOUT_RINGS}</p>
-      <div className="ab-grid">
-        {PARTS.map((p) => (
-          <PartCard key={p} part={p} on={picked === p} />
-        ))}
+      <div className="ab-views">
+        <ViewSwitch
+          label="Show the parts as"
+          value={view}
+          onChange={pickView}
+          views={[
+            ["cards", "Cards"],
+            ["table", "Table"],
+          ]}
+        />
       </div>
+      {view === "cards" ? (
+        <div className="ab-grid">
+          {PARTS.map((p) => (
+            <PartCard key={p} part={p} on={picked === p} />
+          ))}
+        </div>
+      ) : (
+        <AboutTable picked={picked} />
+      )}
       <div className="ab-flows">
         <ConnectionList />
       </div>
