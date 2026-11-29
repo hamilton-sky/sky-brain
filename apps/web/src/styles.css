@@ -230,3 +230,19 @@
 .notify {
   margin-bottom: 1rem;
 }
+
+/* A square button holding only an icon (its name is in aria-label and title). */
+.pf-button.icon-button {
+  padding-inline: 0;
+  width: 40px;
+  justify-content: center;
+}
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
