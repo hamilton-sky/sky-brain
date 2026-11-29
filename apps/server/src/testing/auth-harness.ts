@@ -13,7 +13,7 @@ import {
   createFakePerminister,
   type PerministerAccount,
 } from "./fake-perminister.ts";
-import type { TestResponse } from "./harness.ts";
+import { closeServer, toTestResponse, type TestResponse } from "./harness.ts";
 import { navigate } from "./navigate.ts";
 
 export type { PerministerAccount };
@@ -55,17 +55,6 @@ export interface AuthTestServer {
   /** A JWT signed with the server's own key. */
   signJwt(payload: Record<string, unknown>): Promise<string>;
   close(): Promise<void>;
-}
-
-async function toTestResponse(res: Response): Promise<TestResponse> {
-  const text = await res.text();
-  let body: any;
-  try {
-    body = text ? JSON.parse(text) : null;
-  } catch {
-    body = null;
-  }
-  return { status: res.status, headers: res.headers, body, text };
 }
 
 function fakeCimd(
@@ -182,10 +171,6 @@ export async function startAuthTestServer(
       const { token } = await auth.instance.api.signJWT({ body: { payload } });
       return token;
     },
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()));
-        server.closeAllConnections();
-      }),
+    close: () => closeServer(server),
   };
 }
