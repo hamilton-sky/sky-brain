@@ -85,7 +85,7 @@ export function clustersOf(
     return {
       clusters: goals.map((g) => ({
         key: g.id,
-        label: g.title.length > 28 ? `${g.title.slice(0, 27)}…` : g.title,
+        label: g.title,
         count: g.size,
         hue: "#8fe3d6",
       })),
