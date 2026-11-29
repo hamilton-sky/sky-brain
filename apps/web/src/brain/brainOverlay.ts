@@ -1,7 +1,7 @@
 // What the brain view draws over the split star brain (brain.js calls it every frame, through
-// canvas.skyBrainOverlay): each part's name and count, a slow ring around a part with something
-// waiting for the person, a moving arc between two parts when an item links them, and
-// (Connections on) every way things flow between the parts. Turning rings are Focus mode's (D62).
+// canvas.skyBrainOverlay): each part's name and count, a moving arc between two parts when an
+// item links them, and arrows for the flows carrying something now (D66), or every flow with
+// Connections on. Rings are Focus mode's only (D62).
 import type { Part } from "./brainData.ts";
 
 interface Centre {
@@ -26,11 +26,12 @@ export interface OverlayFrame {
 
 export interface OverlayState {
   labels: Record<Part, { name: string; count: string }>;
-  waiting: Partial<Record<Part, boolean>>;
   link: [Part, Part] | null;
   still: boolean;
   /** Draw every flow between the parts (the Connections button). */
   flows: boolean;
+  /** Otherwise only the flows carrying something now (liveFlows.ts): place in FLOWS, label. */
+  live: { i: number; count: number; text: string }[];
 }
 
 /** How things move between the parts: the brain model's processes, drawn as arrows. */
@@ -59,25 +60,6 @@ function labels(
     ctx.font = "500 12px Inter, system-ui, sans-serif";
     ctx.fillStyle = f.text;
     ctx.fillText(s.labels[part].count, c.x, y + 16);
-  }
-}
-
-function rings(
-  ctx: CanvasRenderingContext2D,
-  f: OverlayFrame,
-  s: OverlayState,
-) {
-  for (const part of Object.keys(s.waiting) as Part[]) {
-    const c = f.centers[part];
-    if (!s.waiting[part] || !c) continue;
-    const phase = s.still ? 0.4 : (f.time % 2200) / 2200;
-    const r = Math.max(40, (c.bottom - c.top) * 0.6) * (0.85 + 0.35 * phase);
-    ctx.globalAlpha = (1 - phase) * 0.55 * f.split;
-    ctx.strokeStyle = f.colors[part];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
-    ctx.stroke();
   }
 }
 
@@ -136,23 +118,39 @@ function link(ctx: CanvasRenderingContext2D, f: OverlayFrame, s: OverlayState) {
   dot(ctx, along(a, m, b, (f.time % 1600) / 1600), 3.5);
 }
 
-/** Every flow as a curved arrow with signals running along it and its name at the bend. */
+/** Which flows to draw: all of them (Connections on, numbered) or only the live ones. */
+function shown(s: OverlayState, small: boolean) {
+  if (s.flows) {
+    return FLOWS.map((fl, i) => ({
+      i,
+      text: small ? String(i + 1) : `${i + 1}  ${fl.label}`,
+    }));
+  }
+  return s.live.map((l) => ({
+    i: l.i,
+    text: small ? String(l.count) : l.text,
+  }));
+}
+
+/** Each shown flow as a curved arrow with signals running along it and its label at the bend. */
 function flows(
   ctx: CanvasRenderingContext2D,
   f: OverlayFrame,
   s: OverlayState,
 ) {
-  if (!s.flows) return;
+  const small = ctx.canvas.clientWidth < 600;
+  const list = shown(s, small);
+  if (list.length === 0) return;
   const all = Object.values(f.centers);
   const mid = {
     x: all.reduce((n, c) => n + c.x, 0) / Math.max(1, all.length),
     y: all.reduce((n, c) => n + c.y, 0) / Math.max(1, all.length),
   };
-  const small = ctx.canvas.clientWidth < 600;
-  FLOWS.forEach((fl, i) => {
+  for (const { i, text } of list) {
+    const fl = FLOWS[i]!;
     const a = f.centers[fl.from];
     const b = f.centers[fl.to];
-    if (!a || !b) return;
+    if (!a || !b) continue;
     // Bend each arrow away from the middle of the brain, so the arrows do not cross the parts.
     const mx0 = (a.x + b.x) / 2;
     const my0 = (a.y + b.y) / 2;
@@ -185,9 +183,7 @@ function flows(
         dot(ctx, at(((f.time / 2200 + k + i * 0.17) % 1) * 0.86), 3);
       }
     }
-    // The bend carries the flow's number (the panel lists them); wide screens add its name.
     const lp = at(0.5);
-    const text = small ? String(i + 1) : `${i + 1}  ${fl.label}`;
     ctx.font = `600 ${small ? 11 : 12}px Inter, system-ui, sans-serif`;
     const w = Math.max(20, ctx.measureText(text).width + 12);
     const x = Math.min(
@@ -197,7 +193,7 @@ function flows(
     ctx.globalAlpha = f.split;
     ctx.textAlign = "center";
     pill(ctx, text, x, lp.y, w, "#eef0ff");
-  });
+  }
 }
 
 /** A label on a dark rounded pill, centred on (x, y), so it reads over stars and other labels. */
@@ -222,7 +218,6 @@ export function makeOverlay(state: () => OverlayState) {
   return (ctx: CanvasRenderingContext2D, f: OverlayFrame) => {
     if (f.split <= 0.3) return;
     const s = state();
-    rings(ctx, f, s);
     flows(ctx, f, s);
     link(ctx, f, s);
     labels(ctx, f, s);
