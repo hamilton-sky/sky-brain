@@ -386,6 +386,12 @@ session, and the person can tell any connected model to switch ("be the Libraria
 Builder under the Developer hat"). This extends D44. A bound app keeps its fixed hat and role, and
 a role never adds rights (D26).
 
+**Pick from a menu.** At the start of a session the agent can show a short menu: each hat with its
+Workers, plus the Keepers (no hat). It marks the one it suggests; the person picks one or names
+another. The menu comes from the person's own hats and agent profiles, so a new hat (like Spouse)
+and its Workers appear by themselves. After the pick the agent loads that role's instructions and
+skills and that hat's part of the brain. A bound app skips the menu.
+
 **Open:** deep research on agent self-improvement (Reflexion, Voyager's skill library, ExpeL,
 DSPy prompt optimization, after-action reviews) before the Coach is built.
 
