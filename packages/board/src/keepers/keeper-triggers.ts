@@ -3,7 +3,17 @@
 // nothing here runs anything. A Keeper's own writes never wake a Keeper, so jobs cannot loop.
 import type { Actor } from "@sky-brain/shared/actor";
 import { KEEPER_SLUGS } from "@sky-brain/shared/keeper-schedule";
-import { and, asc, count, desc, eq, gt, inArray, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  ne,
+  type SQL,
+} from "drizzle-orm";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import {
@@ -31,6 +41,23 @@ export const INBOX_WAIT_MS = 24 * 3_600_000;
 const isKeeperSlug = (s: string | null): boolean =>
   s !== null && (KEEPER_SLUGS as readonly string[]).includes(s);
 
+/** The newest job in the brain's Keepers project that matches `where`, if any. */
+function keepersJobs(tx: DbOrTx, workspaceId: string, where: SQL) {
+  return tx
+    .select({ id: tasks.id, at: tasks.createdAt })
+    .from(tasks)
+    .innerJoin(projects, eq(projects.id, tasks.projectId))
+    .where(
+      and(
+        eq(tasks.workspaceId, workspaceId),
+        eq(projects.slug, KEEPERS_PROJECT.slug),
+        where,
+      ),
+    )
+    .orderBy(desc(tasks.createdAt))
+    .limit(1);
+}
+
 /** True when the writer is a Keeper: a Keeper-bound role, or the holder of a running Keepers job. */
 export async function actingAsKeeper(
   tx: DbOrTx,
@@ -51,20 +78,15 @@ export async function actingAsKeeper(
     if (profile?.kind === "steward" || isKeeperSlug(profile?.template ?? null))
       return true;
   }
-  const [held] = await tx
-    .select({ id: tasks.id })
-    .from(tasks)
-    .innerJoin(projects, eq(projects.id, tasks.projectId))
-    .where(
-      and(
-        eq(tasks.workspaceId, workspaceId),
-        eq(projects.slug, KEEPERS_PROJECT.slug),
-        eq(tasks.status, "in_progress"),
-        eq(tasks.holderActor, auditActor(actor).actor),
-        eq(tasks.holderPerson, actor.on_behalf_of),
-      ),
-    )
-    .limit(1);
+  const [held] = await keepersJobs(
+    tx,
+    workspaceId,
+    and(
+      eq(tasks.status, "in_progress"),
+      eq(tasks.holderActor, auditActor(actor).actor),
+      eq(tasks.holderPerson, actor.on_behalf_of),
+    )!,
+  );
   return held !== undefined;
 }
 
@@ -73,19 +95,7 @@ async function lastSecretaryJob(
   tx: DbOrTx,
   workspaceId: string,
 ): Promise<Date> {
-  const [row] = await tx
-    .select({ at: tasks.createdAt })
-    .from(tasks)
-    .innerJoin(projects, eq(projects.id, tasks.projectId))
-    .where(
-      and(
-        eq(tasks.workspaceId, workspaceId),
-        eq(projects.slug, KEEPERS_PROJECT.slug),
-        eq(tasks.lane, "secretary"),
-      ),
-    )
-    .orderBy(desc(tasks.createdAt))
-    .limit(1);
+  const [row] = await keepersJobs(tx, workspaceId, eq(tasks.lane, "secretary"));
   return row?.at ?? new Date(0);
 }
 
