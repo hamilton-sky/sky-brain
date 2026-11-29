@@ -386,3 +386,20 @@
 .ab-table .ab-on {
   box-shadow: none;
 }
+@media (max-width: 760px) {
+  /* In Focus the corner parts are the way to the other parts, so the part chips give their room
+     to the identity chips; the title gets the width the buttons leave. */
+  .bv-focused .bv-legend {
+    display: none;
+  }
+  .bv-focused .fp-lens {
+    bottom: 10px;
+  }
+  .bv-title {
+    right: 110px;
+  }
+  .bv-title h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

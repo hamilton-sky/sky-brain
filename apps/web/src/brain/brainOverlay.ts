@@ -194,16 +194,27 @@ function flows(
       ctx.canvas.clientWidth - w / 2 - 4,
       Math.max(w / 2 + 4, lp.x),
     );
-    ctx.globalAlpha = 0.85 * f.split;
-    ctx.fillStyle = "rgba(10, 14, 40, 0.78)";
-    ctx.beginPath();
-    ctx.roundRect(x - w / 2, lp.y - 10, w, 20, 10);
-    ctx.fill();
     ctx.globalAlpha = f.split;
-    ctx.fillStyle = "#eef0ff";
     ctx.textAlign = "center";
-    ctx.fillText(text, x, lp.y + 4);
+    pill(ctx, text, x, lp.y, w, "#eef0ff");
   });
+}
+
+/** A label on a dark rounded pill, centred on (x, y), so it reads over stars and other labels. */
+export function pill(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  w: number,
+  color: string,
+) {
+  ctx.fillStyle = "rgba(10, 14, 40, 0.8)";
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - 10, w, 20, 10);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y + 4);
 }
 
 /** The function to hang on the canvas as `skyBrainOverlay`; reads the latest state each frame. */
