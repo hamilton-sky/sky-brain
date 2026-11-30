@@ -1,4 +1,4 @@
-// A goal as a card: its summary and its documents' summaries on hover, who proposed it, a task progress bar, its state, and (for goals waiting for
+// A goal as a card: its summary and its documents' summaries on hover, who proposed it, its identity, a task progress bar, its state, and (for goals waiting for
 // you) a checkbox to pick it for a bulk approve or reject.
 import { Badge } from "panel-frame-ui";
 import { type SyntheticEvent, useState } from "react";
@@ -116,6 +116,8 @@ export function GoalTile(props: {
   onOpen: () => void;
   /** The goal's attached documents (summaries). */
   docs: GoalDocument[];
+  /** The name of the identity the goal belongs to (D75), if any. */
+  identity?: string | undefined;
   /** Present when the goal can be picked for a bulk action. */
   picked?: boolean;
   onPick?: (on: boolean) => void;
@@ -182,6 +184,7 @@ export function GoalTile(props: {
         <ProgressBar counts={goal.counts} />
         <span className="meta">
           <Badge tone={state.tone}>{state.label}</Badge>
+          {props.identity && <Badge tone="accent">{props.identity}</Badge>}
           <Badge>
             {goal.counts.done}/{total} tasks
           </Badge>

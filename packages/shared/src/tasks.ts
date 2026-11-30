@@ -209,6 +209,8 @@ export interface Goal {
   quarantined_because: string | null;
   /** When the person archived it (D60); an archived goal leaves the board. */
   archived_at: string | null;
+  /** The identity (from whoami's identities) the goal belongs to (D75), else null. */
+  identity_id: string | null;
   author_kind: AuthorKind;
   author: string;
   on_behalf_of: string;
@@ -250,6 +252,8 @@ export interface Task {
   max_attempts: number;
   /** Set while in progress with a live lease, else null. */
   holder: TaskHolder | null;
+  /** The identity the task was last claimed under (D75), else null. */
+  identity_id: string | null;
   claim_seq: number;
   /** True when the text matches what was approved. */
   pinned: boolean;

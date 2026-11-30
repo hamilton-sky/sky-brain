@@ -14,6 +14,7 @@ import {
 } from "@sky-brain/shared/tasks";
 import { z } from "zod";
 import type { BoardCall, BoardResponse } from "./board-dispatch.ts";
+import { identityArgs, identityOf, type CallFor } from "./hat-lens.ts";
 
 type ToolResult = {
   content: { type: "text"; text: string }[];
@@ -48,7 +49,11 @@ const claimSeq = z
   .min(1)
   .describe("The claim_seq that claim_task returned.");
 
-export function registerBoardTools(server: McpServer, call: BoardCall): void {
+export function registerBoardTools(
+  server: McpServer,
+  call: BoardCall,
+  callFor: CallFor,
+): void {
   server.registerTool(
     "list_projects",
     {
@@ -108,10 +113,16 @@ export function registerBoardTools(server: McpServer, call: BoardCall): void {
         body: z.string().describe("What done looks like, in plain words."),
         executor: z.enum(GOAL_EXECUTORS).default("single"),
         feature_id: IdSchema.optional(),
+        ...identityArgs,
       }),
       annotations: WRITE,
     },
-    async (args) => toToolResult(await call("POST", "/goals", args)),
+    async ({ identity, hat, ...args }) =>
+      toToolResult(
+        await (
+          await callFor(identityOf({ identity, hat }))
+        )("POST", "/goals", args),
+      ),
   );
 
   server.registerTool(
@@ -192,12 +203,15 @@ export function registerBoardTools(server: McpServer, call: BoardCall): void {
         branch: BranchSchema.optional().describe(
           "The git branch your work goes to, e.g. claude/fix-x. Overlapping files only block running tasks on the same branch.",
         ),
+        ...identityArgs,
       }),
       annotations: WRITE,
     },
-    async ({ task_id, branch }) =>
+    async ({ task_id, branch, identity, hat }) =>
       toToolResult(
-        await call("POST", `/tasks/${task_id}/claim`, branch ? { branch } : {}),
+        await (
+          await callFor(identityOf({ identity, hat }))
+        )("POST", `/tasks/${task_id}/claim`, branch ? { branch } : {}),
       ),
   );
 

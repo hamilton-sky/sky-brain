@@ -1206,3 +1206,18 @@ one tool the agent calls at the natural steps it already has (before claim, afte
 enough. It can be added later if agents still miss answers.
 **Keeps:** hard rule 3 (it never approves), hard rule 4 (membership-filtered, tested), D31, D39.
 
+### D75. Goals and tasks record the identity they belong to
+
+**Date:** 2026-11-30. **Decided by:** shammai ("if it's code implementation it should tie to work,
+and it should be recorded with the identity that does the goal and tasks").
+**Decision:** `goals.hat_id` is the identity a goal was proposed under: the agent's lens
+(`propose_goal { identity }`) or the identity its app is bound to. `tasks.work_hat_id` is the
+identity a task was last claimed under: the agent's own, else its goal's; it stays after the
+report. Both are on the wire as `identity_id`, and the Board card shows the identity's name. A
+claim under another identity than the goal's is refused (403 `identity_mismatch`); an agent with
+no identity may claim any task. No foreign keys (like `capture_hat_id`), migration 0023. The book
+tells agents to pass the identity on `propose_goal` and `claim_task`, code and the job being Work.
+**Why refuse a mismatched claim:** an identity only narrows (D30); Work's goals are done as Work,
+so a Home-bound app does not pick up the job's tasks. It never grants anything.
+**Keeps:** D30, D44, D64 (identity lens), hard rule 2 (the bound identity comes from the token).
+

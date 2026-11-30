@@ -56,6 +56,12 @@ export const goals = pgTable(
     quarantinedBecause: text("quarantined_because"),
     /** Set when the person archives the goal (D60): it leaves the board, nothing else changes. */
     archivedAt: at("archived_at"),
+    /**
+     * The identity (hat) the goal was proposed under (D75): which part of the person's life this
+     * work belongs to. Provenance, and a claim under another identity is refused; never a grant.
+     * No foreign key, like capture_hat_id: a deleted identity must not cascade into the board.
+     */
+    hatId: uuid("hat_id"),
     ...createdBy(),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
@@ -103,6 +109,11 @@ export const tasks = pgTable(
     holderDevice: uuid("holder_device"),
     /** The branch the holder named at claim (D58); files only lock against the same branch. */
     holderBranch: text("holder_branch"),
+    /**
+     * The identity the task was last claimed under (D75): the agent's own, else its goal's. Kept
+     * after the report, so the board shows which identity did the work.
+     */
+    workHatId: uuid("work_hat_id"),
     leaseExpiresAt: at("lease_expires_at"),
     /** The fencing number: rises with every new lease. */
     claimSeq: bigint("claim_seq", { mode: "number" }).notNull().default(0),

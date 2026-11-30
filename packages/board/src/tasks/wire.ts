@@ -61,6 +61,7 @@ export function toWireGoal(
     approved_at: row.approvedAt?.toISOString() ?? null,
     quarantined_because: row.quarantinedBecause,
     archived_at: row.archivedAt?.toISOString() ?? null,
+    identity_id: row.hatId,
     author_kind: row.authorKind,
     author: row.author,
     on_behalf_of: row.onBehalfOf,
@@ -96,6 +97,7 @@ export function toWireTask(row: TaskRow, dependsOn: string[], now: Date): Task {
             lease_expires_at: row.leaseExpiresAt!.toISOString(),
           }
         : null,
+    identity_id: row.workHatId,
     claim_seq: row.claimSeq,
     pinned: row.approvedHash !== null && row.approvedHash === row.textHash,
     quarantined_because: row.quarantinedBecause,
