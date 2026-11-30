@@ -44,7 +44,7 @@ export async function seedWorkspace(
     .values({ name: opts.name })
     .returning({ id: workspaces.id });
   const id = ws!.id;
-  // Like a sign-in: About me, the default Inbox and the default Notebook.
+  // Like a sign-in: About me, the default Inbox and the first part of Long-term memory.
   await createDefaultMemories(db, id);
   if (opts.members?.length) {
     await db

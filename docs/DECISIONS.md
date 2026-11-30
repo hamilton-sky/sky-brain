@@ -1141,3 +1141,14 @@ unless it asks only for a `memory_type` (D57).
 item the person approved in the Inbox first had no way out. The person's yes on the page is the
 only thing that files it (hard rule 3); the agent only asks.
 **Keeps:** D31, D39, D57.
+
+### D71. The first part of Long-term memory is named "Long-term memory", not "Notebook"
+
+**Date:** 2026-11-30. **Decided by:** shammai ("It should not be general but long memory?"), after
+an approval page still showed "Save to: Notebook" although D55 renamed Notebooks to Long-term
+memory.
+**Decision:** a new brain's first part of Long-term memory is named "Long-term memory"; migration
+0022 renames every default part still named "Notebook" (a name the person chose stays). There is
+no rename of parts: the brain keeps its fixed parts (Self-memory, Long-term memory, Inbox, Board),
+and areas of life such as Work or Family are identities (D53), not parts.
+**Keeps:** D53, D55.

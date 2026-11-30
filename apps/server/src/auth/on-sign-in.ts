@@ -31,7 +31,7 @@ export async function onSignIn(
       await tx
         .insert(members)
         .values({ workspaceId: ws!.id, userId: who.userId, role: "owner" });
-      // About me, the default Inbox and the default Notebook (MEMORY-SCHEMA.md § 9).
+      // About me, the default Inbox and the first part of Long-term memory (MEMORY-SCHEMA.md § 9).
       await createDefaultMemories(tx, ws!.id);
     }
 

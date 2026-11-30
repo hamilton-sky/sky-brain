@@ -86,13 +86,13 @@ async function memoryId(actor: Actor, layer: string, workspaceId = wsA) {
 }
 
 describe("memories", () => {
-  it("every brain starts with About me, an Inbox and a Notebook", async () => {
+  it("every brain starts with About me, an Inbox and a part named Long-term memory", async () => {
     const mine = (await memoriesOf(alice)).filter(
       (m) => m.workspace_id === wsA,
     );
     expect(mine.map((m) => [m.layer, m.name]).sort()).toEqual([
       ["core", "About me"],
-      ["long", "Notebook"],
+      ["long", "Long-term memory"],
       ["short", "Inbox"],
     ]);
   });

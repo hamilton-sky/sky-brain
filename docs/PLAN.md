@@ -128,8 +128,9 @@ part that is built.
 Database guards (migration 0008): an entry never moves or changes author; its text changes only
 together with a new `entry_versions` row; `entry_versions` is append-only (a workspace delete still
 cascades); an agent-written row can never sit in About me; web or imported text must be kind
-`external`. Each workspace gets About me, a default Inbox and a default Notebook at its first
-sign-in (and by migration for older ones).
+`external`. Each workspace gets About me, a default Inbox and a first part of
+Long-term memory named "Long-term memory" at its first sign-in (and by migration for older ones;
+D71 renamed the old default "Notebook").
 
 `audit_log.workspace_id` has no foreign key, so audit rows outlive a deleted workspace. A
 database trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` on `audit_log`.
@@ -206,7 +207,7 @@ The memory tools are built (step 1). The `context` packet on `claim_task` and le
 | `search` | `GET /api/v1/entries?q=&layer=` | hybrid search (D47): words (any may match) and, when embeddings are on, the entry vectors nearest to `q`, fused by RRF; returns summaries, not bodies, and `match` (`hybrid`, or `words` with the reason: `embeddings_off` or the provider's error); `layer` (core, long, short) narrows it to one layer |
 | `context` | `GET /api/v1/entries/context?q=&type=` | the fenced context packet for a free question, across every layer: the caller's skills, Self-memory, approved rules, relevant entries (optionally of one memory `type`), what is not known |
 | `get` | `GET /api/v1/entries/:id` | one entry with its body, every version and the person's comments |
-| `list_memories` | `GET /api/v1/memories` | About me, Notebooks, Inboxes |
+| `list_memories` | `GET /api/v1/memories` | About me, parts of Long-term memory, Inboxes |
 | `book` | none (built-in text) | the book of this brain (D37, D38): no id gives the contents with a live "Your brain now"; an id gives a chapter, or the chapter that documents a tool |
 
 Every MCP tool's description ends with "Use when" and, where there is one, "Pitfalls"
@@ -218,7 +219,7 @@ it is stale. The person reads the same book on the web app's Book page (`/book`,
 (signed in; "Your brain now" is filled through the caller's own routes, so it shows only their
 workspaces). The page's markdown renderer reads tables too.
 
-People only: `POST /api/v1/memories` (a new Inbox or Notebook), `POST /api/v1/entries/:id/versions`,
+People only: `POST /api/v1/memories` (a new Inbox or part of Long-term memory), `POST /api/v1/entries/:id/versions`,
 `/approve` and `/reject`. Run tokens have no verb for these routes, so a device cannot reach them
 yet; MCP clients can.
 
@@ -509,7 +510,7 @@ Better Auth runs inside the server.
 - **People** sign in with Perminister's OpenID Connect flow (D24). The app client's registration
   policy is "Public registration", so anyone with a Perminister account and a verified email may
   enter (`mayEnter`, D29); no organization or invitation is needed. Each person gets their own
-  private workspace, as `owner`, with About me, an Inbox and a Notebook, at their first sign-in.
+  private workspace, as `owner`, with About me, an Inbox and a part of Long-term memory, at their first sign-in.
   A sky-brain invite adds such a person to another owner's workspace and is accepted at their
   next sign-in. An account without a verified email sees "No access".
   A session lasts 7 days from sign-in and is never extended by use, so access taken away in

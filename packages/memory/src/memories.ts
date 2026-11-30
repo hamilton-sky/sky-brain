@@ -1,5 +1,6 @@
 // Memories: the containers of a brain (MEMORY-SCHEMA.md § 2). Each brain has exactly one About
-// me (core), made with its default Inbox and Notebook when the workspace is made. Who may read
+// me (core), made with its default Inbox and its first part of Long-term memory (named "Long-term memory", D71)
+// when the workspace is made. Who may read
 // or write which memory is decided here, from membership, never from the request body.
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
@@ -17,10 +18,10 @@ export type MemoryRow = typeof memories.$inferSelect;
 const DEFAULTS: { layer: MemoryLayer; name: string }[] = [
   { layer: "core", name: "About me" },
   { layer: "short", name: "Inbox" },
-  { layer: "long", name: "Notebook" },
+  { layer: "long", name: "Long-term memory" },
 ];
 
-/** Makes About me, the default Inbox and the default Notebook of a new workspace. */
+/** Makes About me, the default Inbox and the first part of Long-term memory of a new workspace. */
 export async function createDefaultMemories(
   tx: DbOrTx,
   workspaceId: string,
