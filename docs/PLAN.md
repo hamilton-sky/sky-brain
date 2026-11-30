@@ -354,6 +354,10 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
   (default the suggestion) is applied on approve as their own new version, and to the copy when
   it is kept elsewhere. An approved entry may be asked about only with a `memory_type` (a
   re-type item, `retype: true`): a yes changes only its type, a no leaves it as it was.
+- **Filing an approved entry (D70).** An approved entry may also be asked about with a `save_to`
+  another memory than its own (a file item, `file: true`): a yes keeps the person's own copy
+  there, exactly as Save to on a proposed entry; a no leaves it where it is, still approved. The
+  Secretary routes approved Inbox items and the Librarian files approved lessons this way.
 - A request expires after 60 minutes (410 `expired`), is decided once (409 after), and one agent
   may have at most 10 open per person (429 `too_many_open`). Every step writes an audit row.
 - Web: an **Approvals** tab lists what is waiting (refreshed every 20 seconds), and `/a/<id>` shows

@@ -28,6 +28,7 @@ const item = (over: Partial<ApprovalItem>): ApprovalItem => ({
   save_to: null,
   memory_type: null,
   retype: false,
+  file: false,
   outcome: null,
   saved_as: null,
   ...over,

@@ -71,7 +71,8 @@ rose, or at once when the person says the change made things worse (D63).
   and a text card with the skills fenced as quoted data.
 - **capture** · writes · `memory_type?`, `for_agent?` (procedural only).
 - **search**, **context** · read-only · `type?`.
-- **request_approval** · items take `memory_type?`; on an approved entry it asks to re-type it.
+- **request_approval** · items take `memory_type?`; on an approved entry it asks to re-type it,
+  and `save_to` another part asks to keep it there too (D70).
 
 ## Recipe: start as a role
 

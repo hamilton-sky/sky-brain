@@ -21,6 +21,8 @@ export interface PinnedItem {
   memoryType?: MemoryType;
   /** The entry was approved already: the item only asks to re-type it. */
   retype?: boolean;
+  /** The entry was approved already: the item only asks to keep it in `saveTo` (D70). */
+  file?: boolean;
   /** Set when decided: what the person did with this item. */
   outcome?: "approved" | "rejected" | "skipped";
   /** When kept in another memory: the person's new entry there. */

@@ -114,16 +114,21 @@ async function resolveItems(
       });
     } else {
       const { entry, role } = await findEntry(db, actor, ref.id);
-      // An approved entry may be asked about only to re-type it (D54, D57).
+      // An approved entry may be asked about only to re-type it (D54, D57) or to file it in
+      // another memory (D70): the person's yes keeps their own copy there.
       const retype =
         entry.trust === "approved" &&
         ref.memory_type !== undefined &&
         ref.save_to === undefined;
-      if (entry.trust !== "proposed" && !retype) {
+      const file =
+        entry.trust === "approved" &&
+        ref.save_to !== undefined &&
+        ref.save_to !== entry.memoryId;
+      if (entry.trust !== "proposed" && !retype && !file) {
         throw new HttpError(
           409,
           "invalid_state",
-          "Only a proposed entry waits for approval; an approved one only for a new memory_type.",
+          "Only a proposed entry waits for approval; an approved one only for a new memory_type or another memory (save_to).",
           {
             field: `item:${ref.id}`,
           },
@@ -142,6 +147,7 @@ async function resolveItems(
           ...(save_to === undefined ? {} : { saveTo: save_to }),
           ...(memory_type === undefined ? {} : { memoryType: memory_type }),
           ...(retype ? { retype } : {}),
+          ...(file ? { file } : {}),
         },
       });
     }

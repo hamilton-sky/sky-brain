@@ -279,3 +279,84 @@ describe("keeping in another memory", () => {
     ).toBe(400);
   });
 });
+
+describe("filing an approved entry (D70)", () => {
+  const approved = async (title: string) => {
+    const e = await proposed(title);
+    await db
+      .update(entries)
+      .set({ trust: "approved" })
+      .where(eq(entries.id, e.id));
+    return e;
+  };
+
+  it("a yes keeps the person's copy where the agent asked; the original stays approved", async () => {
+    const a = await approved("Lesson: renew the lease");
+    const nb = await memoryOf(wsA, "long");
+    const asked = await ask([{ kind: "entry", id: a.id, save_to: nb }]);
+    expect(asked.status).toBe(201);
+    expect(asked.body.approval.items[0]).toMatchObject({
+      file: true,
+      retype: false,
+      save_to: nb,
+    });
+    const res = await approve(alice, asked.body.approval.id, {
+      items: [{ id: a.id, action: "approve" }],
+    });
+    expect(res.status).toBe(200);
+    const copy = await entry(res.body.approval.items[0].saved_as);
+    expect(copy.memoryId).toBe(nb);
+    expect(copy.trust).toBe("approved");
+    expect(copy.authorKind).toBe("human");
+    expect(copy.refs).toContain(`entry:${a.id}`);
+    expect((await entry(a.id)).trust).toBe("approved");
+  });
+
+  it("a no leaves it where it is, still approved, and files nothing", async () => {
+    const a = await approved("Lesson: stay put");
+    const nb = await memoryOf(wsA, "long");
+    const { id } = (await ask([{ kind: "entry", id: a.id, save_to: nb }])).body
+      .approval;
+    const res = await approve(alice, id, {
+      items: [{ id: a.id, action: "reject" }],
+    });
+    expect(res.body.approval.items[0].outcome).toBe("rejected");
+    expect(res.body.approval.items[0].saved_as).toBeNull();
+    expect((await entry(a.id)).trust).toBe("approved");
+    const copies = await db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(
+        and(eq(entries.memoryId, nb), eq(entries.title, "Lesson: stay put")),
+      );
+    expect(copies).toEqual([]);
+  });
+
+  it("refuses an approved entry with nowhere new to go, or a memory in another brain", async () => {
+    const a = await approved("Lesson: already home");
+    expect((await ask([{ kind: "entry", id: a.id }])).status).toBe(409);
+    const here = (await entry(a.id)).memoryId;
+    expect(
+      (await ask([{ kind: "entry", id: a.id, save_to: here }])).status,
+    ).toBe(409);
+    const theirs = await memoryOf(wsB, "long");
+    expect(
+      (await ask([{ kind: "entry", id: a.id, save_to: theirs }])).status,
+    ).toBe(400);
+  });
+
+  it("only the person decides: the agent cannot approve its own filing", async () => {
+    const a = await approved("Lesson: ask first");
+    const nb = await memoryOf(wsA, "long");
+    const { id } = (await ask([{ kind: "entry", id: a.id, save_to: nb }])).body
+      .approval;
+    expect((await approve(aliceAgent, id)).status).toBe(403);
+    const left = await db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(
+        and(eq(entries.memoryId, nb), eq(entries.title, "Lesson: ask first")),
+      );
+    expect(left).toEqual([]);
+  });
+});
