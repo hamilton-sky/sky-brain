@@ -20,6 +20,7 @@ const item = (id: string, extra: Partial<ApprovalItem> = {}): ApprovalItem => ({
   memory_type: null,
   retype: false,
   file: false,
+  archive: false,
   outcome: null,
   saved_as: null,
   ...extra,

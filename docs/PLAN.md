@@ -282,7 +282,9 @@ fails the write that caused it. `POST /api/v1/goals/:id/send-to-long-term` (peop
 task done, not a Keepers goal) queues the Librarian's `file-goal` job for that goal and approves
 the Librarian's standing goal: the click is the person's approval. `POST /:id/archive` and
 `/:id/unarchive` (people only) set and clear `goals.archived_at`; the board hides archived goals
-behind "Show N archived" under Done.
+behind "Show N archived" under Done. An agent may ask to archive done goals with goal items
+`{ kind: "goal", id, archive: true }` in one approval request (D73): only an approved goal with
+every task done, not archived and not a Keepers goal; the person's yes archives it, a no leaves it.
 
 **Keeper modes and schedules (D65).** Each Keeper (Secretary, Librarian, Coach, Consolidator)
 has a mode and a schedule per brain (`keeper_settings`; no row means the defaults: Ask me, with

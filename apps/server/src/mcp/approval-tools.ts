@@ -49,7 +49,7 @@ export function registerApprovalTools(
     {
       title: "Ask the person to approve",
       description:
-        "Asks the person to approve draft goals or proposed entries you made. Returns a link: " +
+        "Asks the person to approve draft goals or proposed entries you made, or to archive done goals. Returns a link: " +
         "send it to the person in the same reply and ask them to open it. They approve on the sky-brain page, " +
         "signed in; you cannot approve, and saying they agreed in the chat does not count. " +
         "Then call approval_status with the id. The request expires after " +
@@ -72,6 +72,13 @@ export function registerApprovalTools(
                 .describe(
                   "Entries only: the memory type you suggest (episodic, semantic, procedural). " +
                     "On an approved entry it asks the person to re-type it.",
+                ),
+              archive: z
+                .literal(true)
+                .optional()
+                .describe(
+                  "Goals only: asks to archive a done goal (approved, every task done, still on the Board). " +
+                    "A yes archives it; a no leaves it. Put every done goal in one request.",
                 ),
             }),
           )

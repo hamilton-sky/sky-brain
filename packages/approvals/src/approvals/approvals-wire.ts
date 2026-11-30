@@ -48,6 +48,7 @@ async function currentRows(db: DbOrTx, row: ApprovalRow) {
           title: goals.title,
           state: goals.status,
           held: goals.quarantinedBecause,
+          archivedAt: goals.archivedAt,
         })
         .from(goals)
         .where(
@@ -76,7 +77,13 @@ async function currentRows(db: DbOrTx, row: ApprovalRow) {
     : [];
   return new Map<
     string,
-    { title: string; state: string; held: string | null; memoryId?: string }
+    {
+      title: string;
+      state: string;
+      held: string | null;
+      memoryId?: string;
+      archivedAt?: Date | null;
+    }
   >([...goalRows, ...entryRows].map((r) => [r.id, r]));
 }
 
@@ -109,7 +116,18 @@ export async function approvalWire(
   for (const item of row.items) {
     const current = byId.get(item.id);
     const changed = (await pinOf(db, item)) !== item.pin;
-    const state = current ? String(current.state) : "gone";
+    // An archive item (D73) reads "archived" once the goal is, here or on the Board.
+    const state = !current
+      ? "gone"
+      : item.archive && current.archivedAt
+        ? "archived"
+        : String(current.state);
+    // Archived elsewhere reads as done; any other change blocks the ask.
+    const elsewhere = item.archive
+      ? state === "archived"
+        ? "approved"
+        : null
+      : decidedAs(state);
     // Agents never see held text (hard rule 6), not even a title.
     const hidden =
       !current || (actor.kind === "agent" && current.held !== null);
@@ -124,7 +142,8 @@ export async function approvalWire(
       memory_type: item.memoryType ?? null,
       retype: item.retype ?? false,
       file: item.file ?? false,
-      outcome: item.outcome ?? (open && changed ? decidedAs(state) : null),
+      archive: item.archive ?? false,
+      outcome: item.outcome ?? (open && changed ? elsewhere : null),
       saved_as: item.savedAs ?? null,
     });
   }

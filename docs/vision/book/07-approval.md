@@ -9,14 +9,16 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 ## How to ask
 
 1. Make the thing first: a draft goal (`propose_goal`) or a proposed entry (`capture`).
-2. `request_approval { items: [{ kind: "goal" | "entry", id, save_to?, memory_type? }], reason }`.
+2. `request_approval { items: [{ kind: "goal" | "entry", id, save_to?, memory_type?, archive? }], reason }`.
    Up to 20 items in one request. `reason` is one line: why these should be approved. For an
    entry, `save_to` is a memory_id you suggest keeping it in (a part of Long-term memory, or
    Self-memory for a fact about the person) and `memory_type` the type you suggest; the person
    sees both preselected and may pick others. An entry that is already approved can be asked
    about only with a `memory_type` (a yes changes only its type) or with a `save_to` another
    part than the one it is in (D70: a yes keeps the person's own copy there, as Save to does).
-   A no leaves it as it was, still approved.
+   A no leaves it as it was, still approved. A goal is asked about as a draft (a yes approves
+   it), or, with `archive: true`, as a done goal still on the Board (D73: a yes archives it, a
+   no leaves it there). Only a goal whose tasks are all done can be asked to archive.
 3. Send the person the **link** from the reply (`approval.url`, also in `next_step`) **in the
    same reply where you asked**, and ask them to open it. Say what they will see and that it
    expires in 60 minutes. A request the person never sees is never approved.

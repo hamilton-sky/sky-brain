@@ -43,6 +43,30 @@ function isDone(counts: Record<TaskStatus, number>): boolean {
 }
 
 /**
+ * A done goal of the person's own projects: approved, every task done, not a Keeper's own goal.
+ * 409 otherwise. Both filing (D60) and an agent's ask to archive (D73) need one.
+ */
+export async function assertDoneGoal(
+  tx: DbOrTx,
+  actor: Actor,
+  goal: GoalRow,
+  now: Date,
+  what: string,
+): Promise<void> {
+  const [project] = await tx
+    .select({ slug: projects.slug })
+    .from(projects)
+    .where(eq(projects.id, goal.projectId));
+  if (project?.slug === KEEPERS_PROJECT.slug) {
+    throw invalidState(`A Keeper's own goal is not ${what}.`);
+  }
+  const wire = await goalWire(tx, actor, goal, now);
+  if (goal.status !== "approved" || !isDone(wire.counts)) {
+    throw invalidState(`Only a goal whose tasks are all done is ${what}.`);
+  }
+}
+
+/**
  * Queues the Librarian to file a done goal in Long-term memory: 409 unless every task is done,
  * and for the Keepers' own goals.
  */
@@ -52,17 +76,7 @@ export async function sendToLongTerm(
   goal: GoalRow,
   now: Date,
 ): Promise<QueueResult> {
-  const [project] = await tx
-    .select({ slug: projects.slug })
-    .from(projects)
-    .where(eq(projects.id, goal.projectId));
-  if (project?.slug === KEEPERS_PROJECT.slug) {
-    throw invalidState("A Keeper's own goal is not filed.");
-  }
-  const wire = await goalWire(tx, actor, goal, now);
-  if (goal.status !== "approved" || !isDone(wire.counts)) {
-    throw invalidState("Only a goal whose tasks are all done is filed.");
-  }
+  await assertDoneGoal(tx, actor, goal, now, "filed");
   const result = await queueKeeperJob(
     tx,
     actor,
