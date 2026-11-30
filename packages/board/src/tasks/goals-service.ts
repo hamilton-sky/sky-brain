@@ -218,6 +218,7 @@ export async function createGoal(
         executor: goal.body.executor,
         status: "draft",
         assignee: goal.body.assignee ?? null,
+        hatId: actor.kind === "agent" ? (actor.hat?.id ?? null) : null,
         quarantinedBecause: goal.quarantinedBecause,
         authorKind: actor.kind,
         author: actor.kind === "human" ? actor.user_id : actor.agent_id,

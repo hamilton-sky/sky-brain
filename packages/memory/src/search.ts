@@ -66,7 +66,7 @@ function readable(
     query.layer ? eq(entries.layer, query.layer) : undefined,
     query.kind ? eq(entries.kind, query.kind) : undefined,
     query.type ? eq(entries.memoryType, query.type) : undefined,
-    // Only what came in after a time: a Keeper's cursor since its last run (D75).
+    // Only what came in after a time: a Keeper's cursor since its last run (D76).
     query.since ? gt(entries.createdAt, new Date(query.since)) : undefined,
     trustFilter,
     // The hat the agent wears narrows what it reads (D44).

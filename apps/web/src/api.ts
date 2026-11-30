@@ -34,6 +34,8 @@ export interface Goal {
   quarantined_because: string | null;
   /** Set when the person archived it; it leaves the board. */
   archived_at: string | null;
+  /** The identity the goal belongs to (D75), else null. */
+  identity_id: string | null;
   author_kind: "human" | "agent";
   author: string;
   counts: Record<TaskStatus, number>;
@@ -52,6 +54,8 @@ export interface Task {
   attempts: number;
   max_attempts: number;
   holder: { actor: string; lease_expires_at: string } | null;
+  /** The identity the task was last claimed under (D75), else null. */
+  identity_id: string | null;
   pinned: boolean;
   quarantined_because: string | null;
   fail_reason: string | null;

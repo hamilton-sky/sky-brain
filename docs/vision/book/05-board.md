@@ -31,6 +31,11 @@ is the brain's working memory: what is being done now.
 - End every claim with `report_task` (done or failed) or `release_task` (give it back without
   counting an attempt). Never leave a claim to expire on purpose.
 - `done` needs **proof**: gates you ran, a commit, a PR URL, or a summary of what changed.
+- **Identity** (D75): pass `identity` on `propose_goal` for the part of the person's life the work
+  belongs to (code and the job: `work`; see whoami's identities). The goal keeps it and the card
+  shows it. `claim_task` under another identity than the goal's is refused (403
+  `identity_mismatch`); without one, the task is recorded under the goal's. An app bound to an
+  identity works under it without naming it.
 
 ## Planning a goal
 
@@ -50,13 +55,14 @@ block each other, because git merges them. A claim with no branch locks against 
 - **list_goals** · read-only · `project_id` → goals, newest first, with status and task counts.
 - **get_goal** · read-only · `goal_id` → one goal with all its tasks and dependencies.
 - **propose_goal** · writes · `project_id`, `title`, `body`; `executor?` (single, loop, team),
-  `feature_id?` → a draft goal.
+  `feature_id?`, `identity?` → a draft goal with its `identity_id`.
 - **add_tasks** · writes · `goal_id`, `tasks[]` (title, body, `depends_on?`, `files?`, `lane?`,
   `max_attempts?`) → the new tasks. On an approved goal, new tasks wait for approval.
 - **attach_document** · writes · `goal_id`, `entry_id` → attaches a captured document to the goal's
   card. Capture it first; its summary is what the card shows.
 - **next_task** · read-only · `project_id`, `goal_id?` → `task` or `null`.
-- **claim_task** · writes · `task_id`, `branch?` → the task, `claim_seq`, lease end, and the context packet.
+- **claim_task** · writes · `task_id`, `branch?`, `identity?` → the task (with the `identity_id` it is
+  worked under), `claim_seq`, lease end, and the context packet.
 - **renew_task** · writes · `task_id`, `claim_seq` → 10 more minutes.
 - **release_task** · writes · `task_id`, `claim_seq` → back to ready, no attempt counted.
 - **report_task** · writes · `task_id`, `claim_seq`, `outcome`; `proof` if done, `reason` if
@@ -74,7 +80,7 @@ block each other, because git merges them. A claim with no branch locks against 
 
 1. `list_projects`, pick the project.
 2. `list_goals { project_id }`: is there a goal for this already?
-3. `propose_goal { project_id, title, body }`.
+3. `propose_goal { project_id, title, body, identity }`.
 4. `add_tasks { goal_id, tasks }`.
 5. `request_approval { items: [{ kind: "goal", id: goal_id }], reason }` and give the person the
    link.

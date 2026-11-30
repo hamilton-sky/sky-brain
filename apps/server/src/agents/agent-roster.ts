@@ -228,7 +228,7 @@ export interface RoleCard {
   recipe: string | null;
   instructions: string[];
   skills: { id: string; title: string; summary: string }[];
-  /** When this role last wrote an entry in the person's brains: a Keeper's cursor (D75). */
+  /** When this role last wrote an entry in the person's brains: a Keeper's cursor (D76). */
   last_write_at: string | null;
 }
 

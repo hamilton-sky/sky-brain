@@ -23,10 +23,10 @@ import {
 import {
   CIMD_DOCUMENTS,
   CLAUDE_AI_CLIENT,
+  toolResult,
   callWhoami,
   decodeJwt,
   mcpPost,
-  rpcResult,
   signInAndGetToken,
 } from "../mcp/test/flow.ts";
 import { bindHat, createHat } from "./hats.ts";
@@ -151,17 +151,8 @@ describe("hats over MCP (D44)", () => {
   });
 });
 
-/** One tool call: its structured result, or the error text when the tool refused. */
-async function tool(name: string, args: Record<string, unknown>) {
-  const res = await mcpPost(server, token, "tools/call", {
-    name,
-    arguments: args,
-  });
-  const { result } = rpcResult(res);
-  return result.isError
-    ? { error: result.content?.[0]?.text ?? "" }
-    : (result.structuredContent as Record<string, unknown>);
-}
+const tool = (name: string, args: Record<string, unknown>) =>
+  toolResult(server, token, name, args);
 
 const titles = (r: Record<string, unknown>) =>
   ((r.entries ?? []) as { title: string }[]).map((e) => e.title).sort();

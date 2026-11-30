@@ -21,6 +21,7 @@ function task(id: string, depends_on: string[] = []): Task {
     attempts: 0,
     max_attempts: 3,
     holder: null,
+    identity_id: null,
     pinned: true,
     quarantined_because: null,
     fail_reason: null,

@@ -347,3 +347,20 @@ export async function callTool(
   }
   return { status: res.status, isError: result.isError ?? false, body };
 }
+
+/** One tool call: its structured result, or the error text when the tool refused. */
+export async function toolResult(
+  server: AuthTestServer,
+  token: string,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const res = await mcpPost(server, token, "tools/call", {
+    name,
+    arguments: args,
+  });
+  const { result } = rpcResult(res);
+  return result.isError
+    ? { error: result.content?.[0]?.text ?? "" }
+    : (result.structuredContent as Record<string, unknown>);
+}

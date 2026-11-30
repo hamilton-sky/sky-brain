@@ -1,4 +1,4 @@
-// D75, from the Consolidator's first run: an agent's `entry:` ref must name a real entry in the
+// D76, from the Consolidator's first run: an agent's `entry:` ref must name a real entry in the
 // same brain; `search { since }` reads only what is new; a kept copy (D70) hides its Inbox
 // original in search and in the context packet.
 import type { Actor } from "@sky-brain/shared/actor";
@@ -44,7 +44,7 @@ afterAll(async () => {
   if (db) await h.closeTestDb(db);
 });
 
-describe("entry refs must be real (D75)", () => {
+describe("entry refs must be real (D76)", () => {
   it("accepts an agent's ref to an entry in the same brain", async () => {
     const { id } = await seedEntry(db, {
       workspaceId: ws.alice,
@@ -105,7 +105,7 @@ describe("entry refs must be real (D75)", () => {
   });
 });
 
-describe("search since (D75)", () => {
+describe("search since (D76)", () => {
   it("returns only entries created after the time", async () => {
     const old = await seedEntry(db, {
       workspaceId: ws.alice,
@@ -137,7 +137,7 @@ describe("search since (D75)", () => {
   });
 });
 
-describe("a kept copy hides its Inbox original (D75)", () => {
+describe("a kept copy hides its Inbox original (D76)", () => {
   let original: string;
   let copy: string;
   beforeAll(async () => {

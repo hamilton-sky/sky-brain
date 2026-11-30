@@ -203,8 +203,8 @@ The memory tools are built (step 1). The `context` packet on `claim_task` and le
 
 | MCP tool | REST | Does |
 |---|---|---|
-| `capture` | `POST /api/v1/entries` | save into an Inbox (or a named memory, for people) with kind, title, body, summary, questions, refs; an agent's `entry:<id>` ref must name an entry in the same brain (D75, 400 `unknown_ref`) |
-| `search` | `GET /api/v1/entries?q=&layer=` | hybrid search (D47): words (any may match) and, when embeddings are on, the entry vectors nearest to `q`, fused by RRF; returns summaries, not bodies, and `match` (`hybrid`, or `words` with the reason: `embeddings_off` or the provider's error); `layer` (core, long, short) narrows it to one layer; `since` keeps only entries created after a time (D75); a kept copy hides its Inbox original (D75) |
+| `capture` | `POST /api/v1/entries` | save into an Inbox (or a named memory, for people) with kind, title, body, summary, questions, refs; an agent's `entry:<id>` ref must name an entry in the same brain (D76, 400 `unknown_ref`) |
+| `search` | `GET /api/v1/entries?q=&layer=` | hybrid search (D47): words (any may match) and, when embeddings are on, the entry vectors nearest to `q`, fused by RRF; returns summaries, not bodies, and `match` (`hybrid`, or `words` with the reason: `embeddings_off` or the provider's error); `layer` (core, long, short) narrows it to one layer; `since` keeps only entries created after a time (D76); a kept copy hides its Inbox original (D76) |
 | `context` | `GET /api/v1/entries/context?q=&type=` | the fenced context packet for a free question, across every layer: the caller's skills, Self-memory, approved rules, relevant entries (optionally of one memory `type`), what is not known |
 | `get` | `GET /api/v1/entries/:id` | one entry with its body, every version and the person's comments |
 | `list_memories` | `GET /api/v1/memories` | About me, parts of Long-term memory, Inboxes |
@@ -398,10 +398,10 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 | `list_projects` | the projects of the person's workspaces |
 | `create_project` / `rename_project` | a new project, or a new name for one (D45; the slug stays) |
 | `list_goals` / `get_goal` | a project's goals with task counts; one goal with its tasks |
-| `propose_goal` | a draft goal (only a person approves it) |
+| `propose_goal` | a draft goal (only a person approves it); `identity?` records the identity it belongs to (D75) |
 | `add_tasks` | tasks with `depends_on` and `files`; a task added to an approved goal waits for approval |
 | `next_task` | the next task the person may take now in a project, or null |
-| `claim_task` / `renew_task` / `release_task` | a 10-minute lease and its `claim_seq`; `claim_task` also returns the `context` packet (§7) |
+| `claim_task` / `renew_task` / `release_task` | a 10-minute lease and its `claim_seq`; `claim_task` also returns the `context` packet (§7); `identity?` must match the goal's, and the task records it (D75) |
 | `report_task` | `done` with proof and up to 3 proposed `lessons`, or `failed` with a reason |
 
 The MCP tools call the REST routers in process with the verified MCP actor, so both doors make

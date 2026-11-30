@@ -49,6 +49,14 @@ export function Board({
 }) {
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [docs, setDocs] = useState<Record<string, GoalDocument[]>>({});
+  // Identity names by id (D75), for the chip on each goal; none when the call fails.
+  const [identities, setIdentities] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    api.hats().then(
+      (hs) => setIdentities(new Map(hs.map((h) => [h.id, h.name]))),
+      () => undefined,
+    );
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
     null,
@@ -232,6 +240,11 @@ export function Board({
                             now={now}
                             open={openId === g.id}
                             docs={docs[g.id] ?? []}
+                            identity={
+                              g.identity_id
+                                ? identities.get(g.identity_id)
+                                : undefined
+                            }
                             onOpen={() =>
                               setOpenId(openId === g.id ? null : g.id)
                             }

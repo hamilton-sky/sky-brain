@@ -16,6 +16,7 @@ import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { buildPacket, taskQuery } from "@sky-brain/memory/packet";
 import { queryVector, type Semantic } from "@sky-brain/memory/embed/semantic";
 import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
+import { identityForClaim } from "./claim-identity.ts";
 import { eligibleTask, runScopeOf } from "./eligibility.ts";
 import { overlaps } from "./file-overlap.ts";
 import {
@@ -109,6 +110,7 @@ async function claimTask(
     const [current] = await tx.select().from(tasks).where(eq(tasks.id, id));
     throw refused(current ?? task, t);
   }
+  const workHatId = await identityForClaim(tx, actor, before.goalId);
   await assertFilesFree(tx, before, branch, t);
   const who = auditActor(actor);
   const deviceId = runContextOf(req)?.deviceId ?? null;
@@ -120,6 +122,7 @@ async function claimTask(
       holderPerson: personOf(actor),
       holderDevice: deviceId,
       holderBranch: branch,
+      workHatId,
       leaseExpiresAt: new Date(t.getTime() + LEASE_SECONDS * 1000),
       claimSeq: sql`${tasks.claimSeq} + 1`,
       updatedAt: t,

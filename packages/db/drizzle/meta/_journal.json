@@ -162,6 +162,13 @@
       "when": 1796048376936,
       "tag": "0022_rename-notebook",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796062970867,
+      "tag": "0023_goal-identity",
+      "breakpoints": true
     }
   ]
 }
