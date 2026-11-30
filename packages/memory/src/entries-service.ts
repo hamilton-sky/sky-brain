@@ -171,7 +171,7 @@ export async function captureInTx(
     throw new HttpError(
       403,
       "agent_inbox_only",
-      "Agents capture into an Inbox; a person keeps it in a Notebook.",
+      "Agents capture into an Inbox; a person keeps it in Long-term memory.",
     );
   }
   if (actor.kind === "agent" && body.summary === undefined) {

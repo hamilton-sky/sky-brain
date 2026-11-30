@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { AuthorKind } from "./enums.ts";
 import { IdSchema } from "./scope.ts";
 
-/** One `core` (About me) per person; many `long` (Notebooks) and `short` (Inboxes). */
+/** One `core` (About me) per person; many `long` (parts of Long-term memory) and `short` (Inboxes). */
 export const MEMORY_LAYERS = ["core", "long", "short", "working"] as const;
 export type MemoryLayer = (typeof MEMORY_LAYERS)[number];
 
@@ -161,7 +161,7 @@ export const SearchQuerySchema = z
     q: z.string().trim().min(1).max(MEMORY_CAPS.query).optional(),
     workspace_id: IdSchema.optional(),
     memory_id: IdSchema.optional(),
-    /** One layer only: core (About me), long (Notebooks) or short (Inboxes). */
+    /** One layer only: core (About me), long (Long-term memory) or short (Inboxes). */
     layer: z.enum(ENTRY_LAYERS).optional(),
     kind: z.enum(KNOWLEDGE_KINDS).optional(),
     /** One memory type only (D53). */
@@ -180,7 +180,10 @@ export const SearchQuerySchema = z
   });
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
 
-/** `POST /api/v1/memories`: a person adds an Inbox or a Notebook. About me is made at sign-in. */
+/**
+ * `POST /api/v1/memories`: a person adds an Inbox or a part of Long-term memory. About me is made
+ * at sign-in.
+ */
 export const MemoryCreateRequestSchema = z.strictObject({
   workspace_id: IdSchema.optional(),
   layer: z.enum(["long", "short"]),
