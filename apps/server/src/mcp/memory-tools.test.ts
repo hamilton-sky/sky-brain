@@ -155,5 +155,18 @@ describe("mcp approval tools", () => {
     const other = await tool("bob", "approval_status", { id: approval.id });
     expect(other.isError).toBe(true);
     expect(other.body.status).toBe(404);
+
+    // D74: without the id, list_approvals finds the request and its link; not for another brain.
+    const listed = await tool("ann", "list_approvals", {});
+    expect(listed.isError).toBe(false);
+    const mine = listed.body.approvals.find(
+      (a: { id: string }) => a.id === approval.id,
+    );
+    expect(mine.status).toBe("pending");
+    expect(mine.url).toBe(approval.url);
+    const theirs = await tool("bob", "list_approvals", { hours: 168 });
+    expect(
+      theirs.body.approvals.map((a: { id: string }) => a.id),
+    ).not.toContain(approval.id);
   });
 });

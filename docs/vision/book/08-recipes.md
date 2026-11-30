@@ -26,7 +26,7 @@ record made at the end.
    link, what it approves and that it expires in 60 minutes. Keep working on what they asked
    for: the board records the work, it does not hold it up.
    Check `approval_status { id }` at natural steps, not on a timer: before you claim each task
-   and after you report one. `claim_task` is refused while the goal is a draft, so nothing runs
+   and after you report one. No id at hand (a new chat)? `list_approvals` finds it (D74). `claim_task` is refused while the goal is a draft, so nothing runs
    unapproved. Expired before they answered: ask again with a new link.
 6. As you work, take each task from the board: `claim_task { task_id, branch }` **before** you start it (or
    `next_task` to find it), `renew_task` while it runs, and `report_task { outcome: "done", proof,
