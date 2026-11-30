@@ -193,7 +193,7 @@ function Root() {
         <>
           <PageHeader
             title="Roles and connected apps"
-            description="Name the roles your agents play, and pick the role each app acts as."
+            description="Name the roles your agents play, and pick the roles each app acts as."
           />
           <Agents />
         </>

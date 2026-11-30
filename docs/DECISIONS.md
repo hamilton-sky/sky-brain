@@ -1104,3 +1104,23 @@ for a due slot (before: 1 hour), so a sparse routine does not miss it; later one
 Keeper's last slot as before. The Schedules page calls a check-in stale after 10 hours (before:
 2), since the longest gap is overnight. Approved Ask-me jobs wait for the next check-in.
 **Keeps:** D65.
+
+### D69. One app may hold several roles, and each write is signed by its role
+
+**Date:** 2026-11-30. **Decided by:** shammai ("that is important: each agent writes in the app
+with the role"), asking that one app (Muse, claude.ai) work as the Secretary and the Librarian and
+that every write show the role that did it.
+**Decision:** on the Agents page a connected app may be allowed several roles (`agent_bindings`
+keyed by person, app and profile; migration 0021). Every MCP write tool takes an optional `role`,
+and the write is signed `<app agent id>/<slug>` with that profile (`mcp/claude.ai/librarian`), so
+entries, goals, tasks, comments and approval requests name the role. The server checks the slug:
+it must be one of the app's roles, or, for an app with none, one of the person's own roles; another
+person's role, or one the app was not allowed, is refused and nothing is written. One role stays a
+fixed role (D26, D55) that signs every write; several roles with no `role` on a call sign as the app.
+The `role` tool loads only an allowed role and tells the model to pass it on each write.
+**Why the role comes from the call:** MCP here is stateless (one server per request), so a role
+loaded in one call is gone at the next. The app part of the signature still comes from the token
+(hard rule 2); the role part is a label the person allowed, and it grants no rights (D26): every
+REST check runs unchanged, and human-only actions stay human-only. A Keeper's signed writes count
+as the Keeper's own, so they do not queue another Keeper job (D60).
+**Keeps:** D26, D55. **Changes:** D25's "one role per app".

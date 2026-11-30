@@ -101,6 +101,8 @@ export interface ConnectedApp {
   client_id: string;
   name: string | null;
   profile_id: string | null;
+  /** Every role the app may sign its writes with (D69). */
+  profile_ids: string[];
   hat_id: string | null;
 }
 export type { Hat } from "@sky-brain/shared/hats";
@@ -270,8 +272,8 @@ export const api = {
     ).then((r) => r.activity),
   deleteAgentProfile: (id: string) =>
     request<null>("DELETE", `/api/v1/agents/profiles/${id}`),
-  bindApp: (client_id: string, profile_id: string | null) =>
-    request<unknown>("POST", "/api/v1/agents/bind", { client_id, profile_id }),
+  setAppRoles: (client_id: string, profile_ids: string[]) =>
+    request<unknown>("POST", "/api/v1/agents/bind", { client_id, profile_ids }),
   hats: () =>
     request<{ hats: Hat[] }>("GET", "/api/v1/agents/hats").then((r) => r.hats),
   createHat: (slug: string, name: string, description: string) =>

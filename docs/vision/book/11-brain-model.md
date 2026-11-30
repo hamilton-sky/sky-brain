@@ -46,9 +46,14 @@ and the Workers that appear.
 2. Otherwise offer the person the menu, mark the role that fits their request, and let them pick.
 3. `role { slug }` loads the pick: its job, identity, numbered instructions and skills. Follow them.
 4. The person may ask you to switch at any time ("be the Librarian"): call `role` again.
+5. **Sign your writes with the role** (D69): every write tool takes `role`. Pass the role you
+   loaded, and the write is signed `<app>/<role>` (for example `mcp/claude.ai/librarian`), so the
+   person sees which role did it. `whoami`'s `agent.roles` lists the roles this app may use; empty
+   means any of the person's roles. The person may allow an app several roles on the Agents page,
+   so one session can work as the Secretary and then as the Librarian.
 
-A role changes **how you work, never who you are**: your writes stay signed by the app's own
-binding, and no role adds a right. Agents still never approve, reject or delete.
+A role changes **how you work and how your writes are signed, never what you may do**: no role
+adds a right. Agents still never approve, reject or delete.
 
 ## How agents get better
 

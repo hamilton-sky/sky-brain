@@ -1,0 +1,2 @@
+ALTER TABLE "agent_bindings" DROP CONSTRAINT "agent_bindings_user_id_client_id_pk";--> statement-breakpoint
+ALTER TABLE "agent_bindings" ADD CONSTRAINT "agent_bindings_user_id_client_id_profile_id_pk" PRIMARY KEY("user_id","client_id","profile_id");

@@ -1,5 +1,5 @@
-// The agents page (D25 part 1): name the roles your agents play, and choose which role each
-// connected app acts as. Everything an agent writes then carries that role as its byline.
+// The agents page (D25 part 1, D69): name the roles your agents play, and choose which roles each
+// connected app may act as. Everything an agent writes then carries its role as its byline.
 import {
   Alert,
   Button,
@@ -107,7 +107,7 @@ export function Agents() {
         apps={data.apps}
         profiles={data.profiles}
         hats={data.hats}
-        bindRole={(id, profile) => void run(api.bindApp(id, profile))}
+        setRoles={(id, roles) => void run(api.setAppRoles(id, roles))}
         bindHat={(id, hat) => void run(api.bindHat(id, hat))}
       />
     </>

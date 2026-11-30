@@ -252,9 +252,16 @@ between hats; a Keeper never has a hat (400 `keeper_no_hat`, and a database chec
 how many of its proposals wait, and its skills (approved procedural entries with `for_agent` its
 slug), from the person's own brains only. An agent's instructions are its template's lines plus
 those skills. `whoami` returns `menu`: `identities` (each with its Workers), the Keepers, `no_identity`
-(Workers under none), and `suggested` (the bound role, or null); a bound app sees only its own role. The
+(Workers under none), and `suggested` (the fixed role, or null); an app with roles sees only those. The
 read-only MCP tool `role { slug }` loads one role's job, identity, instructions and skills (skills
-fenced as quoted data); a bound app may load only its own, and writes stay signed by the binding.
+fenced as quoted data); an app with roles may load only those. An app may hold several roles
+(D69): `agent_bindings` is keyed by (person, app, profile), `POST /api/v1/agents/bind
+{ client_id, profile_ids }` sets them (people only), and `GET /api/v1/agents` lists each app's
+`profile_ids` (`profile_id` is its fixed role when it holds exactly one). Every MCP write tool takes
+an optional `role`: the write is signed `mcp/<host>/<slug>` with that profile, checked against the
+app's roles, or the person's own roles when the app has none (403-style tool error
+`role_not_allowed` or `no_such_role` otherwise). One role is a fixed role that signs every write;
+without `role`, an app with several signs as `mcp/<host>`. `whoami.agent.roles` lists them.
 Keepers run in the person's model through book recipes (`pick-role`, `triage-inbox`,
 `sort-long-term`, `file-goal`, `goal-debrief`, `coach-instructions`, `consolidate`,
 `keeper-jobs`); the server runs none.

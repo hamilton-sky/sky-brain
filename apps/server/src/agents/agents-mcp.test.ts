@@ -59,7 +59,11 @@ afterAll(async () => {
 describe("agent profiles over MCP", () => {
   it("an unbound app is the Guest agent", async () => {
     const me = await callWhoami(server, token);
-    expect(me.agent).toEqual({ agent_id: "mcp/claude.ai.test", profile: null });
+    expect(me.agent).toEqual({
+      agent_id: "mcp/claude.ai.test",
+      profile: null,
+      roles: [],
+    });
   });
 
   it("a bound app acts as its profile, and its writes carry the role", async () => {
@@ -71,9 +75,11 @@ describe("agent profiles over MCP", () => {
     expect(await bindApp(db, sub, CLAUDE_AI_CLIENT, po!.id)).toBe("bound");
 
     const me = await callWhoami(server, token);
+    const role = { id: po!.id, slug: "po", display_name: "Product owner" };
     expect(me.agent).toEqual({
       agent_id: "mcp/claude.ai.test/po",
-      profile: { id: po!.id, slug: "po", display_name: "Product owner" },
+      profile: role,
+      roles: [role],
     });
 
     const res = await mcpPost(server, token, "tools/call", {

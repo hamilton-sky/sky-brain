@@ -24,10 +24,10 @@ import { ownWorkspace } from "@sky-brain/memory/memories";
 import { bindHat, createHat, deleteHat, listHats } from "./hats.ts";
 import { ownedHat, profileActivity, setProfileHat } from "./agent-roster.ts";
 import {
-  bindApp,
   createProfile,
   deleteProfile,
   listConnectedApps,
+  setAppRoles,
   listProfiles,
 } from "./profiles.ts";
 
@@ -123,11 +123,12 @@ export function agentsRouter(options: { db: Db }): Router {
 
   router.post("/bind", async (req, res) => {
     const body = validate(AgentBindRequestSchema, req.body);
-    const result = await bindApp(
+    const ids = body.profile_ids ?? (body.profile_id ? [body.profile_id] : []);
+    const result = await setAppRoles(
       db,
       personOf(actorOf(req)),
       body.client_id,
-      body.profile_id,
+      ids,
     );
     if (result === "no_app") {
       throw new HttpError(404, "not_found", "You have not connected that app.");
@@ -137,7 +138,7 @@ export function agentsRouter(options: { db: Db }): Router {
     }
     res
       .status(200)
-      .json({ client_id: body.client_id, profile_id: body.profile_id });
+      .json({ client_id: body.client_id, profile_ids: [...new Set(ids)] });
   });
 
   router.get("/hats", async (req, res) => {

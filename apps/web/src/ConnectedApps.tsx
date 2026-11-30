@@ -1,11 +1,11 @@
-// Connected apps on the Agents page: one tile per app, with the role it acts as and the identity (hat) it
-// wears side by side. An app that registers itself (DCR) gets a new client each time it
+// Connected apps on the Agents page: one tile per app, with the roles it may act as (D69) and the
+// identity (hat) it wears side by side. One role is a fixed role; several are the roles its writes
+// are signed with, one per write; none lets it take any of your roles. An app that registers itself (DCR) gets a new client each time it
 // connects, so two tiles can share a name; the tile's subtitle tells them apart.
 import { Card, Select } from "panel-frame-ui";
 import type { AgentProfile, ConnectedApp, Hat } from "./api.ts";
 
-/** The Select values for "no role" and "no hat": ids are uuids, so they never collide. */
-const GUEST = "guest";
+/** The Select value for "no hat": ids are uuids, so it never collides. */
 const ANY_HAT = "any";
 
 function appLabel(app: ConnectedApp): string {
@@ -33,7 +33,7 @@ export function ConnectedApps(props: {
   apps: ConnectedApp[];
   profiles: AgentProfile[];
   hats: Hat[];
-  bindRole: (clientId: string, profileId: string | null) => void;
+  setRoles: (clientId: string, profileIds: string[]) => void;
   bindHat: (clientId: string, hatId: string | null) => void;
 }) {
   const { apps, profiles, hats } = props;
@@ -44,8 +44,9 @@ export function ConnectedApps(props: {
     <Card>
       <h2>Connected apps</h2>
       <p className="muted">
-        Each app acts as one role. Pin it to an identity, or let it pick the
-        identity that fits each chat.
+        Pick the roles each app may act as. With several, every write is signed
+        by the role that did it, like Librarian · claude.ai. Pin an identity, or
+        let the app pick the one that fits each chat.
       </p>
       {apps.length === 0 && (
         <p className="muted">
@@ -56,7 +57,7 @@ export function ConnectedApps(props: {
       {doubled && (
         <p className="muted small">
           An app listed twice connected twice. Each connection keeps its own
-          role and identity.
+          roles and identity.
         </p>
       )}
       <div className="app-tiles">
@@ -75,24 +76,10 @@ export function ConnectedApps(props: {
                 </span>
               </header>
               <div className="app-tile-fields">
-                <Select
-                  label="Acts as"
-                  value={app.profile_id ?? GUEST}
-                  onValueChange={(id) =>
-                    props.bindRole(app.client_id, id === GUEST ? null : id)
-                  }
-                  options={[
-                    {
-                      value: GUEST,
-                      label: "Guest",
-                      description: "No role yet",
-                    },
-                    ...profiles.map((p) => ({
-                      value: p.id,
-                      label: p.display_name,
-                      description: p.kind === "steward" ? "Keeper" : "Worker",
-                    })),
-                  ]}
+                <AppRoles
+                  app={app}
+                  profiles={profiles}
+                  onChange={(ids) => props.setRoles(app.client_id, ids)}
                 />
                 {hats.length > 0 && (
                   <Select
@@ -122,5 +109,53 @@ export function ConnectedApps(props: {
         })}
       </div>
     </Card>
+  );
+}
+
+/** "Acts as": a toggle chip per role, and a line saying what the pick means. */
+function AppRoles(props: {
+  app: ConnectedApp;
+  profiles: AgentProfile[];
+  onChange: (profileIds: string[]) => void;
+}) {
+  const { app, profiles } = props;
+  const on = new Set(app.profile_ids);
+  const picked = profiles.filter((p) => on.has(p.id));
+  const toggle = (id: string) =>
+    props.onChange(
+      on.has(id)
+        ? app.profile_ids.filter((x) => x !== id)
+        : [...app.profile_ids, id],
+    );
+  const meaning =
+    picked.length === 0
+      ? "Guest: it may take any of your roles, and signs each write with the one it names."
+      : picked.length === 1
+        ? `Always ${picked[0]!.display_name}: every write is signed that way.`
+        : `Works as ${picked.map((p) => p.display_name).join(", ")}: each write is signed by the role doing it.`;
+  return (
+    <fieldset className="app-roles">
+      <legend>Acts as</legend>
+      {profiles.length === 0 ? (
+        <p className="muted small">Add a role above first.</p>
+      ) : (
+        <div className="app-role-chips">
+          {profiles.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="mt-chip mt-all role-chip"
+              aria-pressed={on.has(p.id)}
+              onClick={() => toggle(p.id)}
+              title={p.kind === "steward" ? "Keeper" : "Worker"}
+            >
+              {on.has(p.id) && <span aria-hidden="true">✓</span>}
+              {p.display_name}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="muted small">{meaning}</p>
+    </fieldset>
   );
 }

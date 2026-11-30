@@ -120,7 +120,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     useWhen:
       'the person picks a role from whoami\'s menu, or asks you to work as one ("be the Librarian", "work as the Builder").',
     pitfalls:
-      "a role changes how you work, not who you are: writes stay signed by the app's bound role, and a bound app cannot switch.",
+      'a role adds no rights. Pass role: "<slug>" on each write so it is signed as that role; an app the person limited to some roles can load only those.',
   },
 };
 
