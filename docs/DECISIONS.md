@@ -1191,7 +1191,22 @@ memory and asks once for all of them; `file-goal` ends by pointing to it.
 the request keeps the yes with the person and shows what will leave the Board.
 **Keeps:** hard rule 3 (agents never archive; only the person's yes does), D31, D39, D60, D72.
 
-### D74. The Consolidator reads only what is new, links only real entries, and copies count once
+### D74. Agents can list approval requests without knowing their ids
+
+**Date:** 2026-11-30. **Decided by:** shammai ("update the tools to pull the id to see if there
+was an approval"), after a check showed an agent that lost a request's id could not learn the answer.
+**Decision:** a read-only MCP tool `list_approvals { hours? }` (default 24, at most 168) returns
+every approval request made in the person's brains in that window, newest first, whatever its
+status, with each item's outcome, `requested_by` and the link. It calls
+`GET /api/v1/approvals?since_hours=N`; without `since_hours` the route still lists only pending
+requests, as the Approvals page expects. The book's approval chapter and `track-work` recipe say
+to use it before claiming or reporting when the id is not at hand.
+**Why not put approval news in every tool reply:** that changes every tool's output and its cost;
+one tool the agent calls at the natural steps it already has (before claim, after report) is
+enough. It can be added later if agents still miss answers.
+**Keeps:** hard rule 3 (it never approves), hard rule 4 (membership-filtered, tested), D31, D39.
+
+### D75. The Consolidator reads only what is new, links only real entries, and copies count once
 
 **Date:** 2026-11-30. **Decided by:** shammai ("Go and merge"), after the first hand run of the
 Consolidator on the real brain (Digest approval 9c1ccaca, all 5 cards kept).

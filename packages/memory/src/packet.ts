@@ -128,7 +128,7 @@ async function approved(
         : []),
       desc(entries.seq),
     )
-    // Twice the room, so dropping copied originals (D74) still fills the limit.
+    // Twice the room, so dropping copied originals (D75) still fills the limit.
     .limit(limit * 2);
   return dropCopiedOriginals(
     rows.map((r) => r.entry),

@@ -24,6 +24,8 @@ export const APPROVAL_CAPS = {
   openPerActor: 10,
   /** Minutes until a pending request expires. */
   ttlMinutes: 60,
+  /** The longest look back `list_approvals` takes, in hours (a week). */
+  listHours: 168,
 } as const;
 
 export const ApprovalItemSchema = z
@@ -72,6 +74,16 @@ export const ApprovalCreateRequestSchema = z.strictObject({
 export type ApprovalCreateRequest = z.infer<typeof ApprovalCreateRequestSchema>;
 
 /** What the person decided for one item. */
+/** `GET /api/v1/approvals` (D74): `since_hours` lists every request of that window, any status. */
+export const ApprovalListQuerySchema = z.object({
+  since_hours: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(APPROVAL_CAPS.listHours)
+    .optional(),
+});
+
 export const ITEM_ACTIONS = ["approve", "reject", "skip"] as const;
 export type ItemAction = (typeof ITEM_ACTIONS)[number];
 

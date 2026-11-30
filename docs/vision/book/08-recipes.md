@@ -26,7 +26,7 @@ record made at the end.
    link, what it approves and that it expires in 60 minutes. Keep working on what they asked
    for: the board records the work, it does not hold it up.
    Check `approval_status { id }` at natural steps, not on a timer: before you claim each task
-   and after you report one. `claim_task` is refused while the goal is a draft, so nothing runs
+   and after you report one. No id at hand (a new chat)? `list_approvals` finds it (D74). `claim_task` is refused while the goal is a draft, so nothing runs
    unapproved. Expired before they answered: ask again with a new link.
 6. As you work, take each task from the board: `claim_task { task_id, branch }` **before** you start it (or
    `next_task` to find it), `renew_task` while it runs, and `report_task { outcome: "done", proof,
@@ -193,7 +193,7 @@ Run it in the same session as the report of the goal's last task.
    with no rollback, the agent may get its next change.
 
 ## consolidate: the Consolidator's nightly run
-1. `role { slug: "consolidator" }`: it returns `last_write_at`, when you last wrote (D74)
+1. `role { slug: "consolidator" }`: it returns `last_write_at`, when you last wrote (D75)
 2. `search { layer: "short", since: <last_write_at>, limit: 30 }` (no `since` on a first run):
    only what came in since your last Digest. Then `context` on each topic.
 3. A semantic entry only when 3 or more independent episodes agree (copies of one source count

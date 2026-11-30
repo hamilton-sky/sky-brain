@@ -39,6 +39,22 @@ function withLink(
   };
 }
 
+/** Adds each request's absolute link, as `withLink` does for one. */
+function withLinks(res: BoardResponse, publicUrl: string): BoardResponse {
+  const body = res.body as {
+    approvals?: { path?: string }[];
+  } | null;
+  if (!body?.approvals) return res;
+  return {
+    ...res,
+    body: {
+      approvals: body.approvals.map((a) =>
+        a.path ? { ...a, url: `${publicUrl}${a.path}` } : a,
+      ),
+    },
+  };
+}
+
 export function registerApprovalTools(
   server: McpServer,
   call: BoardCall,
@@ -113,5 +129,33 @@ export function registerApprovalTools(
     },
     async ({ id }) =>
       toToolResult(withLink(await call("GET", `/approvals/${id}`), publicUrl)),
+  );
+
+  server.registerTool(
+    "list_approvals",
+    {
+      title: "List approval requests",
+      description:
+        "Lists the approval requests made in the person's brain in the last hours (default 24), " +
+        "newest first, whatever their status: pending, approved, rejected, expired or superseded, " +
+        "with each item's outcome and requested_by (who asked). Read-only: it never approves.",
+      inputSchema: z.object({
+        hours: z
+          .number()
+          .int()
+          .min(1)
+          .max(APPROVAL_CAPS.listHours)
+          .default(24)
+          .describe("How far back to look, in hours (1 to 168)."),
+      }),
+      annotations: READ,
+    },
+    async ({ hours }) =>
+      toToolResult(
+        withLinks(
+          await call("GET", `/approvals?since_hours=${hours}`),
+          publicUrl,
+        ),
+      ),
   );
 }

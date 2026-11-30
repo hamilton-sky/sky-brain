@@ -1,4 +1,4 @@
-// Entry refs must point at real entries (D74). An agent that links its write to `entry:<id>`
+// Entry refs must point at real entries (D75). An agent that links its write to `entry:<id>`
 // (a Consolidator gist, a Coach lesson, a still-true check) must name an entry that exists in
 // the same brain; a made-up or mistyped id is refused, so "why do we believe this?" can always
 // be replayed. Only agents are checked: a person's own copy (D70) carries refs already stored.

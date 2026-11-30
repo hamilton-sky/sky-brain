@@ -116,6 +116,12 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
   approval_status: {
     useWhen: "checking whether the person answered an approval request.",
   },
+  list_approvals: {
+    useWhen:
+      "you lost an approval request's id (a new chat), or want to see what the person answered lately, before you claim or report work.",
+    pitfalls:
+      "it shows requests from every app and role in the brain; read requested_by to find yours. It never approves.",
+  },
   role: {
     useWhen:
       'the person picks a role from whoami\'s menu, or asks you to work as one ("be the Librarian", "work as the Builder").',

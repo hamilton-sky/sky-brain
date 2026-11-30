@@ -167,7 +167,7 @@ export const SearchQuerySchema = z
     /** One memory type only (D53). */
     type: z.enum(MEMORY_TYPES).optional(),
     trust: z.enum(TRUST_LEVELS).optional(),
-    /** Only entries created after this time: a Keeper's cursor since its last run (D74). */
+    /** Only entries created after this time: a Keeper's cursor since its last run (D75). */
     since: z.iso.datetime({ offset: true }).optional(),
     limit: z.coerce
       .number()

@@ -203,8 +203,8 @@ The memory tools are built (step 1). The `context` packet on `claim_task` and le
 
 | MCP tool | REST | Does |
 |---|---|---|
-| `capture` | `POST /api/v1/entries` | save into an Inbox (or a named memory, for people) with kind, title, body, summary, questions, refs; an agent's `entry:<id>` ref must name an entry in the same brain (D74, 400 `unknown_ref`) |
-| `search` | `GET /api/v1/entries?q=&layer=` | hybrid search (D47): words (any may match) and, when embeddings are on, the entry vectors nearest to `q`, fused by RRF; returns summaries, not bodies, and `match` (`hybrid`, or `words` with the reason: `embeddings_off` or the provider's error); `layer` (core, long, short) narrows it to one layer; `since` keeps only entries created after a time (D74); a kept copy hides its Inbox original (D74) |
+| `capture` | `POST /api/v1/entries` | save into an Inbox (or a named memory, for people) with kind, title, body, summary, questions, refs; an agent's `entry:<id>` ref must name an entry in the same brain (D75, 400 `unknown_ref`) |
+| `search` | `GET /api/v1/entries?q=&layer=` | hybrid search (D47): words (any may match) and, when embeddings are on, the entry vectors nearest to `q`, fused by RRF; returns summaries, not bodies, and `match` (`hybrid`, or `words` with the reason: `embeddings_off` or the provider's error); `layer` (core, long, short) narrows it to one layer; `since` keeps only entries created after a time (D75); a kept copy hides its Inbox original (D75) |
 | `context` | `GET /api/v1/entries/context?q=&type=` | the fenced context packet for a free question, across every layer: the caller's skills, Self-memory, approved rules, relevant entries (optionally of one memory `type`), what is not known |
 | `get` | `GET /api/v1/entries/:id` | one entry with its body, every version and the person's comments |
 | `list_memories` | `GET /api/v1/memories` | About me, parts of Long-term memory, Inboxes |
@@ -340,6 +340,7 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 | `request_approval` | `POST /api/v1/approvals` (`items`: up to 20 of `{kind: goal or entry, id, save_to?, memory_type?}`, `reason`) | writers; run tokens refused |
 | `approval_status` | `GET /api/v1/approvals/:id` | members of that brain |
 | | `GET /api/v1/approvals` | pending requests in the person's brains |
+| `list_approvals` | `GET /api/v1/approvals?since_hours=N` (1 to 168, D74) | every request of the last N hours in the person's brains, any status; run tokens refused |
 | | `POST /api/v1/approvals/:id/approve` (optional `items: [{id, action, save_to?, memory_type?}]`, D39, D57), `/reject` | people only, owners and editors |
 
 - Table `approval_requests` (migration 0010): the items with a **pin** each (a goal's status,

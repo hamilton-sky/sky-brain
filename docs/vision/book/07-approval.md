@@ -23,6 +23,10 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
    same reply where you asked**, and ask them to open it. Say what they will see and that it
    expires in 60 minutes. A request the person never sees is never approved.
 4. When they say they are done, call `approval_status { id }`. Do not poll in a loop.
+5. Keep working meanwhile; asking never blocks you. Before you claim a task or report one, check
+   what the person answered. Lost the id (a new chat, say)? `list_approvals` lists every request
+   of the last 24 hours (`hours` up to 168) with its status and each item's `outcome`; find yours
+   by `requested_by` and the item ids (D74).
 
 ## What the answer means
 
@@ -58,3 +62,5 @@ requests. Batch items into one request instead of asking one by one.
 - **request_approval** · writes · `items[]` (1 to 20, `{kind: goal | entry, id}`), `reason` (one
   line) → the request with `id`, `status: pending` and `approval.url`.
 - **approval_status** · read-only · `id` → the request and its status.
+- **list_approvals** · read-only · `hours?` (1 to 168, default 24) → every request of that window,
+  newest first, any status, each with `url`.

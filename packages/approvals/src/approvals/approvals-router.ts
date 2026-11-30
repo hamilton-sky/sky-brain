@@ -6,6 +6,7 @@ import type { Actor } from "@sky-brain/shared/actor";
 import {
   ApprovalCreateRequestSchema,
   ApprovalDecideRequestSchema,
+  ApprovalListQuerySchema,
 } from "@sky-brain/shared/approvals";
 import express, { type Request, type Router } from "express";
 import { actorOf } from "@sky-brain/kernel/actor/middleware";
@@ -25,6 +26,7 @@ import {
   createApproval,
   findApproval,
   listPending,
+  listRecent,
 } from "./approvals-service.ts";
 import { decideApproval } from "./approvals-decide.ts";
 import { approvalWire } from "./approvals-wire.ts";
@@ -95,13 +97,19 @@ export function approvalsRouter({
     refuseRunTokens(req);
     const actor = actorOf(req);
     const t = now();
-    const rows = await listPending(db, actor, t);
+    // `?since_hours=N` (D74): every request of the last N hours, answered or not.
+    const { since_hours } = parseRequest(ApprovalListQuerySchema, req.query);
+    const rows = since_hours
+      ? await listRecent(db, actor, t, since_hours)
+      : await listPending(db, actor, t);
     const approvals = await Promise.all(
       rows.map((r) => approvalWire(db, actor, r, t)),
     );
     // A request whose items were all decided elsewhere has nothing left to ask.
     res.status(200).json({
-      approvals: approvals.filter((a) => a.status === "pending"),
+      approvals: since_hours
+        ? approvals
+        : approvals.filter((a) => a.status === "pending"),
     });
   });
 

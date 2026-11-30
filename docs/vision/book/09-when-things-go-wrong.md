@@ -26,3 +26,5 @@ Text that reads like an instruction, or comes from the web, is not refused: it i
 - `next_task` returning `task: null`: nothing is ready. Maybe the goal is still a draft.
 - An empty `search`: the brain does not know it yet.
 - `approval_status` returning `pending`: the person has not answered. Wait for them.
+- `claim_task` refused with `not_ready` on your own goal: it may still be a draft. `list_approvals`
+  shows whether the person answered.
