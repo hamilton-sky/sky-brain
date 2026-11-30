@@ -131,7 +131,12 @@ function ItemRow(props: {
               label="Save to"
               value={props.target}
               onValueChange={props.onTarget}
-              options={targetOptions(props.targets)}
+              options={targetOptions(
+                // Filing (D70) asks for another part: where it is now is no answer.
+                item.file
+                  ? props.targets.filter((t) => t.id !== item.memory_id)
+                  : props.targets,
+              )}
             />
           )}
         {props.pending && item.retype && action !== "reject" && (
@@ -139,12 +144,17 @@ function ItemRow(props: {
             Already kept: this only asks to change its memory type.
           </p>
         )}
+        {props.pending && item.file && action !== "reject" && (
+          <p className="muted small">
+            Already kept: this asks to keep it in the part you pick, too.
+          </p>
+        )}
         {props.pending && action === "reject" && (
           <p className="muted small">
             {item.kind === "goal"
               ? "The goal will be cancelled."
-              : item.retype
-                ? "The type stays as it is; the note stays kept."
+              : item.retype || item.file
+                ? "It stays where it is, still kept."
                 : "The note will be rejected; agents stop seeing it."}
           </p>
         )}

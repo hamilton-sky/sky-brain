@@ -120,6 +120,8 @@ export interface ApprovalItem {
   memory_type: MemoryType | null;
   /** True when the item only asks to re-type an approved entry. */
   retype: boolean;
+  /** True when the item only asks to keep an approved entry in another memory (D70). */
+  file: boolean;
   /** After a decision: what happened to this item. */
   outcome: "approved" | "rejected" | "skipped" | null;
   /** When kept in another memory: the person's new entry there. */

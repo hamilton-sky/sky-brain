@@ -119,7 +119,9 @@ The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 
    memory (`save_to`), a project's Board (`propose_goal` or `add_tasks`), a Self-memory
    suggestion, or let it fade (leave it out).
 5. One `request_approval` with an item per entry, each with `save_to` and `memory_type`, and give
-   the person the link. Skipped items stay in the Inbox and fade.
+   the person the link. Skipped items stay in the Inbox and fade. Items the person already
+   approved in the Inbox can be routed the same way: `save_to` on an approved entry asks to keep
+   it in that part too.
 
 ## sort-long-term: the Librarian keeps Long-term memory in order
 1. `role { slug: "librarian" }`
@@ -128,7 +130,9 @@ The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 
    `request_approval` (it works on approved entries too; a yes is the person's new version).
 4. Duplicates, stale entries and missing links: `capture { kind: "observation", refs: [ids] }`
    with the merge, archive or link you propose. Never delete.
-5. Lessons the Coach proposed, once approved: suggest the part of Long-term memory they belong in.
+5. Lessons the Coach proposed, once approved: one `request_approval` with an item
+   `{ kind: "entry", id, save_to: <part of Long-term memory> }` per lesson. They are approved
+   already, so a yes keeps them in that part; a no leaves them in the Inbox.
 
 ## file-goal: the Librarian files a done goal in Long-term memory
 The person pressed "Send to long-term memory" on a done goal; the job names the goal.

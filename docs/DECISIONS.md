@@ -1124,3 +1124,20 @@ loaded in one call is gone at the next. The app part of the signature still come
 REST check runs unchanged, and human-only actions stay human-only. A Keeper's signed writes count
 as the Keeper's own, so they do not queue another Keeper job (D60).
 **Keeps:** D26, D55. **Changes:** D25's "one role per app".
+
+### D70. An agent may ask to file an approved entry in another memory
+
+**Date:** 2026-11-30. **Decided by:** shammai ("do that": the Librarian files, after an approval,
+into Long-term memory; the Secretary proposes where each Inbox item goes), after the Librarian
+could not move the 4 Coach lessons shammai had already approved (409 `invalid_state`).
+**Decision:** `request_approval` accepts an approved entry with `save_to` a memory other than its
+own (a file item, `file: true` on the request). On the approval page it reads "Already kept: this
+asks to keep it in the part you pick, too", with Save to (the part it is in is not offered). A yes
+keeps the person's own copy there, exactly as Save to does for a proposed entry (D39): approved,
+authored by the person, with an `entry:<id>` ref back. A no leaves the entry where it is, still
+approved. With no `save_to`, or `save_to` its own memory, an approved entry is still refused
+unless it asks only for a `memory_type` (D57).
+**Why:** the Secretary routes the Inbox and the Librarian files into Long-term memory, but an
+item the person approved in the Inbox first had no way out. The person's yes on the page is the
+only thing that files it (hard rule 3); the agent only asks.
+**Keeps:** D31, D39, D57.

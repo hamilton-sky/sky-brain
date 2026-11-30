@@ -79,7 +79,8 @@ function planOf(row: ApprovalRow, body: ApprovalDecideRequest): Plan[] {
     return {
       item,
       action: c?.action ?? "skip",
-      saveTo: c?.save_to,
+      // A filing item (D70) asks only where to keep it: the asker's memory unless the person picks.
+      saveTo: c?.save_to ?? (item.file ? item.saveTo : undefined),
       memoryType:
         c?.memory_type === undefined ? item.memoryType : c.memory_type,
     };
@@ -187,6 +188,13 @@ async function apply(
     if (action === "approve") await retype(tx, actor, item.id, p, now);
     return { ...item, outcome: action === "approve" ? "approved" : "rejected" };
   }
+  if (item.file) {
+    // Already approved: a yes keeps the person's own copy in the chosen memory (D70); a no
+    // leaves the entry where it is, still approved.
+    if (action === "reject") return { ...item, outcome: "rejected" };
+    await retype(tx, actor, item.id, p, now);
+    return kept(item, await keepIn(tx, actor, item.id, p.saveTo!, now));
+  }
   if (action === "reject") {
     await setTrustInTx(tx, actor, item.id, "rejected");
     return { ...item, outcome: "rejected" };
@@ -197,12 +205,14 @@ async function apply(
     p.saveTo === undefined
       ? undefined
       : await keepIn(tx, actor, item.id, p.saveTo, now);
-  return {
-    ...item,
-    outcome: "approved",
-    ...(savedAs ? { savedAs } : {}),
-  };
+  return kept(item, savedAs);
 }
+
+const kept = (item: PinnedItem, savedAs: string | undefined): PinnedItem => ({
+  ...item,
+  outcome: "approved",
+  ...(savedAs ? { savedAs } : {}),
+});
 
 export async function decideApproval(
   db: Db,
