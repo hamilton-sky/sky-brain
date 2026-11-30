@@ -23,6 +23,8 @@ export interface PinnedItem {
   retype?: boolean;
   /** The entry was approved already: the item only asks to keep it in `saveTo` (D70). */
   file?: boolean;
+  /** A done goal: the item asks to archive it (D73). */
+  archive?: boolean;
   /** Set when decided: what the person did with this item. */
   outcome?: "approved" | "rejected" | "skipped";
   /** When kept in another memory: the person's new entry there. */

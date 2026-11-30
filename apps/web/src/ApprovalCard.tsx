@@ -35,6 +35,18 @@ const OUTCOME: Record<NonNullable<ApprovalItem["outcome"]>, string> = {
   skipped: "Left as it was",
 };
 
+/** An archive item (D73) reads "Archived"; a no on it leaves the goal on the Board. */
+function outcomeText(item: ApprovalItem, already: boolean): string {
+  const o = item.outcome!;
+  const word =
+    item.archive && o === "approved"
+      ? "Archived"
+      : item.archive && o === "rejected"
+        ? "Kept on the Board"
+        : OUTCOME[o];
+  return already ? `Already ${word.toLowerCase()}` : word;
+}
+
 const LAYER_WORD: Record<ApprovalTarget["layer"], string> = {
   core: "Self-memory",
   long: "Long-term memory",
@@ -97,7 +109,11 @@ function ItemRow(props: {
       <div className="approval-item-main">
         <div className="approval-item-title">
           <Badge tone="neutral">
-            {item.kind === "goal" ? "Goal" : "Memory"}
+            {item.archive
+              ? "Archive"
+              : item.kind === "goal"
+                ? "Goal"
+                : "Memory"}
           </Badge>
           <span className="t">{item.title}</span>
           {item.kind === "entry" &&
@@ -115,9 +131,7 @@ function ItemRow(props: {
           )}
           {item.outcome && (
             <Badge tone={item.outcome === "approved" ? "accent" : "neutral"}>
-              {props.pending || props.elsewhere
-                ? `Already ${OUTCOME[item.outcome].toLowerCase()}`
-                : OUTCOME[item.outcome]}
+              {outcomeText(item, props.pending || props.elsewhere)}
             </Badge>
           )}
         </div>
@@ -152,11 +166,13 @@ function ItemRow(props: {
         )}
         {props.pending && action === "reject" && (
           <p className="muted small">
-            {item.kind === "goal"
-              ? "The goal will be cancelled."
-              : item.retype || item.file
-                ? "It stays where it is, still kept."
-                : "The note will be rejected; agents stop seeing it."}
+            {item.archive
+              ? "It stays on the Board as it is."
+              : item.kind === "goal"
+                ? "The goal will be cancelled."
+                : item.retype || item.file
+                  ? "It stays where it is, still kept."
+                  : "The note will be rejected; agents stop seeing it."}
           </p>
         )}
       </div>
@@ -264,6 +280,12 @@ export function ApprovalCard(props: {
         Asked by {agentLabel(approval.requested_by)}
         {pending && ` · expires in ${minutesLeft(approval)} min`}
       </p>
+      {pending && approval.items.some((i) => i.archive) && (
+        <p className="muted small">
+          These goals are done and filed in Long-term memory. A yes takes each
+          ticked goal off the Board; Unarchive brings it back.
+        </p>
+      )}
       {elsewhere && (
         <p className="muted">
           You already decided this on the board, so there is nothing left to

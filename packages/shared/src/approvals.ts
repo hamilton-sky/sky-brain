@@ -37,6 +37,15 @@ export const ApprovalItemSchema = z
      * re-type it; the person's yes is their own new version.
      */
     memory_type: z.enum(MEMORY_TYPES).optional(),
+    /**
+     * Goals only (D73): asks to archive a goal whose tasks are all done. The person's yes
+     * archives it (it leaves the Board); a no leaves it where it is.
+     */
+    archive: z.literal(true).optional(),
+  })
+  .refine((i) => i.kind === "goal" || i.archive === undefined, {
+    message: "Only a goal is archived.",
+    path: ["archive"],
   })
   .refine((i) => i.kind === "entry" || i.save_to === undefined, {
     message: "Only an entry can be saved to a memory.",
@@ -122,6 +131,8 @@ export interface ApprovalItem {
   retype: boolean;
   /** True when the item only asks to keep an approved entry in another memory (D70). */
   file: boolean;
+  /** True when the item asks to archive a done goal (D73). */
+  archive: boolean;
   /** After a decision: what happened to this item. */
   outcome: "approved" | "rejected" | "skipped" | null;
   /** When kept in another memory: the person's new entry there. */

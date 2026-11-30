@@ -31,6 +31,7 @@ import {
   cancelGoal,
   findGoal,
 } from "@sky-brain/board/tasks/goals-service";
+import { setArchived } from "@sky-brain/board/tasks/goal-archive";
 import { bestEffort } from "@sky-brain/board/keepers/keeper-jobs";
 import { afterKept } from "@sky-brain/board/keepers/keeper-triggers";
 import {
@@ -179,6 +180,14 @@ async function apply(
   if (action === "skip") return { ...item, outcome: "skipped" };
   if (item.kind === "goal") {
     const { goal } = await findGoal(tx, actor, item.id, true);
+    if (item.archive) {
+      // D73: a yes archives the done goal; a no leaves it on the Board as it is.
+      if (action === "approve") await setArchived(tx, actor, goal, true, now);
+      return {
+        ...item,
+        outcome: action === "approve" ? "approved" : "rejected",
+      };
+    }
     if (action === "approve") await approveGoal(tx, actor, goal, now);
     else await cancelGoal(tx, actor, goal, now);
     return { ...item, outcome: action === "approve" ? "approved" : "rejected" };

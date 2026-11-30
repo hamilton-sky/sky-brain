@@ -94,7 +94,7 @@ export function fileGoalJob(goal: { id: string; title: string }): KeeperJob {
   return {
     keeper: "librarian",
     title: short(`File the done goal in Long-term memory: ${goal.title}`),
-    body: `Follow the book recipe file-goal as the Librarian (role librarian) for goal ${goal.id}: read it with get_goal, capture one summary of what was done and learned, and send one request_approval with the notebook (save_to) and memory_type you propose. ${DONE}`,
+    body: `Follow the book recipe file-goal as the Librarian (role librarian) for goal ${goal.id}: read it with get_goal, capture one summary of what was done and learned, and send one request_approval with the part of Long-term memory (save_to) and memory_type you propose; once it is kept, ask to archive the done goals (recipe archive-done-goals). ${DONE}`,
     refs: [`goal:${goal.id}`],
   };
 }

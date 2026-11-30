@@ -1173,3 +1173,20 @@ the yes with the person and makes it one tap. Rules the person writes for themse
 Coach lessons") are a possible later step, not part of this.
 **Keeps:** D31, D39, D65. **Changes:** D65's "five new Inbox items queue a job" now waits for the
 day to pass.
+
+### D73. The Librarian may ask, in one request, to archive done goals
+
+**Date:** 2026-11-30. **Decided by:** shammai ("let the Librarian send you a single approval card
+that archives them all"), offered against an "Archive all done" button.
+**Decision:** `request_approval` takes a goal item with `archive: true`. It may name only a goal
+that is approved, has tasks that are all done, is not archived and is not a Keeper's own goal
+(else 409); everything else about the request is as D31 and D39 (up to 20 items, pinned, 60
+minutes, item by item, works with Approve all from D72). The person's yes archives each ticked
+goal through the same code as the Board's own Archive (D60), so Unarchive brings it back; a no
+leaves the goal on the Board as it is. A goal archived on the Board meanwhile reads as already
+archived; any other change (a new task, say) blocks the request, and nothing is applied. The book
+gets a recipe, `archive-done-goals`: the Librarian lists done goals already filed in Long-term
+memory and asks once for all of them; `file-goal` ends by pointing to it.
+**Why not a button:** a button would archive without the Librarian checking each goal is filed;
+the request keeps the yes with the person and shows what will leave the Board.
+**Keeps:** hard rule 3 (agents never archive; only the person's yes does), D31, D39, D60, D72.

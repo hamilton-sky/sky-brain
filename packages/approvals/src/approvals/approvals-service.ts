@@ -24,6 +24,7 @@ import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { findEntry } from "@sky-brain/memory/entries-service";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
 import { findGoal } from "@sky-brain/board/tasks/goals-service";
+import { assertDoneGoal } from "@sky-brain/board/tasks/goal-archive";
 import { findMemory, type MemoryRow } from "@sky-brain/memory/memories";
 
 export type ApprovalRow = typeof approvalRequests.$inferSelect;
@@ -92,11 +93,37 @@ async function resolveItems(
   db: Db,
   actor: Actor,
   body: ApprovalCreateRequest,
+  now: Date,
 ): Promise<{ workspaceId: string; role: Role; pinned: PinnedItem[] }> {
   const found: { workspaceId: string; role: Role; item: PinnedItem }[] = [];
   for (const ref of body.items) {
     if (ref.kind === "goal") {
       const { goal, role } = await findGoal(db, actor, ref.id);
+      if (ref.archive) {
+        // D73: a done goal, still on the Board, may be asked about only to archive it.
+        if (goal.archivedAt !== null) {
+          throw new HttpError(
+            409,
+            "invalid_state",
+            "The goal is already archived.",
+            {
+              field: `item:${ref.id}`,
+            },
+          );
+        }
+        await assertDoneGoal(db, actor, goal, now, "archived");
+        found.push({
+          workspaceId: goal.workspaceId,
+          role,
+          item: {
+            kind: "goal",
+            id: ref.id,
+            archive: true,
+            pin: (await goalPin(db, ref.id))!,
+          },
+        });
+        continue;
+      }
       if (goal.status !== "draft") {
         throw new HttpError(
           409,
@@ -177,7 +204,12 @@ export async function createApproval(
   assertWriter: (role: Role) => void,
   now: Date,
 ): Promise<ApprovalRow> {
-  const { workspaceId, role, pinned } = await resolveItems(db, actor, body);
+  const { workspaceId, role, pinned } = await resolveItems(
+    db,
+    actor,
+    body,
+    now,
+  );
   assertWriter(role);
   const author = actor.kind === "human" ? actor.user_id : actor.agent_id;
   const [open] = await db

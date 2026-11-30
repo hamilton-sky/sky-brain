@@ -144,7 +144,24 @@ The person pressed "Send to long-term memory" on a done goal; the job names the 
    what was learned, in a few paragraphs. A decision worth its own entry: a second capture, kind
    `decision`, `memory_type: "semantic"`.
 5. One `request_approval` with an item per entry, each with `save_to` (the part) and
-   `memory_type`, and give the person the link. Once kept, they may archive the goal.
+   `memory_type`, and give the person the link.
+6. Once the person kept the summary, ask to archive the goal: `recipe:archive-done-goals`. Put
+   every done goal that is filed and still on the Board in that one request, not one per goal.
+
+## archive-done-goals: the Librarian asks once to clear done goals off the Board (D73)
+Only the person archives. You ask once, with every goal in one request.
+1. `role { slug: "librarian" }`
+2. `list_projects`, then `list_goals { project_id }` for each project but `keepers`: take the
+   approved goals whose tasks are all done and that are not archived.
+3. Keep only goals already filed in Long-term memory: `search { q: "<goal title>", layer: "long" }`
+   finds its approved summary (a `goal:<id>` ref). A goal not filed yet: run `file-goal` first.
+4. One `request_approval { items: [{ kind: "goal", id, archive: true }, ...], reason: "Archive N
+   done goals; each is filed in Long-term memory" }`, up to 20 goals (more: a second request
+   after the first is answered). Give the person the link.
+5. Their yes archives each goal they left ticked (it leaves the Board; Unarchive brings it back);
+   a no leaves it on the Board as it is.
+Pitfall: a goal with work left, a draft, a Keeper's own goal or one already archived is refused
+(409). A goal that changes before the person answers blocks the request; ask again.
 
 ## goal-debrief: the Coach looks back on a finished goal
 Run it in the same session as the report of the goal's last task.
