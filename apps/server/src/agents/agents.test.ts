@@ -92,7 +92,13 @@ describe("agent profiles", () => {
       "po",
     ]);
     expect(list.body.apps).toEqual([
-      { client_id: APP, name: "Claude", profile_id: null, hat_id: null },
+      {
+        client_id: APP,
+        name: "Claude",
+        profile_id: null,
+        profile_ids: [],
+        hat_id: null,
+      },
     ]);
   });
 
@@ -155,6 +161,56 @@ describe("agent profiles", () => {
     expect(unbind.status).toBe(200);
     const after = await server.as(human("ann")).get("/api/v1/agents");
     expect(after.body.apps[0].profile_id).toBeNull();
+  });
+
+  it("a person lets one app hold several roles, only their own (D69)", async () => {
+    const make = async (slug: string, who = "ann") =>
+      (
+        await server.as(human(who)).post("/api/v1/agents/profiles", {
+          slug,
+          display_name: slug,
+          kind: "steward",
+        })
+      ).body.profile.id as string;
+    const secretary = await make("secretary");
+    const librarian = await make("librarian");
+    const ok = await server.as(human("ann")).post("/api/v1/agents/bind", {
+      client_id: APP,
+      profile_ids: [secretary, librarian],
+    });
+    expect(ok.status).toBe(200);
+    const list = await server.as(human("ann")).get("/api/v1/agents");
+    expect(list.body.apps[0].profile_ids.sort()).toEqual(
+      [secretary, librarian].sort(),
+    );
+    // Several roles: no fixed one.
+    expect(list.body.apps[0].profile_id).toBeNull();
+
+    // Another person's role is refused, and nothing changes.
+    await seedPersonWithApp("cat", APP);
+    const theirs = await make("spy", "cat");
+    const refused = await server.as(human("ann")).post("/api/v1/agents/bind", {
+      client_id: APP,
+      profile_ids: [secretary, theirs],
+    });
+    expect(refused.status).toBe(404);
+    const still = await server.as(human("ann")).get("/api/v1/agents");
+    expect(still.body.apps[0].profile_ids).toHaveLength(2);
+
+    // An agent cannot set them.
+    const byAgent = await server.as(agent("ann")).post("/api/v1/agents/bind", {
+      client_id: APP,
+      profile_ids: [secretary],
+    });
+    expect(byAgent.status).toBe(403);
+
+    const none = await server
+      .as(human("ann"))
+      .post("/api/v1/agents/bind", { client_id: APP, profile_ids: [] });
+    expect(none.status).toBe(200);
+    for (const id of [secretary, librarian]) {
+      await server.as(human("ann")).delete(`/api/v1/agents/profiles/${id}`);
+    }
   });
 
   it("deleting a profile unbinds its apps", async () => {

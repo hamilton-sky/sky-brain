@@ -1,5 +1,7 @@
 // Agent profiles (docs/vision/AGENTS.md, D25 part 1). A profile belongs to one person; a binding
-// says which profile an app the person connected acts as. Only people write either table.
+// says which profile an app the person connected may act as. An app may hold several (D69): one
+// binding is a fixed role, several are the roles it may sign its writes with. Only people write
+// either table.
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -55,7 +57,7 @@ export const agentBindings = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    primaryKey({ columns: [t.userId, t.clientId] }),
+    primaryKey({ columns: [t.userId, t.clientId, t.profileId] }),
     // A binding can only point at a profile of the same person; deleting it unbinds.
     foreignKey({
       name: "agent_bindings_profile_of_user_fk",

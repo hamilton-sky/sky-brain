@@ -7,7 +7,7 @@ import type {
   ConnectedApp,
 } from "@sky-brain/shared/agents";
 import type { Actor } from "@sky-brain/shared/actor";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import {
   agentBindings,
@@ -79,7 +79,7 @@ export async function deleteProfile(
   return rows.length > 0;
 }
 
-/** The apps the person allowed on the consent page, with the profile each acts as. */
+/** The apps the person allowed on the consent page, with the roles each acts as (D69). */
 export async function listConnectedApps(
   db: DbOrTx,
   person: string,
@@ -88,18 +88,10 @@ export async function listConnectedApps(
     .selectDistinct({
       clientId: oauthConsent.clientId,
       name: oauthClient.name,
-      profileId: agentBindings.profileId,
       hatId: hatBindings.hatId,
     })
     .from(oauthConsent)
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
-    .leftJoin(
-      agentBindings,
-      and(
-        eq(agentBindings.userId, person),
-        eq(agentBindings.clientId, oauthConsent.clientId),
-      ),
-    )
     .leftJoin(
       hatBindings,
       and(
@@ -109,12 +101,27 @@ export async function listConnectedApps(
     )
     .where(eq(oauthConsent.userId, person))
     .orderBy(asc(oauthConsent.clientId));
-  return rows.map((r) => ({
-    client_id: r.clientId,
-    name: r.name,
-    profile_id: r.profileId,
-    hat_id: r.hatId,
-  }));
+  const roles = await db
+    .select({
+      clientId: agentBindings.clientId,
+      profileId: agentBindings.profileId,
+    })
+    .from(agentBindings)
+    .innerJoin(agentProfiles, eq(agentProfiles.id, agentBindings.profileId))
+    .where(eq(agentBindings.userId, person))
+    .orderBy(asc(agentProfiles.createdAt), asc(agentProfiles.slug));
+  return rows.map((r) => {
+    const ids = roles
+      .filter((b) => b.clientId === r.clientId)
+      .map((b) => b.profileId);
+    return {
+      client_id: r.clientId,
+      name: r.name,
+      profile_id: ids.length === 1 ? ids[0]! : null,
+      profile_ids: ids,
+      hat_id: r.hatId,
+    };
+  });
 }
 
 /** Whether the person allowed this app on the consent page: only then may they bind it. */
@@ -136,18 +143,32 @@ export async function hasConsented(
 export type BindResult = "bound" | "unbound" | "no_app" | "no_profile";
 
 /**
- * Bind an app the person consented to one of their profiles, or unbind it (`null`). The
- * composite foreign key also refuses another person's profile.
+ * Set the roles an app the person consented to may act as (D69): one is a fixed role, several
+ * are the roles it may sign its writes with, none is back to the Guest agent. Every role must be
+ * the person's own; the composite foreign key refuses another person's profile too.
  */
-export async function bindApp(
+export async function setAppRoles(
   db: DbOrTx,
   person: string,
   clientId: string,
-  profileId: string | null,
+  profileIds: readonly string[],
 ): Promise<BindResult> {
   if (!(await hasConsented(db, person, clientId))) return "no_app";
-  if (profileId === null) {
-    await db
+  const wanted = [...new Set(profileIds)];
+  if (wanted.length > 0) {
+    const own = await db
+      .select({ id: agentProfiles.id })
+      .from(agentProfiles)
+      .where(
+        and(
+          inArray(agentProfiles.id, wanted),
+          eq(agentProfiles.userId, person),
+        ),
+      );
+    if (own.length !== wanted.length) return "no_profile";
+  }
+  await db.transaction(async (tx) => {
+    await tx
       .delete(agentBindings)
       .where(
         and(
@@ -155,32 +176,34 @@ export async function bindApp(
           eq(agentBindings.clientId, clientId),
         ),
       );
-    return "unbound";
-  }
-  const [profile] = await db
-    .select({ id: agentProfiles.id })
-    .from(agentProfiles)
-    .where(
-      and(eq(agentProfiles.id, profileId), eq(agentProfiles.userId, person)),
-    );
-  if (!profile) return "no_profile";
-  await db
-    .insert(agentBindings)
-    .values({ userId: person, clientId, profileId })
-    .onConflictDoUpdate({
-      target: [agentBindings.userId, agentBindings.clientId],
-      set: { profileId, createdAt: new Date() },
-    });
-  return "bound";
+    if (wanted.length > 0) {
+      await tx
+        .insert(agentBindings)
+        .values(
+          wanted.map((profileId) => ({ userId: person, clientId, profileId })),
+        );
+    }
+  });
+  return wanted.length > 0 ? "bound" : "unbound";
 }
 
-/** The profile the person bound this app to; undefined for the Guest agent. */
-export async function boundProfile(
+/** Bind an app to one role, or (`null`) back to the Guest agent. */
+export function bindApp(
   db: DbOrTx,
   person: string,
   clientId: string,
-): Promise<AgentProfileRef | undefined> {
-  const [row] = await db
+  profileId: string | null,
+): Promise<BindResult> {
+  return setAppRoles(db, person, clientId, profileId ? [profileId] : []);
+}
+
+/** Every role the person allowed this app (D69), oldest first; empty for the Guest agent. */
+export async function appRoles(
+  db: DbOrTx,
+  person: string,
+  clientId: string,
+): Promise<AgentProfileRef[]> {
+  return db
     .select({
       id: agentProfiles.id,
       slug: agentProfiles.slug,
@@ -199,8 +222,8 @@ export async function boundProfile(
         eq(agentBindings.userId, person),
         eq(agentBindings.clientId, clientId),
       ),
-    );
-  return row;
+    )
+    .orderBy(asc(agentProfiles.createdAt), asc(agentProfiles.slug));
 }
 
 /**

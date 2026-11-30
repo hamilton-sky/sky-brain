@@ -11,7 +11,7 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 1. Make the thing first: a draft goal (`propose_goal`) or a proposed entry (`capture`).
 2. `request_approval { items: [{ kind: "goal" | "entry", id, save_to?, memory_type? }], reason }`.
    Up to 20 items in one request. `reason` is one line: why these should be approved. For an
-   entry, `save_to` is a memory_id you suggest keeping it in (a notebook in Long-term memory, or
+   entry, `save_to` is a memory_id you suggest keeping it in (a part of Long-term memory, or
    Self-memory for a fact about the person) and `memory_type` the type you suggest; the person
    sees both preselected and may pick others. An entry that is already approved can be asked
    about only with a `memory_type`: a yes changes only its type, a no leaves it as it was.

@@ -7,14 +7,22 @@ import { agentMenu } from "../agents/agent-roster.ts";
 import { and, asc, eq } from "drizzle-orm";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
+import type { AppSigning } from "./role-signing.ts";
 import { hats, members, user, workspaces } from "@sky-brain/db/schema";
 
 export interface Whoami {
   email: string;
   user_id: string;
   workspaces: { id: string; name: string; role: string }[];
-  /** For an agent: its id and the profile its person bound it to (null: the Guest agent). */
-  agent?: { agent_id: string; profile: AgentProfileRef | null };
+  /**
+   * For an agent: its id, its fixed role (null: none), and the roles its writes may be signed
+   * with by passing `role` (D69); empty means any role of the person's.
+   */
+  agent?: {
+    agent_id: string;
+    profile: AgentProfileRef | null;
+    roles: AgentProfileRef[];
+  };
   /**
    * For an agent (D44, D64): the identity its app is bound to (null: none), and the identities it
    * may work under. Identities are stored as hats. Under a bound identity that is the bound one
@@ -48,7 +56,11 @@ async function hatsFor(db: Db, actor: Actor & { kind: "agent" }) {
   return actor.hat ? rows.filter((h) => h.id === actor.hat!.id) : rows;
 }
 
-export async function whoami(db: Db, actor: Actor): Promise<Whoami> {
+export async function whoami(
+  db: Db,
+  actor: Actor,
+  app?: AppSigning,
+): Promise<Whoami> {
   const person = personOf(actor);
   const [row] = await db
     .select({ email: user.email })
@@ -69,15 +81,29 @@ export async function whoami(db: Db, actor: Actor): Promise<Whoami> {
     workspaces: rows,
   };
   if (actor.kind === "agent") {
-    result.agent = { agent_id: actor.agent_id, profile: actor.profile ?? null };
+    const roles = app?.roles ?? (actor.profile ? [actor.profile] : []);
+    result.agent = {
+      agent_id: actor.agent_id,
+      profile: actor.profile ?? null,
+      roles,
+    };
     result.identity = actor.hat ?? null;
     result.identities = await hatsFor(db, actor);
-    result.menu = await agentMenu(db, actor);
+    result.menu = await agentMenu(
+      db,
+      actor,
+      roles.map((r) => r.slug),
+    );
   }
   return result;
 }
 
-export function registerWhoami(server: McpServer, db: Db, actor: Actor): void {
+export function registerWhoami(
+  server: McpServer,
+  db: Db,
+  actor: Actor,
+  app?: AppSigning,
+): void {
   server.registerTool(
     "whoami",
     {
@@ -85,7 +111,8 @@ export function registerWhoami(server: McpServer, db: Db, actor: Actor): void {
       description:
         "Connection check: returns the email of the person this connection acts for and " +
         "every sky-brain workspace they belong to, with their role in each, and the agent profile " +
-        "(role) the person bound this app to, or null for the Guest agent; and the person's " +
+        "(role) the person bound this app to, or null for the Guest agent, and `agent.roles`: the " +
+        "roles this app may sign its writes with by passing `role` (empty: any); and the person's " +
         "identities (Parent, Husband, Engineer...) with the identity this app is bound to, if any; " +
         "and `menu`: each identity " +
         "with its Workers plus the Keepers, to offer the person at the start of a session " +
@@ -93,7 +120,7 @@ export function registerWhoami(server: McpServer, db: Db, actor: Actor): void {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
-      const result = await whoami(db, actor);
+      const result = await whoami(db, actor, app);
       return {
         content: [{ type: "text", text: JSON.stringify(result) }],
         structuredContent: { ...result },

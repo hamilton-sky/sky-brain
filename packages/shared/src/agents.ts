@@ -37,11 +37,26 @@ export type AgentProfileUpdateRequest = z.infer<
   typeof AgentProfileUpdateRequestSchema
 >;
 
-/** Bind a connected app to a profile, or (`profile_id: null`) back to the Guest agent. */
-export const AgentBindRequestSchema = z.strictObject({
-  client_id: z.string().min(1).max(2048),
-  profile_id: IdSchema.nullable(),
-});
+/** How many roles one app may hold (D69). */
+export const APP_ROLES_MAX = 20;
+
+/**
+ * Bind a connected app to its roles. `profile_ids` (D69): the roles it may sign its writes with,
+ * where one is a fixed role and none is back to the Guest agent. `profile_id` is the older form
+ * for one role (or `null` for none); a request sends one of the two.
+ */
+export const AgentBindRequestSchema = z
+  .strictObject({
+    client_id: z.string().min(1).max(2048),
+    profile_id: IdSchema.nullable().optional(),
+    profile_ids: z.array(IdSchema).max(APP_ROLES_MAX).optional(),
+  })
+  .refine(
+    (b) => (b.profile_id === undefined) !== (b.profile_ids === undefined),
+    {
+      message: "Send profile_ids or profile_id, not both.",
+    },
+  );
 export type AgentBindRequest = z.infer<typeof AgentBindRequestSchema>;
 
 export interface AgentProfile {
@@ -82,11 +97,14 @@ export interface AgentMenu {
   suggested: string | null;
 }
 
-/** An app the person allowed on the consent page, and the profile it acts as. */
+/** An app the person allowed on the consent page, and the roles it acts as. */
 export interface ConnectedApp {
   client_id: string;
   name: string | null;
+  /** Its fixed role: set only when it holds exactly one. */
   profile_id: string | null;
+  /** Every role it may sign its writes with (D69); empty for the Guest agent. */
+  profile_ids: string[];
   /** The hat the app always works under (D42), or null for none. */
   hat_id: string | null;
 }

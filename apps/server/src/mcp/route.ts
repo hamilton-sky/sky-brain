@@ -12,7 +12,7 @@ import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import type { Push } from "@sky-brain/approvals/push/push";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import { boundHat, withHat } from "../agents/hats.ts";
-import { boundProfile, withProfile } from "../agents/profiles.ts";
+import { appRoles, withProfile } from "../agents/profiles.ts";
 import { actorFromMcpClaims } from "./actor.ts";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { mcpServerFactory } from "./server.ts";
@@ -65,10 +65,16 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
       // the client (hard rule 2).
       const person = personOf(client);
       const azp = claims.azp as string;
+      // One role is a fixed role; several are the roles its writes may be signed with (D69).
+      const roles = await appRoles(o.db, person, azp);
       const actor = withHat(
-        withProfile(client, await boundProfile(o.db, person, azp)),
+        withProfile(client, roles.length === 1 ? roles[0] : undefined),
         await boundHat(o.db, person, azp),
       );
+      const app =
+        client.kind === "agent"
+          ? { clientAgentId: client.agent_id, roles }
+          : undefined;
       const scope = typeof claims.scope === "string" ? claims.scope : "";
       // Never the raw token: tools get the actor, the client and the scopes only.
       return mcp.fetch(request, {
@@ -76,7 +82,7 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
           token: "",
           clientId: claims.azp as string,
           scopes: scope.split(" ").filter(Boolean),
-          extra: { actor },
+          extra: { actor, app },
         },
       });
     },

@@ -177,6 +177,8 @@ export async function profileActivity(
 export async function agentMenu(
   db: DbOrTx,
   actor: Actor & { kind: "agent" },
+  /** The roles the app may act as (D69); empty: all of the person's. */
+  allowed: readonly string[] = actor.profile ? [actor.profile.slug] : [],
 ): Promise<AgentMenu> {
   const person = actor.on_behalf_of;
   const profiles = await db
@@ -196,7 +198,7 @@ export async function agentMenu(
   });
   const bound = actor.profile?.slug;
   const mine = (p: (typeof profiles)[number]) =>
-    bound === undefined || p.slug === bound;
+    allowed.length === 0 || allowed.includes(p.slug);
   const hatsShown = actor.hat
     ? owned.filter((h) => h.id === actor.hat!.id)
     : owned;

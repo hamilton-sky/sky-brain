@@ -241,6 +241,12 @@ export interface WhoamiResult {
   agent?: {
     agent_id: string;
     profile: { id: string; slug: string; display_name: string } | null;
+    roles: { id: string; slug: string; display_name: string }[];
+  };
+  menu?: {
+    keepers: { slug: string }[];
+    no_identity: { slug: string }[];
+    suggested: string | null;
   };
   identity?: { id: string; slug: string; name: string } | null;
   identities?: {
@@ -286,11 +292,18 @@ export function expectChallenge(server: AuthTestServer, res: BrowserResponse) {
 
 /** `tools/list` as `token`: the tool names. */
 export async function toolNames(server: AuthTestServer, token: string) {
+  return (await listTools(server, token)).map((t) => t.name);
+}
+
+/** `tools/list` as `token`: each tool's name and input schema. */
+export async function listTools(server: AuthTestServer, token: string) {
   await mcpInitialize(server, token);
   const res = await mcpPost(server, token, "tools/list", {});
   return (
-    rpcResult(res).result as unknown as { tools: { name: string }[] }
-  ).tools.map((t) => t.name);
+    rpcResult(res).result as unknown as {
+      tools: { name: string; inputSchema: { properties?: object } }[];
+    }
+  ).tools;
 }
 
 /** Signs each name in through the claude.ai flow; returns their access tokens by name. */

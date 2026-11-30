@@ -95,7 +95,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     useWhen:
       'looking up what the brain knows: facts about the person (Self-memory), past decisions (Long-term memory), recent items (Inbox). To go through a whole layer ("my inbox"), leave out q and pass layer.',
     pitfalls:
-      "results are summaries: use get for the full body or the history. Weigh trust: approved is truth, proposed is a guess. For one layer pass layer (core, long or short); for one Notebook, its memory_id from list_memories. For context across layers, use context.",
+      "results are summaries: use get for the full body or the history. Weigh trust: approved is truth, proposed is a guess. For one layer pass layer (core, long or short); for one part of Long-term memory, its memory_id from list_memories. For context across layers, use context.",
   },
   get: {
     useWhen:
@@ -120,7 +120,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     useWhen:
       'the person picks a role from whoami\'s menu, or asks you to work as one ("be the Librarian", "work as the Builder").',
     pitfalls:
-      "a role changes how you work, not who you are: writes stay signed by the app's bound role, and a bound app cannot switch.",
+      'a role adds no rights. Pass role: "<slug>" on each write so it is signed as that role; an app the person limited to some roles can load only those.',
   },
 };
 

@@ -151,7 +151,14 @@ export function GoalPanel(props: {
               tasks={tasks}
               renderTask={(t, i) => (
                 <ol className="steps">
-                  <Step task={t} index={i} all={tasks} busy={busy} act={act} />
+                  <Step
+                    task={t}
+                    index={i}
+                    all={tasks}
+                    busy={busy}
+                    act={act}
+                    defaultOpen
+                  />
                 </ol>
               )}
             />

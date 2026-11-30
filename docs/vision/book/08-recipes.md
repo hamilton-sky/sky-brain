@@ -25,6 +25,9 @@ record made at the end.
 5. `request_approval { items: [{ kind: "goal", id }] }`, and in the same reply send the person the
    link, what it approves and that it expires in 60 minutes. Keep working on what they asked
    for: the board records the work, it does not hold it up.
+   Check `approval_status { id }` at natural steps, not on a timer: before you claim each task
+   and after you report one. `claim_task` is refused while the goal is a draft, so nothing runs
+   unapproved. Expired before they answered: ask again with a new link.
 6. As you work, take each task from the board: `claim_task { task_id, branch }` **before** you start it (or
    `next_task` to find it), `renew_task` while it runs, and `report_task { outcome: "done", proof,
    lessons? }` as soon as it is done. Never do all the work first and report every task at the
@@ -80,8 +83,9 @@ record made at the end.
 3. Otherwise show the person a short menu (each identity with its Workers, then the Keepers), mark the
    one that fits their request, and let them pick or name another.
 4. `role { slug }` for the pick: follow its instructions and skills; pass the identity on memory calls.
-5. The person may say "be the Librarian" at any time: `role` again. Your writes are still signed
-   by the app's own binding, and a role adds no rights.
+5. Pass `role: "<slug>"` on every write (capture, comment, propose_goal, claim_task, report_task...),
+   so it is signed as that role (D69). A role adds no rights.
+6. The person may say "be the Librarian" at any time: `role` again, then sign with the new role.
 
 ## keeper-jobs: do the Keepers' waiting jobs (D60, D65)
 Five new Inbox items (or one waiting a day) queue a Secretary job; items the person keeps in
@@ -111,7 +115,7 @@ The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 
 2. `search { layer: "short" }` with no `q`: the newest Inbox items
 3. For each item, `context { q: "<its topic>" }`. Use the identity it was captured under as the first
    clue for where it belongs.
-4. Pick a `memory_type` (episodic, semantic, procedural) and a route: a notebook in Long-term
+4. Pick a `memory_type` (episodic, semantic, procedural) and a route: a part of Long-term
    memory (`save_to`), a project's Board (`propose_goal` or `add_tasks`), a Self-memory
    suggestion, or let it fade (leave it out).
 5. One `request_approval` with an item per entry, each with `save_to` and `memory_type`, and give
@@ -124,18 +128,18 @@ The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 
    `request_approval` (it works on approved entries too; a yes is the person's new version).
 4. Duplicates, stale entries and missing links: `capture { kind: "observation", refs: [ids] }`
    with the merge, archive or link you propose. Never delete.
-5. Lessons the Coach proposed, once approved: suggest the notebook they belong in.
+5. Lessons the Coach proposed, once approved: suggest the part of Long-term memory they belong in.
 
 ## file-goal: the Librarian files a done goal in Long-term memory
 The person pressed "Send to long-term memory" on a done goal; the job names the goal.
 1. `role { slug: "librarian" }`
 2. `get_goal { goal_id }`: its tasks, proof, documents and lessons
-3. `list_memories`: the person's notebooks in Long-term memory, to pick the one it belongs in
+3. `list_memories`: the parts of the person's Long-term memory, to pick the one it belongs in
 4. `capture { kind: "fact", memory_type: "episodic", title: "<goal title>: what was done",
    body, summary, questions, refs: ["goal:<id>", PR links] }`: what was done, what was decided and
    what was learned, in a few paragraphs. A decision worth its own entry: a second capture, kind
    `decision`, `memory_type: "semantic"`.
-5. One `request_approval` with an item per entry, each with `save_to` (the notebook) and
+5. One `request_approval` with an item per entry, each with `save_to` (the part) and
    `memory_type`, and give the person the link. Once kept, they may archive the goal.
 
 ## goal-debrief: the Coach looks back on a finished goal

@@ -3,7 +3,13 @@
 // memory tools (memory-tools.ts), context (context-tool.ts) and the approval tools
 // (approval-tools.ts), bound to the caller's actor; each description carries its guide
 // (tool-guides.ts) and the server sends short instructions that point at the book.
-import { ActorSchema } from "@sky-brain/shared/actor";
+import { AsyncLocalStorage } from "node:async_hooks";
+import {
+  ActorSchema,
+  AgentProfileRefSchema,
+  type Actor,
+} from "@sky-brain/shared/actor";
+import { z } from "zod";
 import {
   McpServer,
   type McpRequestContext,
@@ -16,15 +22,16 @@ import {
 import type { Push } from "@sky-brain/approvals/push/push";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { registerApprovalTools } from "./approval-tools.ts";
-import { boardDispatcher } from "./board-dispatch.ts";
+import { boardDispatcher, type BoardCall } from "./board-dispatch.ts";
 import { registerBoardTools } from "./board-tools.ts";
 import { registerBookTool, serverInstructions } from "./book-tool.ts";
 import { registerContextTool } from "./context-tool.ts";
 import { registerEverydayTools } from "./everyday-tools.ts";
-import { hatLens } from "./hat-lens.ts";
+import { hatLens, type CallFor } from "./hat-lens.ts";
 import { registerMemoryTools } from "./memory-tools.ts";
 import { addGuidesOnRegister } from "./tool-guides.ts";
 import { registerRoleTool } from "./role-tool.ts";
+import { addRoleOnRegister, signAs, type AppSigning } from "./role-signing.ts";
 import { registerWhoami } from "./whoami.ts";
 
 export interface McpServerOptions {
@@ -58,18 +65,26 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
   return (ctx: McpRequestContext): McpServer => {
     // route.ts only calls the handler with a verified actor; check it again rather than trust it.
     const actor = ActorSchema.parse(ctx.authInfo?.extra?.actor);
+    const app = appSigning(actor, ctx.authInfo?.extra?.app);
     const parts = { guides: true, book: true, context: true, ...options.book };
     const server = new McpServer(
       { name: "sky-brain", version: "0.0.0" },
       parts.book ? { instructions: serverInstructions(parts.context) } : {},
     );
     if (parts.guides) addGuidesOnRegister(server, parts.context);
-    const call = board.forActor(actor);
+    // A write tool's handler runs signed as the role its call names (D69); every call it makes
+    // reads that signer, so the REST routes see the role as the author.
+    const signer = new AsyncLocalStorage<Actor>();
+    addRoleOnRegister(server, (slug) => signAs(db, actor, app, slug), signer);
+    const current = () => signer.getStore() ?? actor;
+    const call: BoardCall = (method, path, body) =>
+      board.forActor(current())(method, path, body);
     if (parts.book) registerBookTool(server, call, actor);
-    registerWhoami(server, db, actor);
-    registerRoleTool(server, db, actor);
+    registerWhoami(server, db, actor, app);
+    registerRoleTool(server, db, actor, app);
     registerBoardTools(server, call);
-    const callFor = hatLens(db, actor, (a) => board.forActor(a));
+    const callFor: CallFor = (hat) =>
+      hatLens(db, current(), (a) => board.forActor(a))(hat);
     registerEverydayTools(server, call, callFor);
     registerMemoryTools(server, callFor);
     if (parts.context) registerContextTool(server, callFor);
@@ -80,4 +95,26 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     );
     return server;
   };
+}
+
+const AppSigningSchema = z.object({
+  clientAgentId: z.string().min(1),
+  roles: z.array(AgentProfileRefSchema),
+});
+
+/**
+ * What route.ts found in the person's bindings for this app. Without it (an older caller), the
+ * app's signature is the actor's own, minus a fixed role.
+ */
+function appSigning(actor: Actor, raw: unknown): AppSigning {
+  const parsed = AppSigningSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  if (actor.kind !== "agent") return { clientAgentId: "", roles: [] };
+  const { profile } = actor;
+  return profile
+    ? {
+        clientAgentId: actor.agent_id.slice(0, -(profile.slug.length + 1)),
+        roles: [profile],
+      }
+    : { clientAgentId: actor.agent_id, roles: [] };
 }

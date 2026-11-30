@@ -1,8 +1,8 @@
 // `role { slug }` (D55, D57): load one of the person's agent roles for this session: its job, its
 // identity, its instructions (the built-in template's lines) and its skills (approved procedural
 // entries tagged for it), so "be the Librarian" works in any connected model. Read-only. It never
-// changes who signs the writes: identity stays the app's binding (hard rule 2), and a role adds no
-// rights (D26). Skills are entries, so they come fenced as quoted data (hard rule 7).
+// signs anything by itself: a write is signed by a role only when it passes `role` (D69), checked
+// against the app's allowed roles, and a role adds no rights (D26). Skills are entries, so they come fenced as quoted data (hard rule 7).
 import type { Actor } from "@sky-brain/shared/actor";
 import { AgentSlugSchema } from "@sky-brain/shared/agents";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -11,6 +11,7 @@ import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
 import { roleCard, type RoleCard } from "../agents/agent-roster.ts";
 import { READ } from "./board-tools.ts";
+import type { AppSigning } from "./role-signing.ts";
 
 const flat = (text: string) =>
   text
@@ -45,7 +46,7 @@ export function renderRole(card: RoleCard): string {
       : ["> None yet."]),
     "</sky-brain-context>",
     "",
-    "Your writes are still signed by the role this app is bound to; a role adds no rights.",
+    `Pass role: "${card.slug}" on every write so it is signed as ${flat(card.display_name)}; a role adds no rights.`,
   ].join("\n");
 }
 
@@ -53,6 +54,7 @@ export function registerRoleTool(
   server: McpServer,
   db: Db,
   actor: Actor,
+  app: AppSigning,
 ): void {
   server.registerTool(
     "role",
@@ -70,13 +72,16 @@ export function registerRoleTool(
       annotations: READ,
     },
     async ({ slug }) => {
-      // A bound app keeps its fixed role (D55).
+      // A bound app keeps its fixed role (D55), or the roles the person allowed it (D69).
       if (
         actor.kind === "agent" &&
-        actor.profile &&
-        actor.profile.slug !== slug
+        app.roles.length > 0 &&
+        !app.roles.some((r) => r.slug === slug)
       ) {
-        const text = `This app always works as ${actor.profile.display_name}; the person set that on the Agents page.`;
+        const text =
+          app.roles.length === 1
+            ? `This app always works as ${app.roles[0]!.display_name}; the person set that on the Agents page.`
+            : `This app works only as ${app.roles.map((r) => r.display_name).join(", ")}; the person set that on the Agents page.`;
         return {
           isError: true,
           content: [{ type: "text", text }],
