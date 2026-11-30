@@ -340,6 +340,7 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 | `request_approval` | `POST /api/v1/approvals` (`items`: up to 20 of `{kind: goal or entry, id, save_to?, memory_type?}`, `reason`) | writers; run tokens refused |
 | `approval_status` | `GET /api/v1/approvals/:id` | members of that brain |
 | | `GET /api/v1/approvals` | pending requests in the person's brains |
+| `list_approvals` | `GET /api/v1/approvals?since_hours=N` (1 to 168, D74) | every request of the last N hours in the person's brains, any status; run tokens refused |
 | | `POST /api/v1/approvals/:id/approve` (optional `items: [{id, action, save_to?, memory_type?}]`, D39, D57), `/reject` | people only, owners and editors |
 
 - Table `approval_requests` (migration 0010): the items with a **pin** each (a goal's status,

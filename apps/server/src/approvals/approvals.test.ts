@@ -309,6 +309,49 @@ describe("listing", () => {
     ).not.toContain(id);
   });
 
+  it("since_hours lists answered requests too, only in the person's own brains (D74)", async () => {
+    const { id: answered } = await askGoal();
+    expect((await decide(alice, answered, "approve")).status).toBe(200);
+    const { id: open } = await askGoal();
+    const ids = (body: { approvals: { id: string; status: string }[] }) =>
+      body.approvals.map((a) => a.id);
+
+    const pending = await server.as(aliceAgent).get("/api/v1/approvals");
+    expect(ids(pending.body)).toContain(open);
+    expect(ids(pending.body)).not.toContain(answered);
+
+    const recent = await server
+      .as(aliceAgent)
+      .get("/api/v1/approvals?since_hours=1");
+    expect(recent.status).toBe(200);
+    // Both were asked at the same clock time, so their order is by id; compare as a set.
+    expect(ids(recent.body).slice(0, 2).sort()).toEqual(
+      [open, answered].sort(),
+    );
+    const decided = recent.body.approvals.find(
+      (a: { id: string }) => a.id === answered,
+    );
+    expect(decided.status).toBe("approved");
+    expect(decided.items[0].outcome).toBe("approved");
+
+    const theirs = await server
+      .as(bobAgent)
+      .get("/api/v1/approvals?since_hours=168");
+    expect(ids(theirs.body)).not.toContain(answered);
+    expect(ids(theirs.body)).not.toContain(open);
+
+    // A window older than this hour leaves them out; a bad window is refused.
+    clock = new Date(clock.getTime() + 2 * 60 * 60_000);
+    const later = await server
+      .as(aliceAgent)
+      .get("/api/v1/approvals?since_hours=1");
+    expect(ids(later.body)).not.toContain(answered);
+    const bad = await server
+      .as(aliceAgent)
+      .get("/api/v1/approvals?since_hours=500");
+    expect(bad.status).toBe(400);
+  });
+
   it("caps open requests per agent", async () => {
     clock = new Date(clock.getTime() + 2 * 60 * 60_000);
     let last = "";

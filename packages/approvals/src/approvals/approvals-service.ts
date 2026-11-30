@@ -8,7 +8,7 @@ import {
   type ApprovalCreateRequest,
 } from "@sky-brain/shared/approvals";
 import type { Role } from "@sky-brain/shared/enums";
-import { and, count, desc, eq, gt, max } from "drizzle-orm";
+import { and, count, desc, eq, gt, max, type SQL } from "drizzle-orm";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
@@ -274,12 +274,8 @@ export async function findApproval(
   return { row, role };
 }
 
-/** Pending requests in every brain the person is a member of, newest first. */
-export async function listPending(
-  db: Db,
-  actor: Actor,
-  now: Date,
-): Promise<ApprovalRow[]> {
+/** Requests in every brain the person is a member of that match `where`, newest first. */
+function listInBrains(db: Db, actor: Actor, where: SQL | undefined) {
   return db
     .select({ request: approvalRequests })
     .from(approvalRequests)
@@ -290,13 +286,41 @@ export async function listPending(
         eq(members.userId, personOf(actor)),
       ),
     )
-    .where(
-      and(
-        eq(approvalRequests.status, "pending"),
-        gt(approvalRequests.expiresAt, now),
-      ),
-    )
+    .where(where)
     .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
     .limit(50)
     .then((rows) => rows.map((r) => r.request));
+}
+
+/** Pending requests in every brain the person is a member of, newest first. */
+export function listPending(
+  db: Db,
+  actor: Actor,
+  now: Date,
+): Promise<ApprovalRow[]> {
+  return listInBrains(
+    db,
+    actor,
+    and(
+      eq(approvalRequests.status, "pending"),
+      gt(approvalRequests.expiresAt, now),
+    ),
+  );
+}
+
+/**
+ * Every request made in the last `hours` in the person's brains, whatever its status (D74), so
+ * an agent that lost a request's id (a new chat) can still find out what the person answered.
+ */
+export function listRecent(
+  db: Db,
+  actor: Actor,
+  now: Date,
+  hours: number,
+): Promise<ApprovalRow[]> {
+  return listInBrains(
+    db,
+    actor,
+    gt(approvalRequests.createdAt, new Date(now.getTime() - hours * 3_600_000)),
+  );
 }
