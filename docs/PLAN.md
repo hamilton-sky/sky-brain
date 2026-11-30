@@ -292,7 +292,9 @@ page; **On its own** pins them at insert (choosing it approves the Keeper's stan
 **Off** and **Paused** queue nothing; a rejected standing goal still means Off. Schedules are
 presets (every N hours, daily, weekly, or only when there is work) in the person's time zone
 (`keeper_heartbeats.time_zone`, set by the web page from the browser). Triggers: 5 new Inbox
-items since the Secretary's last job (or one waiting 24 hours, seen at the heartbeat), items kept
+items since the Secretary's last job (or one waiting 24 hours, seen at the heartbeat), and the
+Secretary queues at most one job a day (D72: none while its last job is under 20 hours old, so one
+Inbox card a day), items kept
 in Long-term memory, and a goal whose last task is done outside the Keepers project (Coach
 `goal-debrief` and Librarian `file-goal`). MCP captures go through the same hook as REST ones. An
 Ask me job pushes "A Keeper is asking to run" to `/schedules`, at most 3 a day and none from
@@ -363,7 +365,11 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
   may have at most 10 open per person (429 `too_many_open`). Every step writes an audit row.
 - Web: an **Approvals** tab lists what is waiting (refreshed every 20 seconds), and `/a/<id>` shows
   one request with a checkbox, a Reject and (entries) a "Save to" memory per item. A signed-out visit to `/a/<id>` returns there after
-  sign-in.
+  sign-in. With two or more requests waiting, an **Approve all** bar (D72; sticky, at the bottom
+  on a phone) sends every request at once as the person left its ticks: everything starts
+  ticked, unticked items are left as they are, a request with nothing picked stays waiting, and
+  nothing is rejected that the person did not mark. It is the person's click; agents still
+  cannot approve.
 - **Home Screen app (D51).** `manifest.webmanifest`, the icons and iOS launch screens under
   `apps/web/public/app/` (drawn by `tools/gen-app-icons.mjs`) and the head tags in
   `apps/server/src/auth/pages/app-head.ts`, which the sign-in, consent and app pages all carry.

@@ -1152,3 +1152,24 @@ memory.
 no rename of parts: the brain keeps its fixed parts (Self-memory, Long-term memory, Inbox, Board),
 and areas of life such as Work or Family are identities (D53), not parts.
 **Keeps:** D53, D55.
+
+### D72. Approve all at once, and the Secretary asks at most once a day
+
+**Date:** 2026-11-30. **Decided by:** shammai ("yes"), after "there are so much inboxes, can we
+make a way that I can approve all proposals at once, or can we use the Secretary to approve for
+me?", on the recommendation of an Approve all button plus one Secretary card a day, and no
+approving by the Secretary.
+**Decision:** with two or more requests waiting, the Approvals page shows an **Approve all** bar
+(at the top, and fixed at the bottom on a phone). Every item starts ticked, as on each card; the
+bar sends every request as the person left it: ticked items are approved (with their Save to and
+memory type), items marked Reject are rejected, unticked items are left as they are, and a
+request with nothing picked is not sent, so it stays waiting. The Secretary queues at most one
+triage job a day: none while its last job is under 20 hours old, whatever the trigger (five new
+Inbox items, its daily slot, an item waiting a day). Its job already sends one approval, so that
+is one Inbox card a day.
+**Why not let the Secretary approve:** the person's approval is what makes an entry true in the
+brain (hard rule 3); if an agent could approve, its guesses would become facts. Approve all keeps
+the yes with the person and makes it one tap. Rules the person writes for themselves ("auto-keep
+Coach lessons") are a possible later step, not part of this.
+**Keeps:** D31, D39, D65. **Changes:** D65's "five new Inbox items queue a job" now waits for the
+day to pass.

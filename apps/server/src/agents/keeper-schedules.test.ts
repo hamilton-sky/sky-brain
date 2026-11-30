@@ -231,6 +231,47 @@ describe("the heartbeat", () => {
     );
   });
 
+  it("the Secretary asks once a day: later check-ins that day queue no second card (D72)", async () => {
+    // The job from the last test was skipped, so nothing waits; a new item waits a day.
+    await db.delete(tasks).where(eq(tasks.lane, "secretary"));
+    clock = new Date("2026-12-08T11:00:00Z");
+    await server.as(aliceAgent).post("/api/v1/entries", {
+      workspace_id: wsA,
+      kind: "fact",
+      title: "Water the plants",
+      body: "Water the plants.",
+      summary: "Water the plants",
+    });
+    const before = (await jobs("secretary")).length;
+    clock = new Date("2026-12-09T13:05:00Z");
+    expect((await beat(aliceAgent)).body.queued).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ keeper: "secretary" }),
+      ]),
+    );
+    const first = await jobs("secretary");
+    expect(first.length).toBe(before + 1);
+    // It runs and finishes; more items wait, and the next check-in is within the day: no job.
+    await db
+      .update(tasks)
+      .set({ status: "done" })
+      .where(eq(tasks.lane, "secretary"));
+    await server.as(aliceAgent).post("/api/v1/entries", {
+      workspace_id: wsA,
+      kind: "fact",
+      title: "Buy bread",
+      body: "Buy bread.",
+      summary: "Buy bread",
+    });
+    clock = new Date("2026-12-10T08:05:00Z");
+    expect((await beat(aliceAgent)).body.queued).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ keeper: "secretary" }),
+      ]),
+    );
+    expect(await jobs("secretary")).toHaveLength(0);
+  });
+
   it("checks in only to a brain the caller's person belongs to", async () => {
     expect((await beat(aliceAgent, wsB)).status).toBe(404);
   });
