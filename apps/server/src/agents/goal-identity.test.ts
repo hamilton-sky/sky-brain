@@ -12,9 +12,8 @@ import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
 import {
   CIMD_DOCUMENTS,
   CLAUDE_AI_CLIENT,
+  toolResult,
   decodeJwt,
-  mcpPost,
-  rpcResult,
   signInAndGetToken,
 } from "../mcp/test/flow.ts";
 import { bindHat, createHat } from "./hats.ts";
@@ -27,16 +26,8 @@ let ws: string;
 let workId: string;
 let projectId: string;
 
-async function tool(name: string, args: Record<string, unknown>) {
-  const res = await mcpPost(server, token, "tools/call", {
-    name,
-    arguments: args,
-  });
-  const { result } = rpcResult(res);
-  return result.isError
-    ? { error: result.content?.[0]?.text ?? "" }
-    : (result.structuredContent as Record<string, unknown>);
-}
+const tool = (name: string, args: Record<string, unknown>) =>
+  toolResult(server, token, name, args);
 
 /** The person approves the goal and pins its tasks, as the board's Approve does. */
 async function approve(goalId: string) {
