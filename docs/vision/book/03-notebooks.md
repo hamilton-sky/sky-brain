@@ -3,7 +3,7 @@
 ## What it is for
 
 Long-term memory holds what lasts: facts that stay true, decisions with their reasons, lessons the person
-kept. They are the brain's **long-term memory**. It is made of notebooks: a person can have many
+kept. They are the brain's **long-term memory**. It is made of parts: a person can have many
 (Work, Family, Health), each shared or private on its own. The Librarian (a Keeper) keeps it in
 order: types, summaries, links, duplicates. It only sorts and proposes.
 
@@ -18,15 +18,15 @@ every earlier version. Nothing is edited in place: a change is a new version.
 
 - **Search, then get.** `search` returns summaries, not bodies; `get` the one or two you need.
 - **Narrow when you can:** `kind: "decision"` for "what did we decide", `type: "procedural"` for
-  "how do we do X", `memory_id` for one notebook.
+  "how do we do X", `memory_id` for one part.
 - **Approved is truth, proposed is a guess.** Say so when you rely on a proposed entry.
 - **When entries disagree,** prefer approved, then newer, and tell the person.
 - **You never write here directly.** You capture into the Inbox; the person keeps it in a
-  notebook (or you ask with `request_approval`).
+  part (or you ask with `request_approval`).
 
 ## Its APIs (generated)
 
-- **list_memories** · read-only → every memory with id, name and layer; pick a notebook's id.
+- **list_memories** · read-only → every memory with id, name and layer; pick a part's id.
 - **search** · read-only · `q`; `layer: "long"`, `memory_id?`, `kind?`, `type?`, `limit?` (≤50) →
   ranked summaries.
 - **get** · read-only · `entry_id` → full body and version history.

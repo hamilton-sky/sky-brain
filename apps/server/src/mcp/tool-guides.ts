@@ -95,7 +95,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     useWhen:
       'looking up what the brain knows: facts about the person (Self-memory), past decisions (Long-term memory), recent items (Inbox). To go through a whole layer ("my inbox"), leave out q and pass layer.',
     pitfalls:
-      "results are summaries: use get for the full body or the history. Weigh trust: approved is truth, proposed is a guess. For one layer pass layer (core, long or short); for one Notebook, its memory_id from list_memories. For context across layers, use context.",
+      "results are summaries: use get for the full body or the history. Weigh trust: approved is truth, proposed is a guess. For one layer pass layer (core, long or short); for one part of Long-term memory, its memory_id from list_memories. For context across layers, use context.",
   },
   get: {
     useWhen:

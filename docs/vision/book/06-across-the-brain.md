@@ -7,7 +7,7 @@
 | Everything the brain knows about a topic | `context { q }`: your skills, Self-memory, approved rules and the best entries from every layer, in one fenced packet |
 | Only one kind of memory | `search { q, type }` or `context { q, type }` with `episodic`, `semantic` or `procedural` |
 | One layer | `search { q, layer }` with `core`, `long` or `short`; the Board through its own tools |
-| One memory, such as the Family notebook | `search { q, memory_id }` |
+| One memory, such as the Family part of Long-term memory | `search { q, memory_id }` |
 | Whatever matches, from any memory | `search { q }` (today's default: Self-memory, Long-term memory and Inboxes) |
 
 Look at **Your brain now** in the contents first: it shows which memories exist and how full they are.
