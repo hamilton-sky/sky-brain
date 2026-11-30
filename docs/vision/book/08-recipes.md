@@ -88,7 +88,7 @@ record made at the end.
 6. The person may say "be the Librarian" at any time: `role` again, then sign with the new role.
 
 ## keeper-jobs: do the Keepers' waiting jobs (D60, D65)
-Five new Inbox items (or one waiting a day) queue a Secretary job; items the person keeps in
+Five new Inbox items (or one waiting a day) queue a Secretary job, at most one a day (D72); items the person keeps in
 Long-term memory queue a Librarian job; a goal whose last task is done queues the Coach's debrief
 and the Librarian's filing; and each Keeper's schedule queues its regular job. The jobs wait on the
 Board in the brain's **Keepers** project. Each Keeper has a mode the person picks on the

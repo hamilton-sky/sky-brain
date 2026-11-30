@@ -37,6 +37,11 @@ import { queueKeeperJob, type QueueResult } from "./keeper-jobs.ts";
 export const INBOX_BATCH = 5;
 /** An Inbox item waiting this long makes it ask even below the batch (checked at the heartbeat). */
 export const INBOX_WAIT_MS = 24 * 3_600_000;
+/**
+ * The Secretary asks at most once a day (D72): one triage job, so one Inbox card, a day. 20 hours,
+ * not 24, so a daily slot that runs a little later or earlier than yesterday's is not skipped.
+ */
+export const SECRETARY_GAP_MS = 20 * 3_600_000;
 
 const isKeeperSlug = (s: string | null): boolean =>
   s !== null && (KEEPER_SLUGS as readonly string[]).includes(s);
@@ -99,6 +104,16 @@ async function lastSecretaryJob(
   return row?.at ?? new Date(0);
 }
 
+/** False while the Secretary's last job is less than a day old (D72): nothing new is queued. */
+export async function secretaryRested(
+  tx: DbOrTx,
+  workspaceId: string,
+  now: Date,
+): Promise<boolean> {
+  const last = await lastSecretaryJob(tx, workspaceId);
+  return +now - +last >= SECRETARY_GAP_MS;
+}
+
 /** The Inbox items no Secretary job has seen yet: how many, and when the oldest came. */
 export async function inboxWaiting(
   tx: DbOrTx,
@@ -122,7 +137,8 @@ export async function inboxWaiting(
 
 /**
  * After a capture: once a few new items wait in the Inbox (D65: 5 since the Secretary's last
- * job), the Secretary asks to run. A Keeper's own capture never counts as a trigger.
+ * job), the Secretary asks to run, at most once a day (D72). A Keeper's own capture never counts
+ * as a trigger.
  */
 export async function afterCapture(
   tx: DbOrTx,
@@ -134,6 +150,7 @@ export async function afterCapture(
   if (await actingAsKeeper(tx, actor, entry.workspaceId)) return null;
   const waiting = await inboxWaiting(tx, entry.workspaceId);
   if (waiting.count < INBOX_BATCH) return null;
+  if (!(await secretaryRested(tx, entry.workspaceId, now))) return null;
   return queueKeeperJob(tx, actor, entry.workspaceId, TRIAGE_INBOX, now);
 }
 

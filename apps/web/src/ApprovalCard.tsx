@@ -2,7 +2,7 @@
 // what to reject, leave the rest as it is. An entry they approve can be kept where the agent
 // suggested or in another memory: Self-memory, a notebook in Long-term memory, or left in the Inbox.
 import { Alert, Badge, Button, Card, Select } from "panel-frame-ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ApiError,
   approvalsApi,
@@ -11,10 +11,15 @@ import {
   type ApprovalTarget,
   type ItemDecision,
 } from "./api.ts";
+import {
+  countOf,
+  decisionItems,
+  initialChoices,
+  type Action,
+  type Choices,
+} from "./approvalDecision.ts";
 import { MemoryTypeChip } from "./MemoryTypeChip.tsx";
 import type { MemoryType } from "./memoryType.ts";
-
-type Action = ItemDecision["action"];
 
 const STATUS_TEXT: Record<Approval["status"], string> = {
   pending: "Waiting for you",
@@ -45,10 +50,6 @@ function minutesLeft(approval: Approval): number {
     Math.round((Date.parse(approval.expires_at) - Date.now()) / 60_000),
   );
 }
-
-/** Where an entry goes by default: the agent's suggestion, else where it already is. */
-const defaultTarget = (item: ApprovalItem) =>
-  item.save_to ?? item.memory_id ?? "";
 
 function targetOptions(targets: ApprovalTarget[]) {
   return targets.map((t) => ({
@@ -186,6 +187,10 @@ function summaryLabel(approve: number, reject: number): string {
 export function ApprovalCard(props: {
   approval: Approval;
   onDecided: (a: Approval) => void;
+  /** Told the person's current picks, for the page's "Approve all". */
+  onChoices?: (id: string, c: Choices) => void;
+  /** The page is sending every request at once. */
+  busy?: boolean;
 }) {
   const { approval } = props;
   const pending = approval.status === "pending";
@@ -196,43 +201,23 @@ export function ApprovalCard(props: {
     (approval.status === "approved" || approval.status === "rejected");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Everything that has not changed starts ticked; a changed item cannot be approved.
-  const [actions, setActions] = useState<Record<string, Action>>(() =>
-    Object.fromEntries(
-      approval.items.map((i) => [i.id, i.changed ? "skip" : "approve"]),
-    ),
+  const [choices, setChoices] = useState<Choices>(() =>
+    initialChoices(approval),
   );
-  const [targets, setTargets] = useState<Record<string, string>>(() =>
-    Object.fromEntries(approval.items.map((i) => [i.id, defaultTarget(i)])),
-  );
-  const [types, setTypes] = useState<Record<string, MemoryType | null>>(() =>
-    Object.fromEntries(approval.items.map((i) => [i.id, i.memory_type])),
-  );
-  const count = (a: Action) =>
-    approval.items.filter((i) => actions[i.id] === a).length;
-  const approveN = count("approve");
-  const rejectN = count("reject");
+  const { onChoices } = props;
+  // The Approvals page reads every card's picks for "Approve all" (D72).
+  useEffect(() => {
+    onChoices?.(approval.id, choices);
+  }, [onChoices, approval.id, choices]);
+  const { actions, targets, types } = choices;
+  const approveN = countOf(approval, choices, "approve");
+  const rejectN = countOf(approval, choices, "reject");
 
   const send = (action: "approve" | "reject") => {
     setBusy(true);
     setError(null);
     const items: ItemDecision[] | undefined =
-      action === "approve"
-        ? approval.items.map((i) => {
-            const a = actions[i.id] ?? "skip";
-            const to = targets[i.id];
-            const type = types[i.id] ?? null;
-            const entry = a === "approve" && i.kind === "entry";
-            return {
-              id: i.id,
-              action: a,
-              ...(entry && to && to !== i.memory_id && !i.retype
-                ? { save_to: to }
-                : {}),
-              ...(entry && type !== i.memory_type ? { memory_type: type } : {}),
-            };
-          })
-        : undefined;
+      action === "approve" ? decisionItems(approval, choices) : undefined;
     approvalsApi.decide(approval.id, action, items).then(
       (a) => {
         setBusy(false);
@@ -251,20 +236,21 @@ export function ApprovalCard(props: {
 
   const all = approval.items.length;
   const setAll = (on: boolean) =>
-    setActions((prev) =>
-      Object.fromEntries(
+    setChoices((c) => ({
+      ...c,
+      actions: Object.fromEntries(
         approval.items.map((i) => [
           i.id,
           i.changed
             ? "skip"
             : on
               ? "approve"
-              : prev[i.id] === "reject"
+              : c.actions[i.id] === "reject"
                 ? "reject"
                 : "skip",
         ]),
       ),
-    );
+    }));
 
   return (
     <Card className="approval">
@@ -304,12 +290,24 @@ export function ApprovalCard(props: {
             pending={pending}
             elsewhere={elsewhere}
             action={actions[item.id] ?? "skip"}
-            onAction={(a) => setActions((p) => ({ ...p, [item.id]: a }))}
+            onAction={(a) =>
+              setChoices((c) => ({
+                ...c,
+                actions: { ...c.actions, [item.id]: a },
+              }))
+            }
             target={targets[item.id] ?? ""}
-            onTarget={(id) => setTargets((p) => ({ ...p, [item.id]: id }))}
+            onTarget={(id) =>
+              setChoices((c) => ({
+                ...c,
+                targets: { ...c.targets, [item.id]: id },
+              }))
+            }
             targets={approval.targets}
             type={types[item.id] ?? null}
-            onType={(t) => setTypes((p) => ({ ...p, [item.id]: t }))}
+            onType={(t) =>
+              setChoices((c) => ({ ...c, types: { ...c.types, [item.id]: t } }))
+            }
           />
         ))}
       </ul>
@@ -317,14 +315,14 @@ export function ApprovalCard(props: {
       {pending && (
         <div className="approval-actions">
           <Button
-            disabled={busy || approveN + rejectN === 0}
+            disabled={busy || props.busy || approveN + rejectN === 0}
             onClick={() => send("approve")}
           >
             {summaryLabel(approveN, rejectN)}
           </Button>
           <Button
             variant="secondary"
-            disabled={busy}
+            disabled={busy || props.busy}
             onClick={() => send("reject")}
           >
             {all > 1 ? "Reject all" : "Reject"}

@@ -329,3 +329,47 @@ button.mt-chip[aria-pressed="true"] {
 .pf-dashboard-content {
   overflow-y: clip;
 }
+
+/* Approve all (D72): one bar for every waiting request; it sticks to the bottom on a phone. */
+.approve-all-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--pf-accent, currentColor);
+  border-radius: 12px;
+  background: var(--pf-surface-raised, Canvas);
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+}
+.approve-all-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+.approve-all-bar .pf-alert {
+  flex-basis: 100%;
+}
+@media (max-width: 640px) {
+  /* On a phone the bar sits above the thumb, and the list leaves room for it. */
+  .approve-all-bar {
+    position: fixed;
+    top: auto;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.25);
+  }
+  .approve-all-bar .pf-button {
+    width: 100%;
+  }
+  .approvals-with-bar {
+    padding-bottom: 9rem;
+  }
+}

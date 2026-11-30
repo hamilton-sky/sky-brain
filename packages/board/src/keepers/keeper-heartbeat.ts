@@ -11,7 +11,11 @@ import { goals, keeperHeartbeats, tasks } from "@sky-brain/db/schema";
 import { SCHEDULED, TRIAGE_INBOX } from "./keeper-catalog.ts";
 import { keepersProject, queueKeeperJob } from "./keeper-jobs.ts";
 import { heartbeatRow, keeperStates, saveKeeper } from "./keeper-settings.ts";
-import { INBOX_WAIT_MS, inboxWaiting } from "./keeper-triggers.ts";
+import {
+  INBOX_WAIT_MS,
+  inboxWaiting,
+  secretaryRested,
+} from "./keeper-triggers.ts";
 
 /**
  * How far back a Keeper's first check-in looks for a slot (D68). The routine may run only a few
@@ -79,6 +83,8 @@ export async function keeperHeartbeat(
   const tz = beat.timeZone;
   const queued: HeartbeatResult["queued"] = [];
   const inbox = await inboxWaiting(tx, workspaceId);
+  // One Inbox card a day (D72): a Secretary job in the last day covers this check-in too.
+  const secretaryDue = await secretaryRested(tx, workspaceId, now);
   for (const state of await keeperStates(tx, workspaceId)) {
     if (state.mode === "off" || state.paused) continue;
     const since = state.lastSlotAt ?? new Date(+now - FIRST_LOOK_MS);
@@ -99,6 +105,7 @@ export async function keeperHeartbeat(
         now,
       );
     if ((!slot || quietInbox) && !stale) continue;
+    if (state.keeper === "secretary" && !secretaryDue) continue;
     const job =
       state.keeper === "secretary" ? TRIAGE_INBOX : SCHEDULED[state.keeper];
     const result = await queueKeeperJob(tx, actor, workspaceId, job, now);

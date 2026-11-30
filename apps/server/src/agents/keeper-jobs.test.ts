@@ -1,4 +1,5 @@
-// Keeper jobs (D60, D65): five new Inbox items make the Secretary ask to run, items the person
+// Keeper jobs (D60, D65): five new Inbox items make the Secretary ask to run (at most once a
+// day, D72), items the person
 // keeps in Long-term memory make the Librarian ask, and a done goal can be archived or sent to
 // Long-term memory. Jobs wait on the Board in the brain's Keepers project; in Ask me mode each
 // job waits for the person's Approve, and only a person archives or sends a goal.
@@ -152,8 +153,12 @@ describe("a few new Inbox items make the Secretary ask to run", () => {
       });
     }
     expect(await jobsOf(goal!.id, "pending")).toHaveLength(0);
-    // Another app's captures are new work: one more job, waiting for Approve.
+    // Another app's captures are new work, but the Secretary asks once a day (D72): nothing yet.
     await captureMany(appAgent("mcp/codex"), 5, "Book the car service");
+    expect(await jobsOf(goal!.id, "pending")).toHaveLength(0);
+    // A day later the next capture makes one more job, waiting for Approve.
+    clock = new Date(+clock + 20 * 3_600_000);
+    await capture(appAgent("mcp/codex"), "Pay the car service");
     const waiting = await jobsOf(goal!.id, "pending");
     expect(waiting).toHaveLength(1);
     expect(waiting[0]!.approvedHash).toBeNull();

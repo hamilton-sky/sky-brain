@@ -9,7 +9,7 @@ Reviewer, the Product owner) work here under their identity, and the Coach (a Ke
 finished goal (`recipe:goal-debrief`).
 
 **Keeper jobs (D60, D65).** Each brain has a built-in **Keepers** project. Five new Inbox items
-queue a job there for the Secretary; items kept in Long-term memory, or a finished goal, queue
+queue a job there for the Secretary, at most once a day (D72); items kept in Long-term memory, or a finished goal, queue
 one for the Librarian (and the Coach debriefs the goal); each Keeper's schedule queues its
 regular job. The person picks each Keeper's mode on the Schedules page: Ask me (each job waits
 for their Approve), On its own, or Off. You take ready jobs like any task (`recipe:keeper-jobs`),
