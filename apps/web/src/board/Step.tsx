@@ -1,15 +1,10 @@
 // One task of a goal as the goal dialog shows it: number, title, state, what it waits on, where it
-// works, and the person-only Release for a held text. Used by the list and by the diagram.
+// works, a Copy button, and the person-only Release for a held text. Used by the list and by the diagram.
 import { Alert, Badge, Button } from "panel-frame-ui";
-import { api, type Task, type TaskStatus } from "../api.ts";
-
-export const STEP_LABEL: Record<TaskStatus, string> = {
-  pending: "to do",
-  in_progress: "in progress",
-  done: "done",
-  failed: "failed",
-  blocked: "blocked",
-};
+import { api, type Task } from "../api.ts";
+import { CopyButton } from "./CopyButton.tsx";
+import { taskText } from "./copyText.ts";
+import { STEP_LABEL } from "./stepLabel.ts";
 
 export function Step(props: {
   task: Task;
@@ -65,6 +60,10 @@ export function Step(props: {
           </Alert>
         )}
       </div>
+      <CopyButton
+        label={`Copy task ${props.index + 1}`}
+        text={() => taskText(task, props.index, props.all)}
+      />
     </li>
   );
 }

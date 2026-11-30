@@ -13,7 +13,7 @@ import {
 } from "react";
 import type { Task } from "../api.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
-import { STEP_LABEL } from "./Step.tsx";
+import { STEP_LABEL } from "./stepLabel.ts";
 import {
   clampScale,
   edgePath,

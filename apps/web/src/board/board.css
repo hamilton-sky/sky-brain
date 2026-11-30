@@ -402,3 +402,35 @@
     display: none;
   }
 }
+
+/* Copy buttons in the goal dialog (CopyButton.tsx): "Copy all" beside the Tasks/Diagram switch,
+   and a small icon at the end of each task's title row. */
+.tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.copy-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The task's copy icon sits in its own column, so a long title never pushes it onto a new line. */
+.step:has(> .copy-button) {
+  grid-template-columns: 22px 1fr auto;
+}
+.copy-button.wide {
+  gap: 6px;
+}
+.pf-button.copy-button.icon-button {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  color: var(--pf-text-muted, currentColor);
+}
