@@ -29,9 +29,11 @@ import { FocusCanvas } from "./FocusCanvas.tsx";
 import { sceneOf } from "./focusModel.ts";
 import { FocusPanel, type FocusTab } from "./FocusPanel.tsx";
 import { useFocus } from "./useFocus.ts";
+import { useSheet } from "./useSheet.ts";
 import { labelLanguage } from "../memoryType.ts";
 import "./brain.css";
 import "./focus.css";
+import "./sheet.css";
 
 interface BrainCanvas extends HTMLCanvasElement {
   skyBrain?: {
@@ -60,6 +62,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   const [agent, setAgent] = useState<string | null>(null);
   const [tab, setTab] = useState<FocusTab>("part");
   const focusData = useFocus(focus);
+  const sheet = useSheet();
   const focused = focus && picked !== null;
   const scene = useMemo(
     () =>
@@ -78,6 +81,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   const pickAgent = (id: string) => {
     setAgent(id);
     setTab("agent");
+    sheet.setUp(true);
   };
   const { overlay } = useOverlay();
   const results = useSearch(data, picked, query);
@@ -176,7 +180,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   // On <body>, so the view sits above the shell and its tooltips, not inside its main area.
   return createPortal(
     <div
-      className={focused ? "bv bv-focused" : split ? "bv bv-split" : "bv"}
+      className={`${focused ? "bv bv-focused" : split ? "bv bv-split" : "bv"}${sheet.up ? " bv-sheet-up" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label="Your brain"
@@ -286,7 +290,8 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
-      <aside className="bv-panel" aria-live="polite">
+      <aside className="bv-panel" aria-live="polite" onScroll={sheet.onScroll}>
+        <button type="button" className="bv-grab" {...sheet.handle} />
         {error && <Alert tone="error">{error}</Alert>}
         {focused ? (
           scene ? (

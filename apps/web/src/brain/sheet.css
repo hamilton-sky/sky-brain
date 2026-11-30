@@ -1,0 +1,56 @@
+/* The brain view's panel as a sheet on a phone (D67): a handle on top, and when it is up the
+   drawing shrinks to a strip so the panel has the screen. */
+.bv-grab {
+  display: none;
+}
+@media (max-width: 760px) {
+  .bv-stage {
+    transition: height 0.25s ease;
+  }
+  .bv-panel {
+    position: relative;
+    padding-top: 22px;
+  }
+  .bv-grab {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 96px;
+    height: 22px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .bv-grab::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: var(--pf-muted);
+    opacity: 0.7;
+  }
+  .bv-grab:focus-visible {
+    outline: 2px solid var(--pf-focus, var(--pf-accent));
+    border-radius: 6px;
+  }
+  .bv-sheet-up .bv-stage {
+    height: 32%;
+  }
+  .bv-sheet-up .bv-stage canvas {
+    height: calc(100% - 50px);
+  }
+  .bv-sheet-up .bv-legend,
+  .bv-sheet-up .fp-lens {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .bv-stage {
+    transition: none;
+  }
+}
