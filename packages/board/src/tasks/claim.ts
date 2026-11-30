@@ -3,6 +3,7 @@
 // per-project advisory lock, the task locked and checked eligible, file overlap with the
 // project's live leases (409 `files_busy`), then one conditional update. A refused claim
 // changes nothing and writes no event or audit row.
+import type { Actor } from "@sky-brain/shared/actor";
 import { ClaimRequestSchema } from "@sky-brain/shared/tasks";
 import { and, eq, gt, ne, sql } from "drizzle-orm";
 import type { Request, RequestHandler } from "express";
@@ -11,7 +12,7 @@ import { actorOf } from "@sky-brain/kernel/actor/middleware";
 import { runContextOf } from "@sky-brain/kernel/actor/run-context";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { tasks } from "@sky-brain/db/schema";
+import { goals, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { buildPacket, taskQuery } from "@sky-brain/memory/packet";
 import { queryVector, type Semantic } from "@sky-brain/memory/embed/semantic";
@@ -82,6 +83,32 @@ function refused(task: TaskRow, now: Date): HttpError {
     : new HttpError(409, "not_ready", "The task is not ready.");
 }
 
+/**
+ * The identity a claim works under (D75): an agent's own identity, else the goal's. An agent under
+ * another identity than the goal's is refused (403 `identity_mismatch`): Work's tasks are done
+ * as Work. An identity only narrows; an agent with none may take any goal's task.
+ */
+async function identityForClaim(
+  tx: DbOrTx,
+  actor: Actor,
+  goalId: string,
+): Promise<string | null> {
+  const [goal] = await tx
+    .select({ hatId: goals.hatId })
+    .from(goals)
+    .where(eq(goals.id, goalId));
+  const goalHat = goal?.hatId ?? null;
+  const own = actor.kind === "agent" ? (actor.hat ?? null) : null;
+  if (own && goalHat && own.id !== goalHat) {
+    throw new HttpError(
+      403,
+      "identity_mismatch",
+      `This goal belongs to another identity than ${own.name}; claim it under the goal's identity.`,
+    );
+  }
+  return own?.id ?? goalHat;
+}
+
 async function claimTask(
   tx: DbOrTx,
   req: Request,
@@ -109,6 +136,7 @@ async function claimTask(
     const [current] = await tx.select().from(tasks).where(eq(tasks.id, id));
     throw refused(current ?? task, t);
   }
+  const workHatId = await identityForClaim(tx, actor, before.goalId);
   await assertFilesFree(tx, before, branch, t);
   const who = auditActor(actor);
   const deviceId = runContextOf(req)?.deviceId ?? null;
@@ -120,6 +148,7 @@ async function claimTask(
       holderPerson: personOf(actor),
       holderDevice: deviceId,
       holderBranch: branch,
+      workHatId,
       leaseExpiresAt: new Date(t.getTime() + LEASE_SECONDS * 1000),
       claimSeq: sql`${tasks.claimSeq} + 1`,
       updatedAt: t,

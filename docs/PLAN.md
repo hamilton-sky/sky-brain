@@ -398,10 +398,10 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 | `list_projects` | the projects of the person's workspaces |
 | `create_project` / `rename_project` | a new project, or a new name for one (D45; the slug stays) |
 | `list_goals` / `get_goal` | a project's goals with task counts; one goal with its tasks |
-| `propose_goal` | a draft goal (only a person approves it) |
+| `propose_goal` | a draft goal (only a person approves it); `identity?` records the identity it belongs to (D75) |
 | `add_tasks` | tasks with `depends_on` and `files`; a task added to an approved goal waits for approval |
 | `next_task` | the next task the person may take now in a project, or null |
-| `claim_task` / `renew_task` / `release_task` | a 10-minute lease and its `claim_seq`; `claim_task` also returns the `context` packet (§7) |
+| `claim_task` / `renew_task` / `release_task` | a 10-minute lease and its `claim_seq`; `claim_task` also returns the `context` packet (§7); `identity?` must match the goal's, and the task records it (D75) |
 | `report_task` | `done` with proof and up to 3 proposed `lessons`, or `failed` with a reason |
 
 The MCP tools call the REST routers in process with the verified MCP actor, so both doors make

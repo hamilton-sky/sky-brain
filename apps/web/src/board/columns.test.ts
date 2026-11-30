@@ -25,6 +25,7 @@ function goal(over: Partial<Goal> = {}): Goal {
     approved_by: null,
     quarantined_because: null,
     archived_at: null,
+    identity_id: null,
     author_kind: "agent",
     author: "mcp/claude.ai/po",
     counts: { ...zero },

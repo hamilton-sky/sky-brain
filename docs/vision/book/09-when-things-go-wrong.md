@@ -7,6 +7,7 @@ code; do not retry blindly.
 | --- | --- | --- |
 | 400 `invalid_request` | An argument is missing or wrong (an observation without `refs`, `done` without `proof`) | Read the message, fix the argument, call once more |
 | 401 `unauthenticated`, `invalid_token` | The connection's sign-in expired | Tell the person to reconnect sky-brain in their app |
+| 403 `identity_mismatch` | You claimed a task under another identity than its goal's | Claim again with the goal's identity, or none |
 | 403 `humans_only`, `agent_cannot_write_rule`, `role_cannot_write`, `verb_not_allowed` | Only a person may do this, or your role in this memory or project is too low | Do not retry. Use `request_approval`, or tell the person what they need to do |
 | 404 `not_found` | The id does not exist or is not visible to you | Look it up again (`list_goals`, `search`). Never guess ids |
 | 409 `already_claimed`, `not_ready` | Someone else holds the task, or it is not ready yet | Call `next_task` again |

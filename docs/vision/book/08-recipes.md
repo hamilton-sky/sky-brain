@@ -17,7 +17,8 @@ record made at the end.
    person's life is one project). If none fits, ask the person which to use; do not guess.
 2. `list_goals { project_id }`: if a goal already covers this work, use it and `add_tasks` for what
    is missing.
-3. Otherwise `propose_goal { project_id, title, body: "what done looks like" }`, then
+3. Otherwise `propose_goal { project_id, title, body: "what done looks like", identity }` (the
+   identity the work belongs to: code and the job are `work`), then
    `add_tasks { goal_id, tasks }` with `depends_on` and exact `files` (not whole folders).
 4. Keep the plan or spec in the brain: `capture { kind: "decision" or "fact", title, body,
    summary }`, then `attach_document { goal_id, entry_id }`. Update it the same way when the plan
@@ -82,7 +83,8 @@ record made at the end.
 2. If `menu.suggested` is set, the app is bound: load that role and skip the menu.
 3. Otherwise show the person a short menu (each identity with its Workers, then the Keepers), mark the
    one that fits their request, and let them pick or name another.
-4. `role { slug }` for the pick: follow its instructions and skills; pass the identity on memory calls.
+4. `role { slug }` for the pick: follow its instructions and skills; pass the identity on memory calls,
+   `propose_goal` and `claim_task` (D75).
 5. Pass `role: "<slug>"` on every write (capture, comment, propose_goal, claim_task, report_task...),
    so it is signed as that role (D69). A role adds no rights.
 6. The person may say "be the Librarian" at any time: `role` again, then sign with the new role.

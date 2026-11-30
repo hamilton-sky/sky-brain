@@ -82,9 +82,9 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     if (parts.book) registerBookTool(server, call, actor);
     registerWhoami(server, db, actor, app);
     registerRoleTool(server, db, actor, app);
-    registerBoardTools(server, call);
     const callFor: CallFor = (hat) =>
       hatLens(db, current(), (a) => board.forActor(a))(hat);
+    registerBoardTools(server, call, callFor);
     registerEverydayTools(server, call, callFor);
     registerMemoryTools(server, callFor);
     if (parts.context) registerContextTool(server, callFor);
