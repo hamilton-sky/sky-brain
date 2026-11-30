@@ -14,6 +14,7 @@ import {
   memberOfEntryWorkspace,
   type EntryRow,
 } from "./entries-service.ts";
+import { dropCopiedOriginals } from "./copies.ts";
 import { fuseRrf } from "./embed/rrf.ts";
 import { entryInHat } from "./hat-reach.ts";
 import { workspaceRoles } from "./memories.ts";
@@ -65,6 +66,8 @@ function readable(
     query.layer ? eq(entries.layer, query.layer) : undefined,
     query.kind ? eq(entries.kind, query.kind) : undefined,
     query.type ? eq(entries.memoryType, query.type) : undefined,
+    // Only what came in after a time: a Keeper's cursor since its last run (D76).
+    query.since ? gt(entries.createdAt, new Date(query.since)) : undefined,
     trustFilter,
     // The hat the agent wears narrows what it reads (D44).
     entryInHat(actor),
@@ -93,7 +96,7 @@ export async function searchEntries(
     filter,
     vector ? Math.max(query.limit, FUSE_CANDIDATES) : query.limit,
   );
-  if (!vector) return words;
+  if (!vector) return dropCopiedOriginals(words, (h) => h.entry);
   const near = await vectorHits(
     db,
     actor,
@@ -101,9 +104,10 @@ export async function searchEntries(
     filter,
     Math.max(query.limit, FUSE_CANDIDATES),
   );
-  return fuseRrf([words, near], (h) => h.entry.id)
-    .slice(0, query.limit)
-    .map(({ item, score }) => ({ entry: item.entry, rank: score }));
+  const fused = fuseRrf([words, near], (h) => h.entry.id).map(
+    ({ item, score }) => ({ entry: item.entry, rank: score }),
+  );
+  return dropCopiedOriginals(fused, (h) => h.entry).slice(0, query.limit);
 }
 
 /** Word search; without q, the place's newest entries (rank 0, newest first). */

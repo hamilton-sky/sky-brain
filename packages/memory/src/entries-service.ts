@@ -30,6 +30,7 @@ import {
   type MemoryRow,
 } from "./memories.ts";
 import { coreEntryInHat } from "./hat-reach.ts";
+import { assertEntryRefs } from "./ref-check.ts";
 
 export type EntryRow = typeof entries.$inferSelect;
 export type VersionRow = typeof entryVersions.$inferSelect;
@@ -195,6 +196,7 @@ export async function captureInTx(
   assertEvidence(body.kind, refs);
   assertSkill(body.memory_type ?? null, body.for_agent ?? null);
   refuseSecretsIn({ ...body, refs, questions });
+  await assertEntryRefs(tx, actor, memory.workspaceId, refs);
 
   const source = body.source ?? actor.kind;
   const summary = body.summary ?? fallbackSummary(body.title, body.body);

@@ -1221,3 +1221,22 @@ tells agents to pass the identity on `propose_goal` and `claim_task`, code and t
 so a Home-bound app does not pick up the job's tasks. It never grants anything.
 **Keeps:** D30, D44, D64 (identity lens), hard rule 2 (the bound identity comes from the token).
 
+### D76. The Consolidator reads only what is new, links only real entries, and copies count once
+
+**Date:** 2026-11-30. **Decided by:** shammai ("Go and merge"), after the first hand run of the
+Consolidator on the real brain (Digest approval 9c1ccaca, all 5 cards kept).
+**Decision:** three fixes the run showed were needed before the Consolidator runs on its own:
+1. **Refs must be real.** An agent's `entry:<id>` ref must be a full id of an entry in the same
+   brain, or the write is refused with 400 `unknown_ref` (capture and `report_task` lessons).
+   In the first run the model put a made-up id in a card and nothing caught it. A person's own
+   copy (D70) is not checked; it carries refs already stored.
+2. **A cursor.** `search` takes `since` (ISO time): only entries created after it. `role` returns
+   `last_write_at`, the newest entry that role signed, and says how to pass it, so a Keeper reads
+   only what came in since its last run instead of the same 30 items every night (28 of 30 were
+   already filed in the first run).
+3. **Copies count once.** When a kept copy (D70: same title, ref `entry:<original>`) and its
+   Inbox original both match, search and the context packet show the copy only. The original
+   stays stored and readable with `get`.
+**Keeps:** hard rule 3 (agents still only propose), hard rule 4 (the ref check and `since` stay
+inside the caller's workspace filter), D22, D70.
+

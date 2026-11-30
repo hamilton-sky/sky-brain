@@ -195,9 +195,13 @@ Run it in the same session as the report of the goal's last task.
    with no rollback, the agent may get its next change.
 
 ## consolidate: the Consolidator's nightly run
-1. `role { slug: "consolidator" }`
-2. `search { layer: "short" }`: at most 30 recent entries, then `context` on each topic
+1. `role { slug: "consolidator" }`: it returns `last_write_at`, when you last wrote (D76)
+2. `search { layer: "short", since: <last_write_at>, limit: 30 }` (no `since` on a first run):
+   only what came in since your last Digest. Then `context` on each topic.
 3. A semantic entry only when 3 or more independent episodes agree (copies of one source count
    once); a lesson seen twice becomes one procedural entry for its agent; a contradiction with an
    approved entry becomes a "still true?" observation with both ids.
-4. Keep every episode. Send it all as one `request_approval` of at most 10 items: the Digest.
+4. Copy every `entry:<id>` ref exactly from search or get: a ref that names no entry is refused
+   (`unknown_ref`).
+5. Keep every episode. Send it all as one `request_approval` of at most 10 items: the Digest.
+   Nothing new or nothing that passes the bar: no request; report the job done with a summary.

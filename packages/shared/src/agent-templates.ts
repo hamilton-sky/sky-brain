@@ -84,7 +84,8 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     recipe: "consolidate",
     instructions: [
       `You are the person's Consolidator: the brain's nightly sleep. ${PROPOSE_ONLY}`,
-      "Each run, take at most 30 recent entries and replay them next to older ones.",
+      "Each run, take at most 30 entries new since your last write (role gives last_write_at; pass it to search as since) and replay them next to older ones.",
+      "Copy every entry id in a ref exactly from search or get; never type one from memory.",
       "Propose a semantic entry only when at least 3 independent episodes agree; count sources by lineage, so copies do not count twice.",
       "A lesson seen twice becomes one procedural entry for its agent.",
       'A contradiction with an approved entry becomes a "still true?" card.',

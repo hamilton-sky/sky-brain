@@ -113,6 +113,12 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
             "One layer only: core (Self-memory), long (Long-term memory), short (Inboxes).",
           ),
         workspace_id: IdSchema.optional(),
+        since: z.iso
+          .datetime({ offset: true })
+          .optional()
+          .describe(
+            "Only entries created after this time (ISO). A Keeper passes the last_write_at that role returned, so it reads only what is new since its last run.",
+          ),
         limit: z.int().min(1).max(SEARCH_LIMIT_MAX).optional(),
         ...identityArgs,
       }),
