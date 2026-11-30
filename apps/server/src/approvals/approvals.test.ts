@@ -324,7 +324,10 @@ describe("listing", () => {
       .as(aliceAgent)
       .get("/api/v1/approvals?since_hours=1");
     expect(recent.status).toBe(200);
-    expect(ids(recent.body).slice(0, 2)).toEqual([open, answered]);
+    // Both were asked at the same clock time, so their order is by id; compare as a set.
+    expect(ids(recent.body).slice(0, 2).sort()).toEqual(
+      [open, answered].sort(),
+    );
     const decided = recent.body.approvals.find(
       (a: { id: string }) => a.id === answered,
     );
