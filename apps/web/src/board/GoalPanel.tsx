@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Goal, type GoalDocument, type Task } from "../api.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { canReject, isDone, isHeld } from "./columns.ts";
+import { CopyButton } from "./CopyButton.tsx";
+import { goalText } from "./copyText.ts";
 import { DocList } from "./DocList.tsx";
 import { ago, proposer, stateBadge } from "./GoalTile.tsx";
 import { Step } from "./Step.tsx";
@@ -128,15 +130,22 @@ export function GoalPanel(props: {
         <p className="muted small">No tasks yet.</p>
       ) : (
         <>
-          <ViewSwitch
-            label="Tasks"
-            value={tasksView}
-            onChange={pickTasksView}
-            views={[
-              ["list", `Tasks (${tasks.length})`],
-              ["diagram", "Diagram"],
-            ]}
-          />
+          <div className="tasks-head">
+            <ViewSwitch
+              label="Tasks"
+              value={tasksView}
+              onChange={pickTasksView}
+              views={[
+                ["list", `Tasks (${tasks.length})`],
+                ["diagram", "Diagram"],
+              ]}
+            />
+            <CopyButton
+              label="Copy goal and tasks"
+              text={() => goalText(goal, tasks)}
+              wide
+            />
+          </div>
           {tasksView === "diagram" ? (
             <TaskGraph
               tasks={tasks}
