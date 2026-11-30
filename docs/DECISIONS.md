@@ -1081,3 +1081,15 @@ pending approvals); nothing new is stored or asked of the server. The waiting ri
 go (D62: rings are Focus mode's); the arrows and the chip counts say what waits. The fixed map of
 every flow stays on the About page.
 **Keeps:** D40 (only reads), D61, D62.
+
+### D67. On a phone the brain view's panel is a sheet that slides up
+
+**Date:** 2026-11-30. **Decided by:** shammai, from a phone screenshot of Focus: the panel "should
+slide up so the user can see the content (only on phone)".
+**Decision:** at 760px and narrower the panel under the drawing has a handle. Tapping it or
+dragging it up raises the sheet: the drawing shrinks to a strip (32% of the height, without the
+part or identity chips) and the panel takes the rest. Scrolling the panel's content or picking an
+agent raises it too; tapping or dragging the handle down lowers it. Wide screens keep the panel
+beside the drawing. Reduced motion drops the slide. In Focus, a Keeper's name now sits on the
+outer side of its orbit, so it no longer covers the type labels inside.
+**Keeps:** D40, D62.

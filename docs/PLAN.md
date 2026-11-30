@@ -463,7 +463,9 @@ picked agent (its job, what it is doing now, what waits for the person, and its 
 skills folded away). Focus reads `GET /agents`, `GET /agents/hats` and each profile's
 `/activity` (the first 20), every 20 seconds while open, and changes nothing. The clusters turn
 and their stars drift, so the part reads as alive; on a phone the hat chips (in each hat's colour)
-name the hats instead of labels on the drawing.
+name the hats instead of labels on the drawing. On a phone the panel under the drawing is a sheet
+(D67): its handle, a scroll of its content or picking an agent slides it up over most of the
+screen, and the handle brings the drawing back.
 
 Turning rings belong to Focus mode only, and the fixed map of how the parts connect lives on the
 About page (D62). The split brain view draws only the flows moving now (D66), each with its count:

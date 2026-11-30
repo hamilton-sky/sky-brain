@@ -252,14 +252,16 @@ export function FocusCanvas(props: {
         const x = cx + Math.cos(a) * r1;
         const y = cy + Math.sin(a) * r1;
         glow(x, y, text, isLive(kp) ? 8 : 6, 1);
-        // The orbit turns past the type labels, so a Keeper's name sits on its own dark pill.
+        // A Keeper's name sits on its own dark pill on the outer side of its orbit, away from
+        // the type labels inside it.
         ctx.font = `600 ${phone ? 12 : 13}px ${font}`;
+        const pw = ctx.measureText(kp.name).width + 12;
         pill(
           ctx,
           kp.name,
-          x,
-          y - 21,
-          ctx.measureText(kp.name).width + 12,
+          Math.min(W - pw / 2 - 4, Math.max(pw / 2 + 4, x + Math.cos(a) * 24)),
+          y + Math.sin(a) * 24,
+          pw,
           text,
         );
         if (s.picked === kp.id) {
