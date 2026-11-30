@@ -89,7 +89,7 @@ Long-term memory queue a Librarian job; a goal whose last task is done queues th
 and the Librarian's filing; and each Keeper's schedule queues its regular job. The jobs wait on the
 Board in the brain's **Keepers** project. Each Keeper has a mode the person picks on the
 Schedules page: **Ask me** (a job waits for their Approve there), **On its own** (a job is ready
-at once) or **Off**. Run this recipe when the person asks; their hourly routine runs `heartbeat`.
+at once) or **Off**. Run this recipe when the person asks; their scheduled routine runs `heartbeat` a few times a day.
 1. `list_projects`, and take the project with slug `keepers` (none: nothing has been queued yet)
 2. `next_task { project_id }` (stop if `null`), then `claim_task { task_id }`
 3. Do what the job says: its body names the recipe (`triage-inbox`, `sort-long-term`,
@@ -99,8 +99,8 @@ at once) or **Off**. Run this recipe when the person asks; their hourly routine 
    give the person any approval link. Then back to step 2.
 Pitfall: a job waiting for the person's Approve is not yours to start; never ask to approve it.
 
-## heartbeat: the hourly check-in (D65)
-The person's scheduled routine runs this every hour. sky-brain never starts anything itself.
+## heartbeat: the check-in (D65, D68)
+The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 18:05). sky-brain never starts anything itself.
 1. `keeper_heartbeat {}`: it queues what is due and returns `ready` jobs and the Keepers
    `keepers_project_id`.
 2. For each job in `ready`: `claim_task { task_id }`, follow `keeper-jobs` step 3 and 4.

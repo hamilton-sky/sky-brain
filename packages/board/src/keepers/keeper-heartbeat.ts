@@ -1,4 +1,5 @@
-// The heartbeat (D65): the person's hourly routine checks in, and the server queues what is due.
+// The heartbeat (D65, D68): the person's routine checks in a few times a day, and the server queues
+// what is due.
 // sky-brain still never runs anything: the check-in only writes jobs on the Board and answers
 // which ones may run now; the routine claims them with claim_task like any other task.
 import type { Actor } from "@sky-brain/shared/actor";
@@ -12,7 +13,12 @@ import { keepersProject, queueKeeperJob } from "./keeper-jobs.ts";
 import { heartbeatRow, keeperStates, saveKeeper } from "./keeper-settings.ts";
 import { INBOX_WAIT_MS, inboxWaiting } from "./keeper-triggers.ts";
 
-const HOUR = 3_600_000;
+/**
+ * How far back a Keeper's first check-in looks for a slot (D68). The routine may run only a few
+ * times a day, so a slot hours before the first check-in still counts; later ones start from the
+ * Keeper's last slot.
+ */
+const FIRST_LOOK_MS = 12 * 3_600_000;
 
 export interface HeartbeatJob {
   task_id: string;
@@ -75,7 +81,7 @@ export async function keeperHeartbeat(
   const inbox = await inboxWaiting(tx, workspaceId);
   for (const state of await keeperStates(tx, workspaceId)) {
     if (state.mode === "off" || state.paused) continue;
-    const since = state.lastSlotAt ?? new Date(+now - HOUR);
+    const since = state.lastSlotAt ?? new Date(+now - FIRST_LOOK_MS);
     const slot = dueSlot(state.schedule, tz, since, now);
     // The Secretary's daily round and its 24-hour rule only matter when items wait.
     const stale =

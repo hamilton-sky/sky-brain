@@ -2,7 +2,7 @@
 // rule 1), so a job is only a task waiting on the Board, in a built-in "Keepers" project of the
 // brain, under one standing goal per Keeper. Each Keeper has a mode the person picks: Ask me (a
 // job waits for the person's Approve), On its own (a job is pinned at once, since its text is
-// fixed server text) or Off. A connected model, usually the person's hourly heartbeat routine,
+// fixed server text) or Off. A connected model, usually the person's heartbeat routine,
 // claims a ready job with claim_task like any other task, follows its recipe, and only proposes.
 import type { Actor } from "@sky-brain/shared/actor";
 import { and, desc, eq, sql } from "drizzle-orm";

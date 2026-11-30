@@ -1,5 +1,5 @@
 // Keeper modes, schedules and the heartbeat (D65): the Schedules page reads and changes each
-// Keeper (people only, one brain at a time), the routine's hourly check-in queues what is due,
+// Keeper (people only, one brain at a time), the routine's check-in (a few times a day, D68) queues what is due,
 // a finished goal wakes the Coach and the Librarian, and pushes stay within 3 a day.
 import type { Actor } from "@sky-brain/shared/actor";
 import { and, eq } from "drizzle-orm";
@@ -181,8 +181,9 @@ describe("the heartbeat", () => {
       time_zone: "Asia/Jerusalem",
     });
     expect(zone.status).toBe(200);
-    // 03:20 in Jerusalem: the Consolidator's 03:00 slot is due.
-    clock = new Date("2026-12-02T01:20:00Z");
+    // 07:50 in Jerusalem, the first check-in: the Consolidator's 03:00 slot, almost 5 hours ago,
+    // is still due (D68: a first check-in looks back 12 hours).
+    clock = new Date("2026-12-02T05:50:00Z");
     const res = await beat(aliceAgent);
     expect(res.status).toBe(200);
     expect(res.body.queued).toEqual([

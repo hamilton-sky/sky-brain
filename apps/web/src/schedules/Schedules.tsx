@@ -1,6 +1,6 @@
 // The Schedules page (D65): the heartbeat's health, and one card per Keeper with its mode (Ask
 // me, On its own, Off), its schedule, its last and next run, and the jobs waiting for the
-// person's Approve. sky-brain never runs a Keeper: the person's hourly routine picks jobs up.
+// person's Approve. sky-brain never runs a Keeper: the person's routine picks jobs up, a few times a day.
 import { Alert, Badge, Button, Card, Dialog, Skeleton } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import type { KeeperMode, Schedule } from "@sky-brain/shared/keeper-schedule";
@@ -30,9 +30,10 @@ const JOB_LINE: Record<string, string> = {
     "Turns recent episodes into facts and habits: your nightly Digest.",
 };
 
-const ROUTINE = `Every hour: call the sky-brain tool keeper_heartbeat. For each job in "ready", claim it with claim_task, follow the book recipe its body names, and report it with report_task. If nothing is ready, stop. Never approve anything: jobs waiting for me stay waiting.`;
+const ROUTINE = `Four times a day (03:05, 08:05, 13:05, 18:05): call the sky-brain tool keeper_heartbeat. For each job in "ready", claim it with claim_task, follow the book recipe its body names, and report it with report_task. If nothing is ready, stop. Never approve anything: jobs waiting for me stay waiting.`;
 
-const STALE_MS = 2 * 3_600_000;
+/** The routine runs about every 5 hours (9 overnight), so 10 hours without a check-in is stale. */
+const STALE_MS = 10 * 3_600_000;
 
 function Heartbeat({ at }: { at: string | null }) {
   const [open, setOpen] = useState(false);
@@ -53,8 +54,8 @@ function Heartbeat({ at }: { at: string | null }) {
         </Badge>
       </div>
       <p className="muted">
-        {text}. An hourly routine in Claude checks in, and runs the jobs that
-        are due.
+        {text}. A routine in Claude checks in four times a day, and runs the
+        jobs that are due.
       </p>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         Set up the heartbeat
@@ -63,7 +64,7 @@ function Heartbeat({ at }: { at: string | null }) {
         open={open}
         onOpenChange={setOpen}
         title="Set up the heartbeat"
-        description="Make an hourly scheduled task in Claude (claude.ai or Claude Code) with the sky-brain connector, and paste this as its prompt."
+        description="Make a scheduled task in Claude (claude.ai or Claude Code) with the sky-brain connector that runs at 03:05, 08:05, 13:05 and 18:05, and paste this as its prompt."
       >
         <pre className="routine">{ROUTINE}</pre>
         <div className="row">
