@@ -15,6 +15,7 @@ import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { entries, members, memories } from "@sky-brain/db/schema";
 import { memberOfEntryWorkspace, type EntryRow } from "./entries-service.ts";
+import { dropCopiedOriginals } from "./copies.ts";
 import { entryInHat } from "./hat-reach.ts";
 import { searchEntries } from "./search.ts";
 
@@ -127,8 +128,12 @@ async function approved(
         : []),
       desc(entries.seq),
     )
-    .limit(limit);
-  return rows.map((r) => r.entry);
+    // Twice the room, so dropping copied originals (D74) still fills the limit.
+    .limit(limit * 2);
+  return dropCopiedOriginals(
+    rows.map((r) => r.entry),
+    (e) => e,
+  ).slice(0, limit);
 }
 
 /** Drops whole entries from the end of `relevant`, then `rules`, until the text fits the budget. */

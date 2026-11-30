@@ -28,6 +28,9 @@ export function renderRole(card: RoleCard): string {
     `# ${card.display_name} (${where})`,
     ...(card.job ? [card.job] : []),
     ...(card.recipe ? [`Recipe: book { id: "recipes" }, ${card.recipe}.`] : []),
+    card.last_write_at
+      ? `Your last write as this role: ${card.last_write_at}. To read only what is new since then: search { since: "${card.last_write_at}" }.`
+      : "This role has not written anything yet: this is its first run.",
     "",
     "## Instructions",
     ...(card.instructions.length

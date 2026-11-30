@@ -228,6 +228,8 @@ export interface RoleCard {
   recipe: string | null;
   instructions: string[];
   skills: { id: string; title: string; summary: string }[];
+  /** When this role last wrote an entry in the person's brains: a Keeper's cursor (D74). */
+  last_write_at: string | null;
 }
 
 /** One of the person's profiles as a role to load: instructions, identity and skills. */
@@ -259,5 +261,32 @@ export async function roleCard(
     recipe: template?.recipe ?? null,
     instructions: template?.instructions ?? [],
     skills: await skillsOf(db, person, row.slug),
+    last_write_at: await lastWriteBy(db, person, row.slug),
   };
+}
+
+/** The newest entry this role signed for the person (`.../<slug>`), as ISO, or null. */
+async function lastWriteBy(
+  db: DbOrTx,
+  person: string,
+  slug: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ last: max(entries.createdAt) })
+    .from(entries)
+    .innerJoin(
+      members,
+      and(
+        eq(members.workspaceId, entries.workspaceId),
+        eq(members.userId, person),
+      ),
+    )
+    .where(
+      and(
+        eq(entries.onBehalfOf, person),
+        eq(entries.authorKind, "agent"),
+        like(entries.author, bySlug(slug)),
+      ),
+    );
+  return row?.last ? new Date(row.last).toISOString() : null;
 }
