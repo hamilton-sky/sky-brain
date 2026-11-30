@@ -290,7 +290,9 @@ in Long-term memory, and a goal whose last task is done outside the Keepers proj
 Ask me job pushes "A Keeper is asking to run" to `/schedules`, at most 3 a day and none from
 22:00 to 07:00. `POST /api/v1/keepers/heartbeat` (MCP `keeper_heartbeat`; agents and people who
 can write the brain) records the check-in, queues each Keeper's newest due slot once (missed
-slots collapse into one), and returns the ready jobs and how many wait for the person. People
+slots collapse into one; a Keeper's first check-in looks back 12 hours), and returns the ready
+jobs and how many wait for the person. The recommended routine runs four times a day, at 03:05,
+08:05, 13:05 and 18:05 (D68); the Schedules page calls it stale after 10 hours. People
 only: `POST /api/v1/keepers/:slug` (`mode`, `schedule`, `paused`), `POST /time-zone`,
 `POST /jobs/:id/approve` (pins the job and approves the standing goal) and `POST /jobs/:id/skip`
 (deletes a waiting job). `GET /api/v1/keepers` is the page view. Every route answers 404 for a

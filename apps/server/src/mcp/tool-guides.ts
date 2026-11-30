@@ -66,7 +66,7 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
   },
   keeper_heartbeat: {
     useWhen:
-      "you run the person's hourly heartbeat routine: it queues the Keeper jobs that are due and lists the ones you may claim now (book recipe heartbeat).",
+      "you run the person's heartbeat routine (a few times a day): it queues the Keeper jobs that are due and lists the ones you may claim now (book recipe heartbeat).",
     pitfalls:
       "it starts nothing; claim each ready job with claim_task and follow its recipe. Jobs waiting for the person stay waiting: never try to approve them.",
   },

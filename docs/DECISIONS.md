@@ -1093,3 +1093,14 @@ agent raises it too; tapping or dragging the handle down lowers it. Wide screens
 beside the drawing. Reduced motion drops the slide. In Focus, a Keeper's name now sits on the
 outer side of its orbit, so it no longer covers the type labels inside.
 **Keeps:** D40, D62.
+
+### D68. The heartbeat runs four times a day, not hourly
+
+**Date:** 2026-11-30. **Decided by:** shammai ("do as recommended"), after an hourly routine
+opened a new thread in the project every hour.
+**Decision:** the recommended routine runs at 03:05, 08:05, 13:05 and 18:05 in the person's time
+zone, five minutes after the default Keeper slots. A Keeper's first check-in looks back 12 hours
+for a due slot (before: 1 hour), so a sparse routine does not miss it; later ones start from the
+Keeper's last slot as before. The Schedules page calls a check-in stale after 10 hours (before:
+2), since the longest gap is overnight. Approved Ask-me jobs wait for the next check-in.
+**Keeps:** D65.
