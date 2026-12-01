@@ -1260,3 +1260,27 @@ Keeper on. So they leave the Board:
 **Web only:** no route, schema or permission changes. The Keeper is found from the standing
 goal's title ("Secretary: ...", server text from keeper-catalog.ts).
 **Keeps:** D60, D65, D72.
+
+### D78. The interface speaks five languages and runs right to left; the UI library is shammai's copy
+
+**Date:** 2026-12-01. **Decided by:** shammai: asked for a Hebrew interface with right-to-left
+layout, one string catalog and a language picker in a new Settings section ("go build the full
+plan"), then added Russian, Arabic and Spanish, asked for the library to be fixed so every app
+gets it ("we copied it ourselves, do the change in our repo"), and for the picker on the sign-in
+page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
+**Decision:**
+1. Only the interface is translated: titles, labels, buttons, tooltips, screen-reader names,
+   empty states, dates and counts. What people and agents write (entries, summaries, goals,
+   comments, documents), embeddings and search stay as written. Everything agents read (MCP tool
+   descriptions, the book, error codes, recipes) stays English.
+2. Languages: English (source), Hebrew, Arabic, Russian, Spanish. Hebrew and Arabic run right to
+   left: `<html lang dir>` flips the page, CSS uses logical properties, people's own text shows
+   with `dir="auto"`.
+3. panel-frame-ui comes from shammai's copy, github.com/hamilton-sky/hamilton-sky-panel-frame-ui,
+   as a tarball in `vendor/panel-frame-ui/` built from a pinned commit by `pack.mjs` (as
+   seeded-codegen does), until its changes are on npm. The copy owns the right-to-left layout,
+   the language provider, the components' own words in all five languages, the picker and the
+   typed message catalogs, so every app on it switches the same way.
+4. The choice is kept in localStorage `sky-brain-lang`, mirrored to a cookie of the same name so
+   the server's pages render in it; until the person picks, the browser's language decides.
+**Keeps:** D28 (panel-frame-ui shell), D53 (memory type labels, now from the catalog).
