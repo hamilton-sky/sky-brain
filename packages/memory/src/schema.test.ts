@@ -1,13 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  closeTestDb,
-  createTestDb,
-  seedEntry,
-  seedFeature,
-  seedProject,
-  seedWorkspace,
-} from "../testing/harness.ts";
+import { closeTestDb, createTestDb } from "@sky-brain/db/test-db";
+import { seedFeature, seedProject } from "@sky-brain/db/test-seeds";
+import { seedEntry, seedWorkspace } from "./test-seeds.ts";
 import type { Db } from "@sky-brain/db/client";
 import { writeAudit } from "@sky-brain/db/audit";
 import {

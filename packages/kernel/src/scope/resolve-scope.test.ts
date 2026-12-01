@@ -1,16 +1,15 @@
 // resolveScope and memberRole: the membership check every route uses (CLAUDE.md hard rule 4).
 import type { Actor } from "@sky-brain/shared/actor";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "@sky-brain/db/client";
+import { closeTestDb, createTestDb } from "@sky-brain/db/test-db";
 import {
-  closeTestDb,
-  createTestDb,
+  seedBareWorkspace as seedWorkspace,
   seedFeature,
   seedProject,
-  seedWorkspace,
-  type Db,
-} from "../testing/harness.ts";
-import { memberRole } from "@sky-brain/kernel/scope/member-role";
-import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
+} from "@sky-brain/db/test-seeds";
+import { memberRole } from "./member-role.ts";
+import { resolveScope } from "./resolve-scope.ts";
 
 const owner: Actor = { kind: "human", user_id: "owner-1" };
 const viewer: Actor = { kind: "human", user_id: "viewer-1" };

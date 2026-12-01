@@ -2,181 +2,22 @@
 // directly, bypassing the trust rules and guards: tests only.
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import type { Push } from "@sky-brain/approvals/push/push";
-import type { AuthorKind, Role } from "@sky-brain/shared/enums";
-import type {
-  EntryTopic,
-  KnowledgeKind,
-  MemoryLayer,
-  MemoryType,
-  TrustLevel,
-} from "@sky-brain/shared/memory";
-import { and, eq } from "drizzle-orm";
 import type { Actor } from "@sky-brain/shared/actor";
-import { normalizeGitRemote } from "@sky-brain/shared/git-remote";
 import { randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { ActorResolver } from "@sky-brain/kernel/actor/middleware";
 import { createApp } from "../app.ts";
 import type { Db } from "@sky-brain/db/client";
-import {
-  entries,
-  entryVersions,
-  features,
-  members,
-  memories,
-  projects,
-  workspaces,
-} from "@sky-brain/db/schema";
-import { createDefaultMemories } from "@sky-brain/memory/memories";
 
 export type { Db };
 
 // createTestDb lives in packages/db; re-exported so existing tests and bench/ keep working.
 export { closeTestDb, createTestDb } from "@sky-brain/db/test-db";
 
-export async function seedWorkspace(
-  db: Db,
-  opts: { name: string; members?: { userId: string; role: Role }[] },
-): Promise<{ id: string }> {
-  const [ws] = await db
-    .insert(workspaces)
-    .values({ name: opts.name })
-    .returning({ id: workspaces.id });
-  const id = ws!.id;
-  // Like a sign-in: About me, the default Inbox and the first part of Long-term memory.
-  await createDefaultMemories(db, id);
-  if (opts.members?.length) {
-    await db
-      .insert(members)
-      .values(opts.members.map((m) => ({ workspaceId: id, ...m })));
-  }
-  return { id };
-}
-
-export async function seedProject(
-  db: Db,
-  opts: { workspaceId: string; slug: string; name: string; gitRemote?: string },
-): Promise<{ id: string; gitRemote: string | null }> {
-  let gitRemote: string | null = null;
-  if (opts.gitRemote !== undefined) {
-    gitRemote = normalizeGitRemote(opts.gitRemote);
-    if (gitRemote === null) {
-      throw new Error(
-        `seedProject: cannot normalize git remote "${opts.gitRemote}"`,
-      );
-    }
-  }
-  const [row] = await db
-    .insert(projects)
-    .values({
-      workspaceId: opts.workspaceId,
-      slug: opts.slug,
-      name: opts.name,
-      gitRemote,
-    })
-    .returning({ id: projects.id, gitRemote: projects.gitRemote });
-  return row!;
-}
-
-export async function seedFeature(
-  db: Db,
-  opts: { projectId: string; slug: string; name: string },
-): Promise<{ id: string }> {
-  const [row] = await db
-    .insert(features)
-    .values(opts)
-    .returning({ id: features.id });
-  return row!;
-}
-
-export interface SeedEntry {
-  workspaceId: string;
-  /** Default: the workspace's default memory of `layer`. */
-  memoryId?: string;
-  /** Default `short` (the Inbox). */
-  layer?: MemoryLayer;
-  kind?: KnowledgeKind;
-  topic?: EntryTopic;
-  trust?: TrustLevel;
-  title: string;
-  body: string;
-  summary?: string;
-  /** Default `human`. */
-  authorKind?: AuthorKind;
-  /** Default `seed-user`. */
-  author?: string;
-  expiresAt?: Date;
-  memoryType?: MemoryType;
-  forAgent?: string;
-  /** Default: the author. */
-  onBehalfOf?: string;
-}
-
-/** One entry and its first version, inserted directly: no trust rules, no guards. */
-export async function seedEntry(
-  db: Db,
-  opts: SeedEntry,
-): Promise<{ id: string; memoryId: string }> {
-  const layer = opts.layer ?? "short";
-  let memoryId = opts.memoryId;
-  if (memoryId === undefined) {
-    const [m] = await db
-      .select({ id: memories.id })
-      .from(memories)
-      .where(
-        and(
-          eq(memories.workspaceId, opts.workspaceId),
-          eq(memories.layer, layer),
-          eq(memories.isDefault, true),
-        ),
-      );
-    memoryId = m!.id;
-  }
-  const authorKind = opts.authorKind ?? "human";
-  const author = opts.author ?? "seed-user";
-  const summary = opts.summary ?? opts.title;
-  const kind = opts.kind ?? "fact";
-  const [row] = await db
-    .insert(entries)
-    .values({
-      workspaceId: opts.workspaceId,
-      memoryId,
-      layer,
-      kind,
-      topic: opts.topic ?? null,
-      memoryType: opts.memoryType ?? null,
-      forAgent: opts.forAgent ?? null,
-      trust: opts.trust ?? "approved",
-      title: opts.title,
-      body: opts.body,
-      summary,
-      summarySource: "writer",
-      authorKind,
-      author,
-      onBehalfOf: opts.onBehalfOf ?? author,
-      source: authorKind,
-      quarantinedBecause: opts.trust === "quarantined" ? "seed" : null,
-      expiresAt:
-        layer === "short"
-          ? (opts.expiresAt ?? new Date(Date.now() + 86_400_000))
-          : null,
-    })
-    .returning({ id: entries.id });
-  await db.insert(entryVersions).values({
-    entryId: row!.id,
-    version: 1,
-    kind,
-    topic: opts.topic ?? null,
-    title: opts.title,
-    body: opts.body,
-    summary,
-    summarySource: "writer",
-    authorKind,
-    author,
-  });
-  return { id: row!.id, memoryId };
-}
+// The row seeds live in their packages, so package tests use them too.
+export { seedFeature, seedProject } from "@sky-brain/db/test-seeds";
+export { seedEntry, seedWorkspace } from "@sky-brain/memory/test-seeds";
 
 export interface TestResponse {
   status: number;

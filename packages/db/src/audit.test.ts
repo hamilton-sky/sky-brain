@@ -1,13 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  closeTestDb,
-  createTestDb,
-  seedWorkspace,
-} from "../testing/harness.ts";
-import { writeAudit } from "@sky-brain/db/audit";
-import type { Db } from "@sky-brain/db/client";
-import { auditLog } from "@sky-brain/db/schema";
+import { closeTestDb, createTestDb } from "./test-db.ts";
+import { expectTruncateRefused } from "./test-helpers.ts";
+import { seedBareWorkspace as seedWorkspace } from "./test-seeds.ts";
+import { writeAudit } from "./audit.ts";
+import type { Db } from "./client.ts";
+import { auditLog } from "./schema.ts";
 
 let db: Db;
 let workspaceId: string;
@@ -92,13 +90,6 @@ describe("audit_log", () => {
   });
 
   it("refuses a truncate of audit_log", async () => {
-    const before = await rows();
-    await expect(
-      db.execute(sql`truncate table audit_log`),
-    ).rejects.toMatchObject({
-      cause: { message: expect.stringMatching(/append-only: TRUNCATE/) },
-    });
-    expect(await rows()).toEqual(before);
-    expect(before.length).toBeGreaterThan(0);
+    await expectTruncateRefused(db, "audit_log", rows);
   });
 });
