@@ -325,7 +325,7 @@ button.mt-chip[aria-pressed="true"] {
 
 /* Nothing may hang past the end of the app: a hidden hover summary under the last Board card made
    the page longer than the app frame, and a plain band showed below it once scrolled to the end.
-   Summaries near the end open above their card instead (GoalTile.tsx roomAbove). */
+   Hover summaries now sit on <body> with fixed position (GoalPeek.tsx), outside this clip. */
 .pf-dashboard-content {
   overflow-y: clip;
 }
