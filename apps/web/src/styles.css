@@ -90,7 +90,7 @@
   gap: 4px;
 }
 
-/* The top bar: page name on the left; theme, account and Sign out on the right. */
+/* The top bar: page name at the start; account and Sign out at the end (theme is in Settings). */
 .pf-toolbar-content {
   gap: 12px;
 }
@@ -98,21 +98,8 @@
   font-size: 15px;
   color: var(--pf-text);
 }
-.theme-picker {
-  margin-left: auto;
-}
-.theme-picker .pf-select-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.theme-picker .pf-select-trigger {
-  min-height: 36px;
-}
 .account {
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;

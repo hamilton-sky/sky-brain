@@ -7,6 +7,7 @@ import { navigate, type EntryLayer } from "../router.ts";
 import { agentLabel, ago, PART_ABOUT, PART_NAMES } from "./brainData.ts";
 import { MemoryTypeChip } from "../MemoryTypeChip.tsx";
 import { MEMORY_TYPE_LIST, typeLabel, type MemoryType } from "../memoryType.ts";
+import { useT } from "../i18n/index.ts";
 import "./brain.css";
 
 export function LayerPage({ layer }: { layer: EntryLayer }) {
@@ -16,6 +17,7 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
   /** The memory type chips (D56): all, one type, or not sorted yet. */
   const [type, setType] = useState<MemoryType | "unsorted" | "all">("all");
   const name = PART_NAMES[layer];
+  const tr = useT();
 
   useEffect(() => {
     let live = true;
@@ -55,7 +57,11 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      <div className="mt-filter" role="group" aria-label="Memory type">
+      <div
+        className="mt-filter"
+        role="group"
+        aria-label={tr("memoryType.label")}
+      >
         {(["all", ...MEMORY_TYPE_LIST, "unsorted"] as const).map((t) => (
           <button
             key={t}
@@ -64,7 +70,7 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
             aria-pressed={type === t}
             onClick={() => setType(t)}
           >
-            {t === "all" ? "All" : typeLabel(t === "unsorted" ? null : t)}
+            {t === "all" ? "All" : typeLabel(t === "unsorted" ? null : t, tr)}
             {rows && (
               <small>
                 {" "}

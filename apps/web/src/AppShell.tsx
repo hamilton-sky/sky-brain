@@ -1,9 +1,11 @@
 // The frame around every signed-in page: panel-frame-ui's dashboard shell with the sky-brain
-// brand, the pages in the sidebar (with icons, so a collapsed sidebar still works), and a top
-// bar with the page's name, the theme picker, who is signed in, and Sign out.
-import { Button, DashboardShell, ThemeControl } from "panel-frame-ui";
+// brand, the pages in the sidebar (with icons, so a collapsed sidebar still works), Settings at
+// its foot (language and theme, D78), and a top bar with the page's name, who is signed in, and
+// Sign out.
+import { Button, DashboardShell } from "panel-frame-ui";
 import type { ReactNode } from "react";
 import { api, type Me } from "./api.ts";
+import { useT, type Key } from "./i18n/index.ts";
 import type { Part } from "./brain/brainData.ts";
 import {
   BrainMark,
@@ -15,7 +17,13 @@ import { RailTips, RailToggle, useRail } from "./SidebarRail.tsx";
 import "./rail.css";
 
 export type Page =
-  "board" | "approvals" | "agents" | "schedules" | "book" | "about";
+  | "board"
+  | "approvals"
+  | "agents"
+  | "schedules"
+  | "book"
+  | "about"
+  | "settings";
 
 declare global {
   interface Window {
@@ -61,20 +69,57 @@ const ABOUT_ICON = (
     <path d="M10 9v4.5M10 6.5h.01" />
   </svg>
 );
+const SETTINGS_ICON = (
+  <svg viewBox="0 0 20 20" aria-hidden="true" data-icon>
+    <circle cx="10" cy="10" r="2.6" />
+    <path d="M10 2.5v2.2M10 15.3v2.2M17.5 10h-2.2M4.7 10H2.5M15.3 4.7l-1.6 1.6M6.3 13.7l-1.6 1.6M15.3 15.3l-1.6-1.6M6.3 6.3 4.7 4.7" />
+  </svg>
+);
 const SIGN_OUT_ICON = (
   <svg viewBox="0 0 20 20" aria-hidden="true" className="btn-icon">
     <path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8M12 6.5 15.5 10 12 13.5M15.5 10H8" />
   </svg>
 );
 
-const PAGES: { id: Page; label: string; icon: ReactNode }[] = [
-  { id: "board", label: "Board", icon: BOARD_ICON },
-  { id: "approvals", label: "Approvals", icon: APPROVALS_ICON },
-  { id: "agents", label: "Agents", icon: AGENTS_ICON },
-  { id: "schedules", label: "Keepers", icon: SCHEDULES_ICON },
-  { id: "book", label: "Book", icon: BOOK_ICON },
-  { id: "about", label: "About your brain", icon: ABOUT_ICON },
+type PageLink = { id: Page; label: Key; icon: ReactNode };
+
+const PAGES: PageLink[] = [
+  { id: "board", label: "nav.board", icon: BOARD_ICON },
+  { id: "approvals", label: "nav.approvals", icon: APPROVALS_ICON },
+  { id: "agents", label: "nav.agents", icon: AGENTS_ICON },
+  { id: "schedules", label: "nav.keepers", icon: SCHEDULES_ICON },
+  { id: "book", label: "nav.book", icon: BOOK_ICON },
+  { id: "about", label: "nav.about", icon: ABOUT_ICON },
 ];
+const SETTINGS: PageLink = {
+  id: "settings",
+  label: "nav.settings",
+  icon: SETTINGS_ICON,
+};
+
+/** One page in the side panel: its icon, and its name (the tooltip when folded to the rail). */
+function PageButton(props: {
+  link: PageLink;
+  current: boolean;
+  className?: string;
+  onPage: (page: Page) => void;
+}) {
+  const t = useT();
+  const label = t(props.link.label);
+  return (
+    <button
+      type="button"
+      className={`pf-sidebar-link ${props.className ?? ""}`.trim()}
+      data-tip={label}
+      aria-label={label}
+      aria-current={props.current ? "page" : undefined}
+      onClick={() => props.onPage(props.link.id)}
+    >
+      {props.link.icon}
+      <span className="nav-label">{label}</span>
+    </button>
+  );
+}
 
 /** Signs out, then shows the sign-in page with the brain, never the app's own frame. */
 function signOut(): void {
@@ -93,14 +138,15 @@ export function AppShell(props: {
   layer?: Part;
   children: ReactNode;
 }) {
+  const t = useT();
   const [layersOpen, toggleLayers] = useLayersOpen();
   const [rail, toggleRail] = useRail();
   const brain = Boolean(props.me && props.onBrain);
   // With the layer list open, the Board is listed there, as the brain's working layer.
   const pages =
     brain && layersOpen ? PAGES.filter((p) => p.id !== "board") : PAGES;
-  const title =
-    props.title ?? PAGES.find((p) => p.id === props.page)?.label ?? "";
+  const link = [...PAGES, SETTINGS].find((p) => p.id === props.page);
+  const title = props.title ?? (link ? t(link.label) : "");
   return (
     <DashboardShell
       brand={
@@ -121,22 +167,24 @@ export function AppShell(props: {
               />
             )}
             {pages.map((p) => (
-              <button
+              <PageButton
                 key={p.id}
-                type="button"
-                className="pf-sidebar-link"
-                data-tip={p.label}
-                aria-label={p.label}
-                aria-current={
-                  props.page === p.id && !props.layer ? "page" : undefined
-                }
-                onClick={() => props.onPage(p.id)}
-              >
-                {p.icon}
-                <span className="nav-label">{p.label}</span>
-              </button>
+                link={p}
+                current={props.page === p.id && !props.layer}
+                onPage={props.onPage}
+              />
             ))}
           </>
+        )
+      }
+      sidebarFooter={
+        props.me && (
+          <PageButton
+            link={SETTINGS}
+            className="nav-settings"
+            current={props.page === "settings"}
+            onPage={props.onPage}
+          />
         )
       }
       toolbar={
@@ -147,14 +195,13 @@ export function AppShell(props: {
             <button
               type="button"
               className="brain-open-top"
-              aria-label="Open your brain"
+              aria-label={t("shell.openBrain")}
               onClick={props.onBrain}
             >
               <BrainMark />
             </button>
           )}
           <span className="pf-toolbar-title">{props.me ? title : ""}</span>
-          <ThemeControl className="theme-picker" />
           {props.me && (
             <>
               <span className="account" title={props.me.email}>
@@ -169,7 +216,7 @@ export function AppShell(props: {
                 onClick={signOut}
               >
                 {SIGN_OUT_ICON}
-                <span>Sign out</span>
+                <span>{t("shell.signOut")}</span>
               </Button>
             </>
           )}

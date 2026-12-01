@@ -5,6 +5,7 @@
 import { templateOf, type AgentPart } from "@sky-brain/shared/agent-templates";
 import type { AgentActivity, AgentProfile, Hat } from "../api.ts";
 import { MEMORY_TYPE_LIST, typeLabel, type MemoryType } from "../memoryType.ts";
+import { translator, type T } from "../i18n/index.ts";
 import {
   PARTS,
   type BrainData,
@@ -78,7 +79,7 @@ export interface Star {
  */
 export function clustersOf(
   data: PartData,
-  lang?: "en" | "he",
+  t: T = translator("en"),
 ): { clusters: Cluster[]; stars: Star[] } {
   if (data.part === "work") {
     const goals = data.items.slice(0, 3);
@@ -98,7 +99,7 @@ export function clustersOf(
   if (data.items.some((i) => i.type === null)) keys.push("unsorted");
   const clusters = keys.map((k) => ({
     key: k,
-    label: typeLabel(k === "unsorted" ? null : k, lang),
+    label: typeLabel(k === "unsorted" ? null : k, t),
     count: data.items.filter((i) => (i.type ?? "unsorted") === k).length,
     hue: TYPE_HUE[k],
   }));
@@ -177,11 +178,11 @@ export function sceneOf(
   agents: FocusAgent[],
   hats: Hat[],
   pick: { lens: string | null; picked: string | null },
-  lang?: "en" | "he",
+  t?: T,
 ): FocusScene {
   return {
     part,
-    ...clustersOf(data[part], lang),
+    ...clustersOf(data[part], t),
     keepers: keepersOf(part, agents),
     hats: hatArcs(part, hats, agents),
     ...pick,

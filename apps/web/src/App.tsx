@@ -1,11 +1,12 @@
-// The app: panel-frame-ui's dashboard shell (sidebar with Board and Agents, a toolbar with the
-// theme picker and sign out) in sky-brain's Constellation Night theme (theme.css), around the
-// board (a project picker and the project's goals), a document's page, approvals, or the agents
-// page. Addresses come from router.ts.
+// The app: panel-frame-ui's dashboard shell (sidebar with the pages and Settings, a toolbar with
+// sign out) in sky-brain's Constellation Night theme (theme.css), around the board (a project
+// picker and the project's goals), a document's page, approvals, the agents page or Settings.
+// Addresses come from router.ts; the words come from the catalog in the person's language (D78).
 import {
   Alert,
   Button,
   EmptyState,
+  LocaleProvider,
   PageHeader,
   Select,
   Skeleton,
@@ -28,8 +29,9 @@ import { BrainView } from "./brain/BrainView.tsx";
 import { LayerPage } from "./brain/LayerPage.tsx";
 import { BookPage } from "./book/BookPage.tsx";
 import { AboutPage } from "./brain/AboutPage.tsx";
-import { PART_NAMES } from "./brain/brainData.ts";
+import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
 import { navigate, parseRoute, useRoute } from "./router.ts";
+import { Settings } from "./Settings.tsx";
 
 const PROJECT_KEY = "sky-brain.project";
 // An approval link opened while signed out: where to go back to after sign-in.
@@ -77,9 +79,11 @@ function remember(id: string): void {
 
 export function App() {
   return (
-    <ThemeProvider persistence={THEME} systemMode="resolved">
-      <Root />
-    </ThemeProvider>
+    <LocaleProvider languages={LANGUAGES} persistence={LANGUAGE_PERSISTENCE}>
+      <ThemeProvider persistence={THEME} systemMode="resolved">
+        <Root />
+      </ThemeProvider>
+    </LocaleProvider>
   );
 }
 
@@ -88,6 +92,7 @@ function Root() {
   const [error, setError] = useState<string | null>(null);
   const [brainOpen, setBrainOpen] = useState(false);
   const route = useRoute();
+  const t = useT();
   const page: Page =
     route.page === "approval"
       ? "approvals"
@@ -120,9 +125,9 @@ function Root() {
       page={page}
       title={
         route.page === "doc"
-          ? "Document"
+          ? t("shell.document")
           : route.page === "layer"
-            ? PART_NAMES[route.layer]
+            ? t(`part.${route.layer}`)
             : undefined
       }
       onPage={(p) => navigate({ page: p })}
@@ -152,6 +157,8 @@ function Root() {
         <BookPage chapter={route.chapter} />
       ) : route.page === "about" ? (
         <AboutPage />
+      ) : route.page === "settings" ? (
+        <Settings />
       ) : route.page === "doc" ? (
         <DocPage key={route.entryId} entryId={route.entryId} me={me} />
       ) : route.page === "approval" ? (

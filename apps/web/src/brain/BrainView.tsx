@@ -30,7 +30,7 @@ import { sceneOf } from "./focusModel.ts";
 import { FocusPanel, type FocusTab } from "./FocusPanel.tsx";
 import { useFocus } from "./useFocus.ts";
 import { useSheet } from "./useSheet.ts";
-import { labelLanguage } from "../memoryType.ts";
+import { useT } from "../i18n/index.ts";
 import "./brain.css";
 import "./focus.css";
 import "./sheet.css";
@@ -57,6 +57,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     null,
   );
   const [split, setSplit] = useState(false);
+  const t = useT();
   const [focus, setFocus] = useState(false);
   const [lens, setLens] = useState<string | null>(null);
   const [agent, setAgent] = useState<string | null>(null);
@@ -73,10 +74,10 @@ export function BrainView({ onClose }: { onClose: () => void }) {
             focusData.agents,
             focusData.hats,
             { lens, picked: agent },
-            labelLanguage(),
+            t,
           )
         : null,
-    [data, picked, focusData, lens, agent],
+    [data, picked, focusData, lens, agent, t],
   );
   const pickAgent = (id: string) => {
     setAgent(id);

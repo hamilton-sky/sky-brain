@@ -8,6 +8,8 @@ describe("routes", () => {
     expect(parseRoute("/agents")).toEqual({ page: "agents" });
     expect(parseRoute("/about")).toEqual({ page: "about" });
     expect(routePath({ page: "about" })).toBe("/about");
+    expect(parseRoute("/settings")).toEqual({ page: "settings" });
+    expect(routePath({ page: "settings" })).toBe("/settings");
     expect(parseRoute("/schedules")).toEqual({ page: "schedules" });
     expect(parseRoute("/keepers")).toEqual({ page: "schedules" });
     const kid = "0b6c1f7e-2f4a-4c1e-9d55-0d5f2f2a9b11";

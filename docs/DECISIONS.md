@@ -1283,4 +1283,9 @@ page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
    typed message catalogs, so every app on it switches the same way.
 4. The choice is kept in localStorage `sky-brain-lang`, mirrored to a cookie of the same name so
    the server's pages render in it; until the person picks, the browser's language decides.
+   `public/lang-init.js` sets `lang` and `dir` before paint, like `theme-init.js`.
+5. One catalog: `apps/web/src/i18n/`, a folder per language and a file per area of the app.
+   English holds every key; the others are typed against it, so a missing key fails the build.
+6. A **Settings** page (`/settings`, the gear at the foot of the side panel) holds Language and
+   Theme; the theme picker leaves the top bar.
 **Keeps:** D28 (panel-frame-ui shell), D53 (memory type labels, now from the catalog).

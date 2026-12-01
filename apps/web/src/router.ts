@@ -1,5 +1,5 @@
 // The app's few addresses: `/` (the board), `/goals/<goal id>` (the board with that goal open), `/approvals`, `/a/<request id>` (an approval link an
-// agent hands the person), `/agents`, `/about` (about your brain, D62), `/schedules` or `/keepers` (the Keepers, D65; `/keepers/<goal id>` opens a Keeper's jobs, D77), `/docs/<entry id>` (a document's own page), and
+// agent hands the person), `/agents`, `/about` (about your brain, D62), `/settings` (language and theme, D78), `/schedules` or `/keepers` (the Keepers, D65; `/keepers/<goal id>` opens a Keeper's jobs, D77), `/docs/<entry id>` (a document's own page), and
 // `/brain/<layer>` (one layer of the brain: about-me, notebooks or inbox), and `/book` or
 // `/book/<chapter>` (the brain book, D46). The server and Vercel answer every other path with index.html, so a link or a reload
 // lands back here.
@@ -10,6 +10,7 @@ export type Route =
   | { page: "approvals" }
   | { page: "agents" }
   | { page: "about" }
+  | { page: "settings" }
   | { page: "schedules"; goal?: string }
   | { page: "book"; chapter?: string }
   | { page: "approval"; id: string }
@@ -29,6 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function parseRoute(path: string): Route {
   if (path === "/agents") return { page: "agents" };
   if (path === "/about") return { page: "about" };
+  if (path === "/settings") return { page: "settings" };
   if (path === "/schedules" || path === "/keepers")
     return { page: "schedules" };
   const keeper = /^\/keepers\/([^/]+)\/?$/.exec(path)?.[1];

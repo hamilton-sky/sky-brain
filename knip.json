@@ -2,7 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreDependencies": ["jscpd"],
   "entry": ["bench/run.mjs"],
-  "ignore": ["apps/web/public/sw.js", "tools/gen-app-icons.mjs"],
+  "ignore": [
+    "apps/web/public/sw.js",
+    "tools/gen-app-icons.mjs",
+    "vendor/panel-frame-ui/pack.mjs"
+  ],
   "workspaces": {
     "apps/server": {
       "ignoreDependencies": [
