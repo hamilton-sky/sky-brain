@@ -2,7 +2,9 @@
 // commands), so a button reads the same to everyone.
 import type { MessageCatalog } from "panel-frame-ui";
 import type { Key } from "../en/index.ts";
+import { agents } from "./agents.ts";
 import { app } from "./app.ts";
+import { approvals } from "./approvals.ts";
 import { board } from "./board.ts";
 import { common } from "./common.ts";
 import { docs } from "./docs.ts";
@@ -15,6 +17,8 @@ export const he: MessageCatalog<Key> = {
   ...shell,
   ...app,
   ...board,
+  ...approvals,
+  ...agents,
   ...docs,
   ...settings,
   ...memory,

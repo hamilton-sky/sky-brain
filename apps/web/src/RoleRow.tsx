@@ -4,6 +4,8 @@ import { Badge, Button, Select } from "panel-frame-ui";
 import { useEffect, useState } from "react";
 import { templateOf } from "@sky-brain/shared/agent-templates";
 import { api, type AgentActivity, type AgentProfile, type Hat } from "./api.ts";
+import { useT } from "./i18n/index.ts";
+import { roleJob } from "./i18n/names.ts";
 
 /** The Select value for "no hat": ids are uuids, so it never collides. */
 const NO_HAT = "none";
@@ -14,6 +16,7 @@ export function RoleRow(props: {
   run: (p: Promise<unknown>) => void;
 }) {
   const { profile: p, hats } = props;
+  const t = useT();
   const template = templateOf(p.template ?? p.slug);
   const keeper = p.kind === "steward";
   const [activity, setActivity] = useState<AgentActivity | null>(null);
@@ -35,14 +38,14 @@ export function RoleRow(props: {
           <strong>{p.display_name}</strong>
           <span className="muted small">{p.slug}</span>
           <Badge tone={keeper ? "accent" : "neutral"}>
-            {keeper ? "Keeper" : "Worker"}
+            {t(keeper ? "roles.keeper" : "roles.worker")}
           </Badge>
           {activity && activity.doing.length > 0 && (
-            <Badge tone="warning">working now</Badge>
+            <Badge tone="warning">{t("roles.workingNow")}</Badge>
           )}
           {activity && activity.waiting > 0 && (
             <span className="muted small">
-              {activity.waiting} waiting for you
+              {t("roles.waiting", { count: activity.waiting })}
             </span>
           )}
         </span>
@@ -51,19 +54,19 @@ export function RoleRow(props: {
           className="small-button"
           onClick={() => props.run(api.deleteAgentProfile(p.id))}
         >
-          Delete
+          {t("roles.delete")}
         </Button>
       </div>
-      {template && <p className="muted small">{template.job}</p>}
+      {template && (
+        <p className="muted small">{roleJob(template.slug, template.job, t)}</p>
+      )}
       {keeper ? (
-        <p className="muted small">
-          No identity: sees every identity, only proposes.
-        </p>
+        <p className="muted small">{t("roles.keeperNoIdentity")}</p>
       ) : (
         hats.length > 0 && (
           <Select
             variant="compact"
-            label="Identity"
+            label={t("roles.identity")}
             value={p.hat_id ?? NO_HAT}
             onValueChange={(id) =>
               props.run(api.setProfileHat(p.id, id === NO_HAT ? null : id))
@@ -71,13 +74,13 @@ export function RoleRow(props: {
             options={[
               {
                 value: NO_HAT,
-                label: "No identity",
-                description: "Shows under every identity",
+                label: t("roles.noIdentity"),
+                description: t("roles.noIdentityHint"),
               },
               ...hats.map((h) => ({
                 value: h.id,
                 label: h.name,
-                description: "Appears under this identity",
+                description: t("roles.underIdentity"),
               })),
             ]}
           />
@@ -85,12 +88,14 @@ export function RoleRow(props: {
       )}
       {activity && activity.doing.length > 0 && (
         <p className="small">
-          Doing now: {activity.doing.map((d) => d.title).join(", ")}
+          {t("roles.doingNow", {
+            list: activity.doing.map((d) => d.title).join(", "),
+          })}
         </p>
       )}
       {(template || (activity && activity.skills.length > 0)) && (
         <details className="role-instructions">
-          <summary>Instructions</summary>
+          <summary>{t("roles.instructions")}</summary>
           {template && (
             <ol>
               {template.instructions.map((line) => (
@@ -100,7 +105,7 @@ export function RoleRow(props: {
           )}
           {activity && activity.skills.length > 0 && (
             <>
-              <p className="muted small">Skills you approved for it:</p>
+              <p className="muted small">{t("roles.skills")}</p>
               <ul>
                 {activity.skills.map((s) => (
                   <li key={s.id}>{s.title}</li>
@@ -109,8 +114,7 @@ export function RoleRow(props: {
             </>
           )}
           <p className="muted small">
-            Made from approved procedural entries tagged for {p.display_name}.
-            Only this agent gets them; the Coach proposes changes, you approve.
+            {t("roles.skillsNote", { name: p.display_name })}
           </p>
         </details>
       )}

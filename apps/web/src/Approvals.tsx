@@ -7,36 +7,42 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { approvalsApi, type Approval } from "./api.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
 import { bulkPlan, type BulkPlan, type Choices } from "./approvalDecision.ts";
+import { useT, type T } from "./i18n/index.ts";
+import { useErrorText } from "./i18n/errors.ts";
 
 const POLL_MS = 20_000;
 
 /** The page an approval link opens: one request. */
 export function ApprovalLink({ id }: { id: string }) {
   const [approval, setApproval] = useState<Approval | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const errorText = useErrorText();
   useEffect(() => {
-    approvalsApi.get(id).then(setApproval, (e: Error) => setError(e.message));
+    approvalsApi.get(id).then(setApproval, (e: unknown) => setError(e));
   }, [id]);
-  if (error) return <Alert tone="error">{error}</Alert>;
+  if (error != null) return <Alert tone="error">{errorText(error)}</Alert>;
   if (!approval) return <Skeleton className="loading" />;
   return (
     <>
       <ApprovalCard approval={approval} onDecided={setApproval} />
       {approval.status !== "pending" && (
-        <p className="muted">
-          You can go back to the chat; the agent will see the answer.
-        </p>
+        <p className="muted">{t("approval.backToChat")}</p>
       )}
     </>
   );
 }
 
-function bulkLabel(plan: BulkPlan): string {
-  const n = (k: number) => `${k} ${k === 1 ? "item" : "items"}`;
-  if (plan.approve === 0 && plan.reject === 0) return "Pick something";
-  if (plan.reject === 0) return `Approve all ${n(plan.approve)}`;
-  if (plan.approve === 0) return `Reject ${n(plan.reject)}`;
-  return `Approve ${plan.approve}, reject ${plan.reject}`;
+function bulkLabel(plan: BulkPlan, t: T): string {
+  if (plan.approve === 0 && plan.reject === 0) return t("approval.pick");
+  if (plan.reject === 0)
+    return t("approval.approveAll", { count: plan.approve });
+  if (plan.approve === 0)
+    return t("approval.rejectItems", { count: plan.reject });
+  return t("approval.approveReject", {
+    approve: plan.approve,
+    reject: plan.reject,
+  });
 }
 
 /**
@@ -50,6 +56,7 @@ function ApproveAllBar(props: {
   busy: boolean;
   setBusy: (b: boolean) => void;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const waiting = props.list.filter((a) => a.status === "pending");
   const plan = bulkPlan(waiting, props.choices);
@@ -68,26 +75,26 @@ function ApproveAllBar(props: {
     }
     props.setBusy(false);
     if (failed > 0) {
-      setError(
-        `${failed} of ${plan.send.length} could not be sent (expired or changed). The rest are done.`,
-      );
+      setError(t("approval.sendFailed", { failed, total: plan.send.length }));
     }
   };
   if (waiting.length < 2) return null;
   return (
-    <div className="approve-all-bar" role="region" aria-label="Approve all">
+    <div
+      className="approve-all-bar"
+      role="region"
+      aria-label={t("approval.allLabel")}
+    >
       <div className="approve-all-text">
-        <strong>{waiting.length} requests waiting</strong>
-        <span className="muted small">
-          Untick what you don&apos;t want; it stays as it is.
-        </span>
+        <strong>{t("approval.waiting", { count: waiting.length })}</strong>
+        <span className="muted small">{t("approval.untick")}</span>
       </div>
       {error && <Alert tone="error">{error}</Alert>}
       <Button
         disabled={props.busy || plan.send.length === 0}
         onClick={() => void send()}
       >
-        {props.busy ? "Sending…" : bulkLabel(plan)}
+        {props.busy ? t("approval.sending") : bulkLabel(plan, t)}
       </Button>
     </div>
   );
@@ -96,7 +103,9 @@ function ApproveAllBar(props: {
 /** Every request still waiting, refreshed while the page is open. */
 export function Approvals() {
   const [list, setList] = useState<Approval[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const errorText = useErrorText();
   const [choices, setChoices] = useState<Record<string, Choices>>({});
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -115,7 +124,7 @@ export function Approvals() {
         ]);
         setError(null);
       },
-      (e: Error) => setError(e.message),
+      (e: unknown) => setError(e),
     );
   }, []);
   useEffect(() => {
@@ -134,8 +143,8 @@ export function Approvals() {
   );
 
   if (!list) {
-    return error ? (
-      <Alert tone="error">{error}</Alert>
+    return error != null ? (
+      <Alert tone="error">{errorText(error)}</Alert>
     ) : (
       <Skeleton className="loading" />
     );
@@ -143,15 +152,15 @@ export function Approvals() {
   if (list.length === 0) {
     return (
       <EmptyState
-        title="Nothing waiting"
-        description="When an agent asks you to approve something, it shows up here."
+        title={t("approval.none")}
+        description={t("approval.noneHint")}
       />
     );
   }
   const many = list.filter((a) => a.status === "pending").length > 1;
   return (
     <div className={many ? "approvals-with-bar" : undefined}>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <ApproveAllBar
         list={list}
         choices={choices}

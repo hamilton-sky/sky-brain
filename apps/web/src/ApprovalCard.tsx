@@ -20,38 +20,20 @@ import {
 } from "./approvalDecision.ts";
 import { MemoryTypeChip } from "./MemoryTypeChip.tsx";
 import type { MemoryType } from "./memoryType.ts";
-
-const STATUS_TEXT: Record<Approval["status"], string> = {
-  pending: "Waiting for you",
-  approved: "Done",
-  rejected: "Rejected",
-  expired: "Expired: ask the agent again",
-  superseded: "Something changed since it was asked: nothing was applied",
-};
-
-const OUTCOME: Record<NonNullable<ApprovalItem["outcome"]>, string> = {
-  approved: "Approved",
-  rejected: "Rejected",
-  skipped: "Left as it was",
-};
+import { useT, type T } from "./i18n/index.ts";
+import { useErrorText } from "./i18n/errors.ts";
 
 /** An archive item (D73) reads "Archived"; a no on it leaves the goal on the Board. */
-function outcomeText(item: ApprovalItem, already: boolean): string {
+function outcomeText(item: ApprovalItem, already: boolean, t: T): string {
   const o = item.outcome!;
   const word =
     item.archive && o === "approved"
-      ? "Archived"
+      ? "archived"
       : item.archive && o === "rejected"
-        ? "Kept on the Board"
-        : OUTCOME[o];
-  return already ? `Already ${word.toLowerCase()}` : word;
+        ? "keptOnBoard"
+        : o;
+  return t(already ? `approval.already.${word}` : `approval.outcome.${word}`);
 }
-
-const LAYER_WORD: Record<ApprovalTarget["layer"], string> = {
-  core: "Self-memory",
-  long: "Long-term memory",
-  short: "Inbox",
-};
 
 /** The agent's id without the transport: `mcp/claude.ai/po` reads as `claude.ai/po`. */
 const agentLabel = (id: string) => id.replace(/^mcp\//, "");
@@ -63,16 +45,11 @@ function minutesLeft(approval: Approval): number {
   );
 }
 
-function targetOptions(targets: ApprovalTarget[]) {
-  return targets.map((t) => ({
-    value: t.id,
-    label: t.layer === "core" ? "Self-memory" : t.name,
-    description:
-      t.layer === "core"
-        ? "Who you are; only you write here"
-        : t.layer === "long"
-          ? "Long-term memory: what lasts"
-          : "Inbox: stays here and fades",
+function targetOptions(targets: ApprovalTarget[], t: T) {
+  return targets.map((target) => ({
+    value: target.id,
+    label: target.layer === "core" ? t("part.core") : target.name,
+    description: t(`approval.target.${target.layer}`),
   }));
 }
 
@@ -91,6 +68,7 @@ function ItemRow(props: {
   onType: (t: MemoryType | null) => void;
 }) {
   const { item, action } = props;
+  const t = useT();
   const where = props.targets.find((t) => t.id === item.memory_id);
   return (
     <li className={`approval-item is-${props.pending ? action : "done"}`}>
@@ -98,7 +76,7 @@ function ItemRow(props: {
         <input
           type="checkbox"
           className="approval-check"
-          aria-label={`Approve "${item.title}"`}
+          aria-label={t("approval.approveItem", { title: item.title })}
           checked={action === "approve"}
           disabled={item.changed}
           onChange={(e) =>
@@ -109,29 +87,35 @@ function ItemRow(props: {
       <div className="approval-item-main">
         <div className="approval-item-title">
           <Badge tone="neutral">
-            {item.archive
-              ? "Archive"
-              : item.kind === "goal"
-                ? "Goal"
-                : "Memory"}
+            {t(
+              item.archive
+                ? "approval.kind.archive"
+                : item.kind === "goal"
+                  ? "approval.kind.goal"
+                  : "approval.kind.memory",
+            )}
           </Badge>
           <span className="t">{item.title}</span>
           {item.kind === "entry" &&
             (props.pending && action === "approve" ? (
               <MemoryTypeChip
                 type={props.type}
-                onChange={(t) => Promise.resolve(props.onType(t))}
+                onChange={(type) => Promise.resolve(props.onType(type))}
               />
             ) : (
               item.memory_type && <MemoryTypeChip type={item.memory_type} />
             ))}
-          {where && <span className="muted">in {LAYER_WORD[where.layer]}</span>}
+          {where && (
+            <span className="muted">
+              {t("approval.inPart", { part: t(`part.${where.layer}`) })}
+            </span>
+          )}
           {item.changed && !item.outcome && (
-            <Badge tone="warning">changed since it was asked</Badge>
+            <Badge tone="warning">{t("approval.changed")}</Badge>
           )}
           {item.outcome && (
             <Badge tone={item.outcome === "approved" ? "accent" : "neutral"}>
-              {outcomeText(item, props.pending || props.elsewhere)}
+              {outcomeText(item, props.pending || props.elsewhere, t)}
             </Badge>
           )}
         </div>
@@ -143,7 +127,7 @@ function ItemRow(props: {
             <Select
               className="approval-target"
               variant="compact"
-              label="Save to"
+              label={t("approval.saveTo")}
               value={props.target}
               onValueChange={props.onTarget}
               options={targetOptions(
@@ -151,28 +135,27 @@ function ItemRow(props: {
                 item.file
                   ? props.targets.filter((t) => t.id !== item.memory_id)
                   : props.targets,
+                t,
               )}
             />
           )}
         {props.pending && item.retype && action !== "reject" && (
-          <p className="muted small">
-            Already kept: this only asks to change its memory type.
-          </p>
+          <p className="muted small">{t("approval.retype")}</p>
         )}
         {props.pending && item.file && action !== "reject" && (
-          <p className="muted small">
-            Already kept: this asks to keep it in the part you pick, too.
-          </p>
+          <p className="muted small">{t("approval.file")}</p>
         )}
         {props.pending && action === "reject" && (
           <p className="muted small">
-            {item.archive
-              ? "It stays on the Board as it is."
-              : item.kind === "goal"
-                ? "The goal will be cancelled."
-                : item.retype || item.file
-                  ? "It stays where it is, still kept."
-                  : "The note will be rejected; agents stop seeing it."}
+            {t(
+              item.archive
+                ? "approval.rejectArchive"
+                : item.kind === "goal"
+                  ? "approval.rejectGoal"
+                  : item.retype || item.file
+                    ? "approval.rejectKept"
+                    : "approval.rejectNote",
+            )}
           </p>
         )}
       </div>
@@ -185,19 +168,18 @@ function ItemRow(props: {
             props.onAction(action === "reject" ? "skip" : "reject")
           }
         >
-          {action === "reject" ? "Undo reject" : "Reject"}
+          {t(action === "reject" ? "approval.undoReject" : "goal.reject")}
         </Button>
       )}
     </li>
   );
 }
 
-function summaryLabel(approve: number, reject: number): string {
-  if (approve === 0 && reject === 0) return "Pick something";
-  const parts = [];
-  if (approve > 0) parts.push(`Approve ${approve}`);
-  if (reject > 0) parts.push(`${approve > 0 ? "reject" : "Reject"} ${reject}`);
-  return parts.join(", ");
+function summaryLabel(approve: number, reject: number, t: T): string {
+  if (approve === 0 && reject === 0) return t("approval.pick");
+  if (reject === 0) return t("approval.approveN", { count: approve });
+  if (approve === 0) return t("approval.rejectN", { count: reject });
+  return t("approval.approveReject", { approve, reject });
 }
 
 export function ApprovalCard(props: {
@@ -216,7 +198,9 @@ export function ApprovalCard(props: {
     approval.decided_at === null &&
     (approval.status === "approved" || approval.status === "rejected");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const errorText = useErrorText();
   const [choices, setChoices] = useState<Choices>(() =>
     initialChoices(approval),
   );
@@ -241,7 +225,7 @@ export function ApprovalCard(props: {
       },
       (e: unknown) => {
         setBusy(false);
-        setError(e instanceof Error ? e.message : String(e));
+        setError(e);
         // The server closed it (expired, superseded): show the new state.
         if (e instanceof ApiError && (e.status === 409 || e.status === 410)) {
           approvalsApi.get(approval.id).then(props.onDecided, () => {});
@@ -273,25 +257,18 @@ export function ApprovalCard(props: {
       <div className="section-head">
         <h2>{approval.reason}</h2>
         <Badge tone={pending ? "accent" : "neutral"}>
-          {STATUS_TEXT[approval.status]}
+          {t(`approval.status.${approval.status}`)}
         </Badge>
       </div>
       <p className="muted">
-        Asked by {agentLabel(approval.requested_by)}
-        {pending && ` · expires in ${minutesLeft(approval)} min`}
+        {t("approval.askedBy", { who: agentLabel(approval.requested_by) })}
+        {pending &&
+          ` · ${t("approval.expiresIn", { count: minutesLeft(approval) })}`}
       </p>
       {pending && approval.items.some((i) => i.archive) && (
-        <p className="muted small">
-          These goals are done and filed in Long-term memory. A yes takes each
-          ticked goal off the Board; Unarchive brings it back.
-        </p>
+        <p className="muted small">{t("approval.archiveNote")}</p>
       )}
-      {elsewhere && (
-        <p className="muted">
-          You already decided this on the board, so there is nothing left to
-          approve here.
-        </p>
-      )}
+      {elsewhere && <p className="muted">{t("approval.elsewhere")}</p>}
       {pending && all > 1 && (
         <label className="approval-all">
           <input
@@ -301,7 +278,7 @@ export function ApprovalCard(props: {
             }
             onChange={(e) => setAll(e.target.checked)}
           />
-          Select all
+          {t("approval.selectAll")}
         </label>
       )}
       <ul className="approval-items">
@@ -327,32 +304,34 @@ export function ApprovalCard(props: {
             }
             targets={approval.targets}
             type={types[item.id] ?? null}
-            onType={(t) =>
-              setChoices((c) => ({ ...c, types: { ...c.types, [item.id]: t } }))
+            onType={(type) =>
+              setChoices((c) => ({
+                ...c,
+                types: { ...c.types, [item.id]: type },
+              }))
             }
           />
         ))}
       </ul>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {pending && (
         <div className="approval-actions">
           <Button
             disabled={busy || props.busy || approveN + rejectN === 0}
             onClick={() => send("approve")}
           >
-            {summaryLabel(approveN, rejectN)}
+            {summaryLabel(approveN, rejectN, t)}
           </Button>
           <Button
             variant="secondary"
             disabled={busy || props.busy}
             onClick={() => send("reject")}
           >
-            {all > 1 ? "Reject all" : "Reject"}
+            {t(all > 1 ? "approval.rejectAll" : "goal.reject")}
           </Button>
           {approveN + rejectN < all && (
             <span className="muted small">
-              {all - approveN - rejectN} left as{" "}
-              {all - approveN - rejectN === 1 ? "it is" : "they are"}
+              {t("approval.leftAs", { count: all - approveN - rejectN })}
             </span>
           )}
         </div>

@@ -4,6 +4,7 @@
 // connects, so two tiles can share a name; the tile's subtitle tells them apart.
 import { Card, Select } from "panel-frame-ui";
 import type { AgentProfile, ConnectedApp, Hat } from "./api.ts";
+import { useT, type T } from "./i18n/index.ts";
 
 /** The Select value for "no hat": ids are uuids, so it never collides. */
 const ANY_HAT = "any";
@@ -22,11 +23,15 @@ function appHost(app: ConnectedApp): string | null {
 }
 
 /** A host for apps with a client document, else the end of the client id. */
-function appSubtitle(app: ConnectedApp, sameName: boolean): string | null {
+function appSubtitle(
+  app: ConnectedApp,
+  sameName: boolean,
+  t: T,
+): string | null {
   const host = appHost(app);
   if (host) return host;
   if (!sameName) return null;
-  return `Connection …${app.client_id.slice(-6)}`;
+  return t("apps.connection", { id: app.client_id.slice(-6) });
 }
 
 export function ConnectedApps(props: {
@@ -37,33 +42,20 @@ export function ConnectedApps(props: {
   bindHat: (clientId: string, hatId: string | null) => void;
 }) {
   const { apps, profiles, hats } = props;
+  const t = useT();
   const count = (name: string) =>
     apps.filter((a) => appLabel(a) === name).length;
   const doubled = apps.some((a) => count(appLabel(a)) > 1);
   return (
     <Card>
-      <h2>Connected apps</h2>
-      <p className="muted">
-        Pick the roles each app may act as. With several, every write is signed
-        by the role that did it, like Librarian · claude.ai. Pin an identity, or
-        let the app pick the one that fits each chat.
-      </p>
-      {apps.length === 0 && (
-        <p className="muted">
-          No app is connected yet. Add sky-brain as a connector in claude.ai or
-          Claude Code first.
-        </p>
-      )}
-      {doubled && (
-        <p className="muted small">
-          An app listed twice connected twice. Each connection keeps its own
-          roles and identity.
-        </p>
-      )}
+      <h2>{t("apps.title")}</h2>
+      <p className="muted">{t("apps.about")}</p>
+      {apps.length === 0 && <p className="muted">{t("apps.none")}</p>}
+      {doubled && <p className="muted small">{t("apps.doubled")}</p>}
       <div className="app-tiles">
         {apps.map((app) => {
           const name = appLabel(app);
-          const sub = appSubtitle(app, count(name) > 1);
+          const sub = appSubtitle(app, count(name) > 1, t);
           return (
             <section key={app.client_id} className="app-tile">
               <header className="app-tile-head">
@@ -83,7 +75,7 @@ export function ConnectedApps(props: {
                 />
                 {hats.length > 0 && (
                   <Select
-                    label="Identity"
+                    label={t("roles.identity")}
                     value={app.hat_id ?? ANY_HAT}
                     onValueChange={(id) =>
                       props.bindHat(app.client_id, id === ANY_HAT ? null : id)
@@ -91,14 +83,13 @@ export function ConnectedApps(props: {
                     options={[
                       {
                         value: ANY_HAT,
-                        label: "Picks per chat",
-                        description:
-                          "The agent chooses the identity that fits, or asks",
+                        label: t("apps.perChat"),
+                        description: t("apps.perChatHint"),
                       },
                       ...hats.map((h) => ({
                         value: h.id,
-                        label: `Always ${h.name}`,
-                        description: "Never sees your other identities",
+                        label: t("apps.always", { name: h.name }),
+                        description: t("apps.alwaysHint"),
                       })),
                     ]}
                   />
@@ -119,6 +110,7 @@ function AppRoles(props: {
   onChange: (profileIds: string[]) => void;
 }) {
   const { app, profiles } = props;
+  const t = useT();
   const on = new Set(app.profile_ids);
   const picked = profiles.filter((p) => on.has(p.id));
   const toggle = (id: string) =>
@@ -129,15 +121,17 @@ function AppRoles(props: {
     );
   const meaning =
     picked.length === 0
-      ? "Guest: it may take any of your roles, and signs each write with the one it names."
+      ? t("apps.guest")
       : picked.length === 1
-        ? `Always ${picked[0]!.display_name}: every write is signed that way.`
-        : `Works as ${picked.map((p) => p.display_name).join(", ")}: each write is signed by the role doing it.`;
+        ? t("apps.alwaysRole", { name: picked[0]!.display_name })
+        : t("apps.worksAs", {
+            list: picked.map((p) => p.display_name).join(", "),
+          });
   return (
     <fieldset className="app-roles">
-      <legend>Acts as</legend>
+      <legend>{t("apps.actsAs")}</legend>
       {profiles.length === 0 ? (
-        <p className="muted small">Add a role above first.</p>
+        <p className="muted small">{t("apps.addRoleFirst")}</p>
       ) : (
         <div className="app-role-chips">
           {profiles.map((p) => (
@@ -147,7 +141,7 @@ function AppRoles(props: {
               className="mt-chip mt-all role-chip"
               aria-pressed={on.has(p.id)}
               onClick={() => toggle(p.id)}
-              title={p.kind === "steward" ? "Keeper" : "Worker"}
+              title={t(p.kind === "steward" ? "roles.keeper" : "roles.worker")}
             >
               {on.has(p.id) && <span aria-hidden="true">✓</span>}
               {p.display_name}

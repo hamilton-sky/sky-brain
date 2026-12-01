@@ -6,54 +6,45 @@ import { useState } from "react";
 import { FormFooter, useFormSubmit } from "./FormFooter.tsx";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { api, type Hat } from "./api.ts";
+import { useT } from "./i18n/index.ts";
+import { useErrorText } from "./i18n/errors.ts";
 
-const EXAMPLES: { slug: string; name: string; description: string }[] = [
-  {
-    slug: "family",
-    name: "Family",
-    description: "Home, the kids, family plans.",
-  },
-  { slug: "work", name: "Work", description: "The job, the team, projects." },
-  {
-    slug: "friends",
-    name: "Friends",
-    description: "Friends and plans with them.",
-  },
-  { slug: "health", name: "Health", description: "Health, sleep, sport." },
-];
+/** Quick-add identities; their name and line are `identity.<slug>` in the catalog. */
+const EXAMPLES = ["family", "work", "friends", "health"] as const;
 
-const toSlug = (name: string) =>
-  name
+/**
+ * The identity's id from its name. A name with no Latin letters (Hebrew, Arabic, Russian) gets
+ * a made-up id, since ids are lowercase Latin (hats_slug_format).
+ */
+export function toSlug(name: string, made = Date.now()): string {
+  const slug = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
+  return slug || (name.trim() ? `identity-${made.toString(36)}` : "");
+}
 
 export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
   const [adding, setAdding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const errorText = useErrorText();
   const run = (p: Promise<unknown>) =>
-    p.then(props.onChange, (e: Error) => setError(e.message));
-  const unused = EXAMPLES.filter(
-    (x) => !props.hats.some((h) => h.slug === x.slug),
-  );
+    p.then(props.onChange, (e: unknown) => setError(e));
+  const unused = EXAMPLES.filter((x) => !props.hats.some((h) => h.slug === x));
   return (
     <Card>
       <div className="section-head">
-        <h2>Identities</h2>
+        <h2>{t("identities.title")}</h2>
         {!adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
-            New identity
+            {t("identities.new")}
           </Button>
         )}
       </div>
-      <p className="muted">
-        You are one self with different identities, like parent, husband or
-        engineer. An agent picks the identity that fits the chat, or asks you,
-        and then sees only that side of you plus your shared self. An identity
-        never lets an agent see more.
-      </p>
-      {error && <Alert tone="error">{error}</Alert>}
+      <p className="muted">{t("identities.about")}</p>
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {adding && (
         <NewHat
           onDone={(created) => {
@@ -63,9 +54,7 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
         />
       )}
       {props.hats.length === 0 && (
-        <p className="muted">
-          No identities yet. Your agents see your whole brain.
-        </p>
+        <p className="muted">{t("identities.none")}</p>
       )}
       {props.hats.map((h) => (
         <div className="item-row" key={h.id}>
@@ -78,19 +67,22 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
             className="small-button"
             onClick={() => void run(api.deleteHat(h.id))}
           >
-            Delete
+            {t("roles.delete")}
           </Button>
         </div>
       ))}
       <QuickAdd
         items={unused.map((x) => ({
-          key: x.slug,
-          label: x.name,
-          hint: x.description,
+          key: x,
+          label: t(`identity.${x}`),
+          hint: t(`identity.${x}.about`),
         }))}
         onAdd={(slug) => {
-          const x = unused.find((h) => h.slug === slug);
-          if (x) void run(api.createHat(x.slug, x.name, x.description));
+          const x = unused.find((h) => h === slug);
+          if (x)
+            void run(
+              api.createHat(x, t(`identity.${x}`), t(`identity.${x}.about`)),
+            );
         }}
       />
     </Card>
@@ -98,10 +90,12 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
 }
 
 function NewHat(props: { onDone: (created: boolean) => void }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const { busy, error, submit } = useFormSubmit();
-  const slug = toSlug(name);
+  const [made] = useState(Date.now);
+  const slug = toSlug(name, made);
   return (
     <form
       className="form"
@@ -112,7 +106,7 @@ function NewHat(props: { onDone: (created: boolean) => void }) {
       }
     >
       <TextField
-        label="Name"
+        label={t("common.name")}
         autoFocus
         required
         maxLength={60}
@@ -120,14 +114,14 @@ function NewHat(props: { onDone: (created: boolean) => void }) {
         onChange={(e) => setName(e.target.value)}
       />
       <TextField
-        label="What this side of you is about"
+        label={t("identities.aboutField")}
         maxLength={600}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
       <FormFooter
         error={error}
-        submitLabel="Create"
+        submitLabel={t("common.create")}
         disabled={busy || !slug}
         onCancel={() => props.onDone(false)}
       />

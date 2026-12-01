@@ -3,8 +3,7 @@
 import { useLocale } from "panel-frame-ui";
 import { useCallback } from "react";
 import { ApiError } from "../api.ts";
-import { en } from "./en/index.ts";
-import { useT, type Key, type T } from "./index.ts";
+import { isKey, useT, type Key, type T } from "./index.ts";
 
 function errorKey(err: unknown): Key | null {
   const code =
@@ -14,7 +13,7 @@ function errorKey(err: unknown): Key | null {
         ? "network"
         : null;
   const key = `error.${code}`;
-  return code && Object.hasOwn(en, key) ? (key as Key) : null;
+  return code && isKey(key) ? key : null;
 }
 
 export function errorText(err: unknown, language: string, t: T): string {

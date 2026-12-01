@@ -33,6 +33,11 @@ export function useT(): T {
   return useMessages(messages);
 }
 
+/** Whether `key` is in the catalog, for keys built from server data (codes, slugs). */
+export function isKey(key: string): key is Key {
+  return Object.hasOwn(en, key);
+}
+
 /** `t` for one language, for code and tests outside a component. */
 export function translator(language: string): T {
   return (key, values) => messages.translate(language, key, values);

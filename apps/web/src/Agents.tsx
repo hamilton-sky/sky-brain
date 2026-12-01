@@ -17,55 +17,56 @@ import { QuickAdd } from "./QuickAdd.tsx";
 import { RoleRow } from "./RoleRow.tsx";
 import { AGENT_TEMPLATES } from "@sky-brain/shared/agent-templates";
 import { api, type AgentProfile, type ConnectedApp, type Hat } from "./api.ts";
+import { useT } from "./i18n/index.ts";
+import { roleJob, roleName } from "./i18n/names.ts";
+import { useErrorText } from "./i18n/errors.ts";
 
 export function Agents() {
+  const t = useT();
+  const errorText = useErrorText();
   const [data, setData] = useState<{
     profiles: AgentProfile[];
     apps: ConnectedApp[];
     hats: Hat[];
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [adding, setAdding] = useState(false);
 
   const load = useCallback(() => {
     Promise.all([api.agents(), api.hats()]).then(
       ([agents, hats]) => setData({ ...agents, hats }),
-      (e: Error) => setError(e.message),
+      (e: unknown) => setError(e),
     );
   }, []);
   useEffect(load, [load]);
 
   const run = (p: Promise<unknown>) =>
-    p.then(load, (e: Error) => setError(e.message));
+    p.then(load, (e: unknown) => setError(e));
 
   if (!data) {
-    return error ? (
-      <Alert tone="error">{error}</Alert>
+    return error != null ? (
+      <Alert tone="error">{errorText(error)}</Alert>
     ) : (
       <Skeleton className="loading" />
     );
   }
   const unused = AGENT_TEMPLATES.filter(
-    (t) => !data.profiles.some((p) => p.slug === t.slug),
+    (x) => !data.profiles.some((p) => p.slug === x.slug),
   );
 
   return (
     <>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <Card>
         <div className="section-head">
-          <h2>Roles</h2>
+          <h2>{t("roles.title")}</h2>
           {!adding && (
             <Button variant="secondary" onClick={() => setAdding(true)}>
-              New role
+              {t("roles.new")}
             </Button>
           )}
         </div>
-        <p className="muted">
-          A role names what an agent does for you. Keepers look after the brain
-          under every identity; Workers belong to an identity. Agents still only
-          propose; you approve.
-        </p>
+        <p className="muted">{t("roles.about")}</p>
         {adding && (
           <NewProfile
             onDone={(created) => {
@@ -75,7 +76,7 @@ export function Agents() {
           />
         )}
         {data.profiles.length === 0 && (
-          <p className="muted">No roles yet. Every app acts as a Guest.</p>
+          <p className="muted">{t("roles.none")}</p>
         )}
         {data.profiles.map((p) => (
           <RoleRow
@@ -86,17 +87,17 @@ export function Agents() {
           />
         ))}
         <QuickAdd
-          items={unused.map((t) => ({
-            key: t.slug,
-            label: t.name,
-            hint: t.job,
+          items={unused.map((x) => ({
+            key: x.slug,
+            label: roleName(x.slug, x.name, t),
+            hint: roleJob(x.slug, x.job, t),
           }))}
           onAdd={(slug) => {
-            const t = unused.find((x) => x.slug === slug);
-            if (t)
+            const x = unused.find((y) => y.slug === slug);
+            if (x)
               void run(
-                api.createAgentProfile(t.slug, t.name, t.kind, {
-                  template: t.slug,
+                api.createAgentProfile(x.slug, x.name, x.kind, {
+                  template: x.slug,
                 }),
               );
           }}
@@ -115,6 +116,7 @@ export function Agents() {
 }
 
 function NewProfile(props: { onDone: (created: boolean) => void }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [kind, setKind] = useState<AgentProfile["kind"]>("worker");
@@ -131,7 +133,7 @@ function NewProfile(props: { onDone: (created: boolean) => void }) {
       }
     >
       <TextField
-        label="Name"
+        label={t("common.name")}
         autoFocus
         required
         maxLength={60}
@@ -148,7 +150,7 @@ function NewProfile(props: { onDone: (created: boolean) => void }) {
         }}
       />
       <TextField
-        label="Short id"
+        label={t("roles.shortId")}
         required
         maxLength={24}
         pattern="[a-z][a-z0-9-]*"
@@ -156,21 +158,25 @@ function NewProfile(props: { onDone: (created: boolean) => void }) {
         onChange={(e) => setSlug(e.target.value)}
       />
       <Select
-        label="Kind"
+        label={t("roles.kind")}
         value={kind}
         onValueChange={(v) => setKind(v as AgentProfile["kind"])}
         options={[
-          { value: "worker", label: "Worker", description: "Does your work" },
+          {
+            value: "worker",
+            label: t("roles.worker"),
+            description: t("roles.workerHint"),
+          },
           {
             value: "steward",
-            label: "Keeper",
-            description: "Looks after the brain, under every identity",
+            label: t("roles.keeper"),
+            description: t("roles.keeperHint"),
           },
         ]}
       />
       <FormFooter
         error={error}
-        submitLabel="Create"
+        submitLabel={t("common.create")}
         disabled={busy || !name.trim() || !slug}
         onCancel={() => props.onDone(false)}
       />
