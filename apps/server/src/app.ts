@@ -14,7 +14,7 @@ import { createRateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import { errorHandler } from "@sky-brain/kernel/http/error-handler";
 import { requireJsonWrites } from "@sky-brain/kernel/http/json-writes";
 import { mountMcp } from "./mcp/route.ts";
-import { boardDispatcher } from "./mcp/board-dispatch.ts";
+import { mcpCore } from "./mcp/core.ts";
 import { bookRouter } from "./book/book-router.ts";
 import { entriesRouter, memoriesRouter } from "@sky-brain/memory/memory-router";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
@@ -211,12 +211,12 @@ export function createApp(options: AppOptions): express.Express {
   app.use(
     "/api/v1/book",
     bookRouter(
-      boardDispatcher({
+      mcpCore({
         db,
         now,
         limiter: boardLimiter,
         push,
-        ...(options.semantic ? { semantic: options.semantic } : {}),
+        semantic: options.semantic,
       }),
     ),
   );

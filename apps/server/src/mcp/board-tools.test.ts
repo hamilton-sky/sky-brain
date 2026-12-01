@@ -4,14 +4,12 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { members, projects, user } from "@sky-brain/db/schema";
-import { createRateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import {
   startAuthTestServer,
   type AuthTestServer,
   type Browser,
 } from "../testing/auth-harness.ts";
 import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
-import { boardDispatcher } from "./board-dispatch.ts";
 import {
   callTool,
   CIMD_DOCUMENTS,
@@ -123,24 +121,17 @@ describe("mcp board tools", () => {
     let next = await tool("ann", "next_task", { project_id: ann.projectId });
     expect(next.body.task).toBeNull();
 
-    // The agent cannot approve, even straight through the board routes.
-    const board = boardDispatcher({
-      db,
-      now: () => new Date(),
-      limiter: createRateLimiter({ now: () => Date.now() }),
-    });
-    const asAgent = board.forActor({
-      kind: "agent",
-      agent_id: "mcp/claude.ai",
-      on_behalf_of: ann.sub,
-    });
-    const refused = await asAgent("POST", `/goals/${goal.id}/approve`, {});
-    expect(refused.status).toBe(403);
-    expect(refused.body).toMatchObject({ error: { code: "humans_only" } });
-
-    // The person approves (the web page's call).
-    const asAnn = board.forActor({ kind: "human", user_id: ann.sub });
-    const approved = await asAnn("POST", `/goals/${goal.id}/approve`, {});
+    // The agent has no tool that approves; the person approves on the web page.
+    const names = await toolNames(server, ann.token);
+    expect(names.some((n) => n.includes("approve"))).toBe(false);
+    const approved = await ann.browser.request(
+      `/api/v1/goals/${goal.id}/approve`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      },
+    );
     expect(approved.status).toBe(200);
 
     next = await tool("ann", "next_task", { project_id: ann.projectId });

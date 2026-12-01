@@ -1,6 +1,6 @@
 // The memory core's MCP tools (BUILD-PLAN step 1): capture, search, get and list_memories.
-// Like the board tools, each is a thin call to the REST route through board-dispatch.ts, so an
-// agent gets exactly the REST checks: it captures into an Inbox only, with a summary, at
+// Like the board tools, each calls the use case the REST route calls (core.ts), so an agent gets
+// exactly the REST checks: it captures into an Inbox only, with a summary, at
 // `proposed`, and never approves, rejects or edits (CLAUDE.md hard rule 3, D22).
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -13,8 +13,15 @@ import {
 } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
+import {
+  CaptureRequestSchema,
+  SearchQuerySchema,
+} from "@sky-brain/shared/memory";
+import { parseRequest } from "@sky-brain/kernel/http/request-checks";
+import { validate } from "@sky-brain/kernel/http/validate";
+import { asQuery, type Core } from "./core.ts";
 import { identityArgs, type CallFor } from "./hat-lens.ts";
-import { READ, toToolResult, WRITE } from "./board-tools.ts";
+import { READ, toToolResult, WRITE } from "./tool-result.ts";
 
 /** D53: which memory system an entry belongs to. */
 const memoryTypeArg = z
@@ -24,7 +31,12 @@ const memoryTypeArg = z
     "episodic (what happened), semantic (what is true) or procedural (how to do it).",
   );
 
-export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
+export function registerMemoryTools(
+  server: McpServer,
+  core: Core,
+  runFor: CallFor,
+): void {
+  const { entries, now } = core;
   server.registerTool(
     "capture",
     {
@@ -78,8 +90,16 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
     async ({ identity, hat, ...args }) =>
       toToolResult(
         await (
-          await callFor(identity ?? hat)
-        )("POST", "/entries", args),
+          await runFor(identity ?? hat)
+        )(
+          (ctx) =>
+            entries.capture(
+              ctx,
+              parseRequest(CaptureRequestSchema, args),
+              now(),
+            ),
+          { write: true },
+        ),
       ),
   );
 
@@ -125,12 +145,16 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
       annotations: READ,
     },
     async ({ identity, hat, ...args }) => {
-      const params = new URLSearchParams();
-      for (const [key, value] of Object.entries(args)) {
-        if (value !== undefined) params.set(key, String(value));
-      }
-      const call = await callFor(identity ?? hat);
-      return toToolResult(await call("GET", `/entries?${params.toString()}`));
+      const run = await runFor(identity ?? hat);
+      return toToolResult(
+        await run((ctx) =>
+          entries.search(
+            ctx,
+            validate(SearchQuerySchema, asQuery(args)),
+            now(),
+          ),
+        ),
+      );
     },
   );
 
@@ -148,8 +172,8 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
     async ({ entry_id, identity, hat }) =>
       toToolResult(
         await (
-          await callFor(identity ?? hat)
-        )("GET", `/entries/${entry_id}`),
+          await runFor(identity ?? hat)
+        )((ctx) => entries.get(ctx, entry_id)),
       ),
   );
 
@@ -169,11 +193,8 @@ export function registerMemoryTools(server: McpServer, callFor: CallFor): void {
     async ({ workspace_id, identity, hat }) =>
       toToolResult(
         await (
-          await callFor(identity ?? hat)
-        )(
-          "GET",
-          `/memories${workspace_id ? `?workspace_id=${workspace_id}` : ""}`,
-        ),
+          await runFor(identity ?? hat)
+        )((ctx) => entries.listMemories(ctx, workspace_id)),
       ),
   );
 }

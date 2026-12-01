@@ -1,25 +1,39 @@
 // Everyday actions an agent does for its person (D45): create and rename a project, and comment
-// on an entry. Each is a thin call to the REST route through board-dispatch.ts, so the agent gets
+// on an entry. Each calls the use case the REST route calls (core.ts), so the agent gets
 // exactly the person's checks (owner or editor; another workspace is 404). Approving, rejecting,
 // releasing, deleting, rules, Self-memory and sharing stay with people (CLAUDE.md hard rule 3).
 import type { McpServer } from "@modelcontextprotocol/server";
 import { CommentCreateRequestSchema } from "@sky-brain/shared/comments";
 import { HeartbeatRequestSchema } from "@sky-brain/shared/keepers";
-import { ProjectRenameRequestSchema } from "@sky-brain/shared/projects";
+import {
+  ProjectCreateRequestSchema,
+  ProjectRenameRequestSchema,
+} from "@sky-brain/shared/projects";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
-import type { BoardCall } from "./board-dispatch.ts";
-import { toToolResult, WRITE } from "./board-tools.ts";
+import { parseRequest } from "@sky-brain/kernel/http/request-checks";
+import { validate } from "@sky-brain/kernel/http/validate";
+import { heartbeat } from "@sky-brain/board/keepers/keepers-use-cases";
+import {
+  createProject,
+  renameProject,
+} from "@sky-brain/board/projects/projects-use-cases";
+import type { Core, Run } from "./core.ts";
+import { toToolResult, WRITE } from "./tool-result.ts";
 import { identityArgs, type CallFor } from "./hat-lens.ts";
 
 const name = ProjectRenameRequestSchema.shape.name;
 
-/** Projects are not identity-scoped (`call`); a comment reaches an entry through the identity lens (D44, D64). */
+const W = { write: true } as const;
+
+/** Projects are not identity-scoped (`run`); a comment reaches an entry through the identity lens (D44, D64). */
 export function registerEverydayTools(
   server: McpServer,
-  call: BoardCall,
-  callFor: CallFor,
+  core: Core,
+  run: Run,
+  runFor: CallFor,
 ): void {
+  const { db, now } = core;
   server.registerTool(
     "create_project",
     {
@@ -30,7 +44,14 @@ export function registerEverydayTools(
       inputSchema: z.object({ workspace_id: IdSchema, name }),
       annotations: WRITE,
     },
-    async (args) => toToolResult(await call("POST", "/projects", args)),
+    async (args) =>
+      toToolResult(
+        await run(
+          (ctx) =>
+            createProject(db, ctx, validate(ProjectCreateRequestSchema, args)),
+          W,
+        ),
+      ),
   );
 
   server.registerTool(
@@ -43,7 +64,18 @@ export function registerEverydayTools(
       annotations: WRITE,
     },
     async ({ project_id, ...body }) =>
-      toToolResult(await call("POST", `/projects/${project_id}/rename`, body)),
+      toToolResult(
+        await run(
+          (ctx) =>
+            renameProject(
+              db,
+              ctx,
+              project_id,
+              validate(ProjectRenameRequestSchema, body),
+            ),
+          W,
+        ),
+      ),
   );
 
   server.registerTool(
@@ -64,8 +96,17 @@ export function registerEverydayTools(
     async ({ entry_id, identity, hat, ...body }) =>
       toToolResult(
         await (
-          await callFor(identity ?? hat)
-        )("POST", `/entries/${entry_id}/comments`, body),
+          await runFor(identity ?? hat)
+        )(
+          (ctx) =>
+            core.entries.comment(
+              ctx,
+              entry_id,
+              parseRequest(CommentCreateRequestSchema, body),
+              now(),
+            ),
+          W,
+        ),
       ),
   );
 
@@ -82,6 +123,11 @@ export function registerEverydayTools(
       annotations: WRITE,
     },
     async (args) =>
-      toToolResult(await call("POST", "/keepers/heartbeat", args)),
+      toToolResult(
+        await run((ctx) => {
+          const body = parseRequest(HeartbeatRequestSchema, args);
+          return heartbeat(db, ctx, body.workspace_id, now());
+        }, W),
+      ),
   );
 }

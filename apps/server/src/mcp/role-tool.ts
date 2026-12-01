@@ -10,7 +10,7 @@ import { z } from "zod";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
 import { roleCard, type RoleCard } from "../agents/agent-roster.ts";
-import { READ } from "./board-tools.ts";
+import { READ } from "./tool-result.ts";
 import type { AppSigning } from "./role-signing.ts";
 
 const flat = (text: string) =>

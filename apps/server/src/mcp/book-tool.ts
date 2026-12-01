@@ -5,7 +5,9 @@
 import type { Actor } from "@sky-brain/shared/actor";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { BoardCall } from "./board-dispatch.ts";
+import { listProjects } from "@sky-brain/board/projects/projects-use-cases";
+import { listProjectGoals } from "@sky-brain/board/tasks/goal-use-cases";
+import type { Core, Run } from "./core.ts";
 import { BOOK_CHAPTERS } from "./book-chapters.ts";
 
 /** Server instructions (at most 512 characters, BOOK.md 11): built-in text only. */
@@ -43,8 +45,8 @@ function cell(text: string): string {
     .slice(0, 60);
 }
 
-async function brainNow(call: BoardCall): Promise<string> {
-  const mem = await call("GET", "/memories");
+async function brainNow(core: Core, run: Run): Promise<string> {
+  const mem = await run((ctx) => core.entries.listMemories(ctx, undefined));
   const memories =
     mem.status === 200 ? (mem.body as { memories: MemoryRow[] }).memories : [];
   const of = (layer: string) =>
@@ -52,14 +54,16 @@ async function brainNow(call: BoardCall): Promise<string> {
       .filter((m) => m.layer === layer)
       .map((m) => cell(m.name))
       .join(", ") || "none";
-  const proj = await call("GET", "/projects");
+  const proj = await run((ctx) => listProjects(core.db, ctx));
   const projects =
     proj.status === 200
       ? (proj.body as { projects: ProjectRow[] }).projects
       : [];
   const boards: string[] = [];
   for (const p of projects.slice(0, 10)) {
-    const res = await call("GET", `/goals?project_id=${p.id}`);
+    const res = await run((ctx) =>
+      listProjectGoals(core.db, ctx, p.id, core.now()),
+    );
     const goals =
       res.status === 200 ? (res.body as { goals: GoalRow[] }).goals : [];
     const n = (s: string) => goals.filter((g) => g.status === s).length;
@@ -95,13 +99,14 @@ function fill(text: string, actor: Actor): string {
 
 /** The contents (no id, with "Your brain now" filled in), a chapter, or a tool's chapter. */
 export async function readBook(
-  call: BoardCall,
+  core: Core,
+  run: Run,
   actor: Actor,
   id?: string,
 ): Promise<string> {
   if (!id) {
     const contents = BOOK_CHAPTERS.contents ?? "";
-    const now = await brainNow(call);
+    const now = await brainNow(core, run);
     return fill(
       contents.replace(
         /(## Your brain now[^\n]*\n\n)[\s\S]*?(\n\n## )/,
@@ -123,7 +128,8 @@ export async function readBook(
 
 export function registerBookTool(
   server: McpServer,
-  call: BoardCall,
+  core: Core,
+  run: Run,
   actor: Actor,
 ): void {
   server.registerTool(
@@ -151,7 +157,7 @@ export function registerBookTool(
     },
     async ({ id }) => ({
       content: [
-        { type: "text" as const, text: await readBook(call, actor, id) },
+        { type: "text" as const, text: await readBook(core, run, actor, id) },
       ],
     }),
   );

@@ -5,7 +5,10 @@ import type { Actor } from "@sky-brain/shared/actor";
 import { and, eq } from "drizzle-orm";
 import { entries, entryVersions, memories } from "@sky-brain/db/schema";
 import { createRateLimiter } from "@sky-brain/kernel/guards/ratelimit";
-import { boardDispatcher } from "../../apps/server/src/mcp/board-dispatch.ts";
+import { changeGoal, proposeGoal } from "@sky-brain/board/tasks/goal-use-cases";
+import { addTasks } from "@sky-brain/board/tasks/add-tasks";
+import { approveGoal } from "@sky-brain/board/tasks/goals-service";
+import { mcpCore, runAs } from "../../apps/server/src/mcp/core.ts";
 import {
   createTestDb,
   seedEntry,
@@ -213,53 +216,88 @@ export async function seedBrain(): Promise<Fixture> {
     })
   ).id;
 
-  const board = boardDispatcher({
+  const app = mcpCore({
     db,
     now: () => NOW,
     limiter: createRateLimiter({ now: () => NOW.getTime() }),
   });
-  const asHuman = board.forActor(HUMAN);
-  const asAgent = board.forActor(AGENT);
+  const asHuman = runAs(app, HUMAN);
+  const asAgent = runAs(app, AGENT);
   const dark = check<{ goal: { id: string } }>(
-    await asHuman("POST", "/goals", {
-      project_id: project,
-      title: "Add dark mode",
-      body: "A dark theme for the recipe site, switchable from the header.",
-      executor: "single",
-    }),
+    await asHuman((ctx) =>
+      proposeGoal(
+        db,
+        ctx,
+        {
+          project_id: project,
+          title: "Add dark mode",
+          body: "A dark theme for the recipe site, switchable from the header.",
+          executor: "single",
+        },
+        NOW,
+      ),
+    ),
     "dark goal",
   ).goal.id;
   const added = check<{ tasks: { id: string }[] }>(
-    await asHuman("POST", `/goals/${dark}/tasks`, {
-      tasks: [
+    await asHuman((ctx) =>
+      addTasks(
+        db,
+        ctx,
+        dark,
         {
-          title: "Add a theme toggle",
-          body: "A toggle in the header that switches light and dark.",
+          tasks: [
+            {
+              title: "Add a theme toggle",
+              body: "A toggle in the header that switches light and dark.",
+            },
+            {
+              title: "Pick dark colours",
+              body: "Dark palette with readable contrast for recipe cards.",
+              depends_on: [0],
+            },
+          ],
         },
-        {
-          title: "Pick dark colours",
-          body: "Dark palette with readable contrast for recipe cards.",
-          depends_on: [0],
-        },
-      ],
-    }),
+        NOW,
+      ),
+    ),
     "dark tasks",
   ).tasks;
-  check(await asHuman("POST", `/goals/${dark}/approve`, {}), "approve dark");
+  check(
+    await asHuman((ctx) =>
+      changeGoal(db, ctx, dark, NOW, (tx, goal) =>
+        approveGoal(tx, HUMAN, goal, NOW),
+      ),
+    ),
+    "approve dark",
+  );
   const hebrew = check<{ goal: { id: string } }>(
-    await asAgent("POST", "/goals", {
-      project_id: project,
-      title: "Translate the site to Hebrew",
-      body: "Hebrew UI strings and right-to-left layout.",
-      executor: "single",
-    }),
+    await asAgent((ctx) =>
+      proposeGoal(
+        db,
+        ctx,
+        {
+          project_id: project,
+          title: "Translate the site to Hebrew",
+          body: "Hebrew UI strings and right-to-left layout.",
+          executor: "single",
+        },
+        NOW,
+      ),
+    ),
     "hebrew goal",
   ).goal.id;
   const approval = check<{ approval: { id: string } }>(
-    await asAgent("POST", "/approvals", {
-      items: [{ kind: "entry", id: ids.agentNote }],
-      reason: "Keep the star-rating fact.",
-    }),
+    await asAgent((ctx) =>
+      app.approvals.request(
+        ctx,
+        {
+          items: [{ kind: "entry", id: ids.agentNote }],
+          reason: "Keep the star-rating fact.",
+        },
+        NOW,
+      ),
+    ),
     "approval",
   ).approval.id;
 

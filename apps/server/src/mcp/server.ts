@@ -22,7 +22,7 @@ import {
 import type { Push } from "@sky-brain/approvals/push/push";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { registerApprovalTools } from "./approval-tools.ts";
-import { boardDispatcher, type BoardCall } from "./board-dispatch.ts";
+import { mcpCore, runAs, type Run } from "./core.ts";
 import { registerBoardTools } from "./board-tools.ts";
 import { registerBookTool, serverInstructions } from "./book-tool.ts";
 import { registerContextTool } from "./context-tool.ts";
@@ -55,12 +55,12 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
   const now = options.now ?? (() => new Date());
   const limiter =
     options.limiter ?? createRateLimiter({ now: () => now().getTime() });
-  const board = boardDispatcher({
+  const core = mcpCore({
     db,
     now,
     limiter,
-    ...(options.push ? { push: options.push } : {}),
-    ...(options.semantic ? { semantic: options.semantic } : {}),
+    push: options.push,
+    semantic: options.semantic,
   });
   return (ctx: McpRequestContext): McpServer => {
     // route.ts only calls the handler with a verified actor; check it again rather than trust it.
@@ -72,25 +72,25 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
       parts.book ? { instructions: serverInstructions(parts.context) } : {},
     );
     if (parts.guides) addGuidesOnRegister(server, parts.context);
-    // A write tool's handler runs signed as the role its call names (D69); every call it makes
-    // reads that signer, so the REST routes see the role as the author.
+    // A write tool's handler runs signed as the role its call names (D69); every use case it calls
+    // reads that signer, so the role is the author.
     const signer = new AsyncLocalStorage<Actor>();
     addRoleOnRegister(server, (slug) => signAs(db, actor, app, slug), signer);
     const current = () => signer.getStore() ?? actor;
-    const call: BoardCall = (method, path, body) =>
-      board.forActor(current())(method, path, body);
-    if (parts.book) registerBookTool(server, call, actor);
+    const run: Run = (useCase, opts) => runAs(core, current())(useCase, opts);
+    if (parts.book) registerBookTool(server, core, run, actor);
     registerWhoami(server, db, actor, app);
     registerRoleTool(server, db, actor, app);
-    const callFor: CallFor = (hat) =>
-      hatLens(db, current(), (a) => board.forActor(a))(hat);
-    registerBoardTools(server, call, callFor);
-    registerEverydayTools(server, call, callFor);
-    registerMemoryTools(server, callFor);
-    if (parts.context) registerContextTool(server, callFor);
+    const runFor: CallFor = (hat) =>
+      hatLens(db, current(), (a) => runAs(core, a))(hat);
+    registerBoardTools(server, core, run, runFor);
+    registerEverydayTools(server, core, run, runFor);
+    registerMemoryTools(server, core, runFor);
+    if (parts.context) registerContextTool(server, core, runFor);
     registerApprovalTools(
       server,
-      call,
+      core,
+      run,
       options.publicUrl ?? "http://localhost:3000",
     );
     return server;
