@@ -13,7 +13,7 @@ import {
 } from "@sky-brain/shared/tasks";
 import express, { type RequestHandler, type Router } from "express";
 import type { Actor } from "@sky-brain/shared/actor";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
@@ -32,6 +32,7 @@ import {
   getGoal,
   listProjectGoals,
   proposeGoal,
+  type GoalAction,
   type GoalChange,
 } from "./goal-use-cases.ts";
 import { approveGoal, cancelGoal, releaseGoal } from "./goals-service.ts";
@@ -72,6 +73,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
 
   /** A human writer's change to one goal, with the goal row locked. */
   const humanWrite = (
+    action: GoalAction,
     change: (
       tx: DbOrTx,
       actor: Actor,
@@ -79,7 +81,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
       t: Date,
     ) => Promise<GoalChange>,
   ): RequestHandler[] => [
-    requireHuman,
+    requirePerson(action),
     limit,
     async (req, res) => {
       const id = pathId(req);
@@ -88,7 +90,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
       res
         .status(200)
         .json(
-          await changeGoal(db, ctx, id, t, (tx, goal) =>
+          await changeGoal(db, ctx, id, t, action, (tx, goal) =>
             change(tx, ctx.actor, goal, t),
           ),
         );
@@ -123,7 +125,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
   /** Only a person removes a document from a goal; the entry itself stays. */
   router.delete(
     "/:id/documents/:entryId",
-    requireHuman,
+    requirePerson("delete"),
     limit,
     async (req, res) => {
       const id = pathId(req);
@@ -135,37 +137,39 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
 
   router.post(
     "/:id/approve",
-    humanWrite((tx, actor, goal, t) => approveGoal(tx, actor, goal, t)),
+    humanWrite("approve", (tx, actor, goal, t) =>
+      approveGoal(tx, actor, goal, t),
+    ),
   );
   router.post(
     "/:id/cancel",
-    humanWrite(async (tx, actor, goal, t) => ({
+    humanWrite("change_goal", async (tx, actor, goal, t) => ({
       goal: await cancelGoal(tx, actor, goal, t),
     })),
   );
   router.post(
     "/:id/archive",
-    humanWrite(async (tx, actor, goal, t) => ({
+    humanWrite("change_goal", async (tx, actor, goal, t) => ({
       goal: await setArchived(tx, actor, goal, true, t),
     })),
   );
   router.post(
     "/:id/unarchive",
-    humanWrite(async (tx, actor, goal, t) => ({
+    humanWrite("change_goal", async (tx, actor, goal, t) => ({
       goal: await setArchived(tx, actor, goal, false, t),
     })),
   );
   /** Queues the Librarian to file a done goal in Long-term memory (D60). */
   router.post(
     "/:id/send-to-long-term",
-    humanWrite(async (tx, actor, goal, t) => ({
+    humanWrite("change_goal", async (tx, actor, goal, t) => ({
       goal,
       keeper_job: await sendToLongTerm(tx, actor, goal, t),
     })),
   );
   router.post(
     "/:id/release",
-    humanWrite(async (tx, actor, goal, t) => ({
+    humanWrite("change_goal", async (tx, actor, goal, t) => ({
       goal: await releaseGoal(tx, actor, goal, t),
     })),
   );

@@ -1,6 +1,6 @@
 // The bearer-JWT ActorResolver for /mcp only (spec.md Decisions -> What actor an MCP token
 // yields): an agent acting for the token's subject, named by the ClientIdentityResolver (D50)
-// whether the client registered with CIMD or DCR, so `requireHuman` refuses MCP callers
+// whether the client registered with CIMD or DCR, so `requirePerson` (kernel/policy) refuses MCP callers
 // (CLAUDE.md hard rule 3) and `personOf` still gives the person.
 import { ActorSchema, type Actor } from "@sky-brain/shared/actor";
 import type { DbOrTx } from "@sky-brain/db/client";

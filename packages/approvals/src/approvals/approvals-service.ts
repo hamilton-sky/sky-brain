@@ -9,7 +9,7 @@ import {
 } from "@sky-brain/shared/approvals";
 import type { Role } from "@sky-brain/shared/enums";
 import { and, count, desc, eq, gt, max, type SQL } from "drizzle-orm";
-import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
+import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import {
@@ -211,7 +211,7 @@ export async function createApproval(
     now,
   );
   assertWriter(role);
-  const author = actor.kind === "human" ? actor.user_id : actor.agent_id;
+  const author = authorOf(actor);
   const [open] = await db
     .select({ n: count() })
     .from(approvalRequests)

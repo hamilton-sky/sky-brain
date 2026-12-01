@@ -2,6 +2,8 @@
 // proposed and approved entries it may read). A writer adds them, person or agent (D45: an
 // agent's comment is marked as the agent's, never the person's words); only a person resolves,
 // reopens or deletes one (CLAUDE.md hard rule 3).
+import { assertCanWrite } from "@sky-brain/kernel/policy/policy";
+import { authorOf } from "@sky-brain/kernel/actor/keys";
 import type { Actor } from "@sky-brain/shared/actor";
 import {
   COMMENTS_PER_ENTRY_MAX,
@@ -61,9 +63,7 @@ async function writableEntry(
   entryId: string,
 ): Promise<EntryRow> {
   const { entry, role } = await findEntry(db, actor, entryId);
-  if (role !== "owner" && role !== "editor") {
-    throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
-  }
+  assertCanWrite(role);
   return entry;
 }
 
@@ -83,10 +83,6 @@ const audit = (
     details: { ...who.details, comment_id: commentId },
   });
 };
-
-/** Who wrote or resolved a comment: the person's id, or the agent's (D45). */
-const actorId = (actor: Actor) =>
-  actor.kind === "human" ? actor.user_id : actor.agent_id;
 
 export async function addComment(
   db: Db,
@@ -121,7 +117,7 @@ export async function addComment(
         body: body.body,
         color: body.color,
         authorKind: actor.kind,
-        author: actorId(actor),
+        author: authorOf(actor),
         onBehalfOf: personOf(actor),
         createdAt: now,
       })
@@ -147,7 +143,7 @@ export async function setResolved(
       .update(entryComments)
       .set(
         resolved
-          ? { resolved, resolvedBy: actorId(actor), resolvedAt: now }
+          ? { resolved, resolvedBy: authorOf(actor), resolvedAt: now }
           : { resolved, resolvedBy: null, resolvedAt: null },
       )
       .where(

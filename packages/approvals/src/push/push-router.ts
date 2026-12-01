@@ -7,7 +7,8 @@ import {
 import { and, eq } from "drizzle-orm";
 import express, { type Router } from "express";
 import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
+import { personFor } from "@sky-brain/kernel/policy/policy";
 import type { Db } from "@sky-brain/db/client";
 import { pushSubscriptions } from "@sky-brain/db/schema";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
@@ -24,24 +25,19 @@ export interface PushRouterOptions {
   limiter: RateLimiter;
 }
 
-/** The person's user id; the routes are behind requireHuman. */
-const userIdOf = (req: express.Request): string => {
-  const actor = actorOf(req);
-  if (actor.kind !== "human") {
-    throw new HttpError(403, "humans_only", "Only a person can do this.");
-  }
-  return actor.user_id;
-};
+/** The person's user id; the routes are behind requirePerson("push"). */
+const userIdOf = (req: express.Request): string =>
+  personFor(actorOf(req), "push").user_id;
 
 export function pushRouter({ db, push, limiter }: PushRouterOptions): Router {
   const router = express.Router();
   const limit = boardWriteLimit(limiter);
 
-  router.get("/key", requireHuman, (_req, res) => {
+  router.get("/key", requirePerson("push"), (_req, res) => {
     res.status(200).json({ public_key: push.publicKey });
   });
 
-  router.post("/subscribe", requireHuman, limit, async (req, res) => {
+  router.post("/subscribe", requirePerson("push"), limit, async (req, res) => {
     const body = parseRequest(PushSubscribeRequestSchema, req.body);
     if (!push.publicKey) {
       throw new HttpError(503, "push_off", "Notifications are not set up yet.");
@@ -63,18 +59,23 @@ export function pushRouter({ db, push, limiter }: PushRouterOptions): Router {
     res.status(201).json({ subscribed: true });
   });
 
-  router.post("/unsubscribe", requireHuman, limit, async (req, res) => {
-    const body = parseRequest(PushUnsubscribeRequestSchema, req.body);
-    await db
-      .delete(pushSubscriptions)
-      .where(
-        and(
-          eq(pushSubscriptions.endpoint, body.endpoint),
-          eq(pushSubscriptions.userId, userIdOf(req)),
-        ),
-      );
-    res.status(200).json({ subscribed: false });
-  });
+  router.post(
+    "/unsubscribe",
+    requirePerson("push"),
+    limit,
+    async (req, res) => {
+      const body = parseRequest(PushUnsubscribeRequestSchema, req.body);
+      await db
+        .delete(pushSubscriptions)
+        .where(
+          and(
+            eq(pushSubscriptions.endpoint, body.endpoint),
+            eq(pushSubscriptions.userId, userIdOf(req)),
+          ),
+        );
+      res.status(200).json({ subscribed: false });
+    },
+  );
 
   return router;
 }

@@ -1,8 +1,8 @@
 // Goal use cases behind `/api/v1/goals` and the goal tools: propose a draft, list, get, attach or
 // detach a document, and a person's change to one goal (approve, cancel, release, archive,
 // unarchive, send to long-term memory). Check order after the router's checks (humans only, rate
-// limit, request shape): target and membership (404); role (403); state (409); secrets (422);
-// quarantine.
+// limit, request shape): person-only actions (403, kernel/policy); target and membership (404);
+// role (403); state (409); secrets (422); quarantine.
 import type { GoalCreateRequest } from "@sky-brain/shared/tasks";
 import { and, eq } from "drizzle-orm";
 import {
@@ -12,6 +12,7 @@ import {
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { features } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
+import { can, personFor } from "@sky-brain/kernel/policy/policy";
 import {
   assertRunScope,
   assertWriter,
@@ -58,7 +59,7 @@ export async function proposeGoal(
   assertRunScope(ctx, { workspaceId: scope.workspaceId, projectId });
   assertWriter(ctx, scope.role);
   if (body.assignee !== undefined) {
-    if (actor.kind !== "human") {
+    if (!can(actor, "assign")) {
       throw new HttpError(
         403,
         "agent_cannot_assign",
@@ -154,13 +155,14 @@ export async function attachGoalDocument(
   };
 }
 
-/** Removes a document from a goal; the entry itself stays. The router lets only people. */
+/** Removes a document from a goal; the entry itself stays. Only a person. */
 export async function detachGoalDocument(
   db: Db,
   ctx: CallContext,
   id: string,
   entryId: string,
 ): Promise<void> {
+  personFor(ctx.actor, "delete");
   await writeGoal(db, ctx, id, (tx, goal) =>
     detachDocument(tx, ctx.actor, goal, entryId),
   );
@@ -172,14 +174,19 @@ export interface GoalChange {
   keeper_job?: QueueResult;
 }
 
-/** A person's change to one goal (approve, cancel, ...); the router lets only people. */
+/** What a person's change to one goal is, for the policy. */
+export type GoalAction = "approve" | "reject" | "change_goal";
+
+/** A person's change to one goal (approve, cancel, ...). Only a person. */
 export async function changeGoal(
   db: Db,
   ctx: CallContext,
   id: string,
   t: Date,
+  action: GoalAction,
   change: (tx: DbOrTx, goal: GoalRow) => Promise<GoalChange>,
 ) {
+  personFor(ctx.actor, action);
   const done = await writeGoal(db, ctx, id, change);
   return {
     goal: await goalWire(db, ctx.actor, done.goal, t),

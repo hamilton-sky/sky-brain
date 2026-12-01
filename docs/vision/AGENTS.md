@@ -103,7 +103,7 @@ environment, not constant checking, brings the intention back.
 ## How it fits the rules
 
 - Agents still only propose; nothing here lets an agent raise trust, approve a goal or edit About
-  me. Profiles, scopes, skills and triggers are written only by people (`requireHuman`).
+  me. Profiles, scopes, skills and triggers are written only by people (`requirePerson`, kernel/policy).
 - Every new query is filtered by workspace and needs a cross-workspace test (hard rule 4). Every
   scope check needs an allowed and a refused test.
 - Works the same for one person and for an organization: in an organization the owner defines

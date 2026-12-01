@@ -2,6 +2,7 @@
 // for one project. Check order: actor (app), body (app), verb (app: only a device token reaches
 // here), the rate limit per actor and device (429), request shape, then the project and membership (404), then the role (403
 // `role_too_high`). The token is returned once and only its hash is stored.
+import { canWrite } from "../policy/policy.ts";
 import {
   RUN_TOKEN_MAX_TTL_SECONDS,
   RunTokenMintRequestSchema,
@@ -63,7 +64,7 @@ export function mintRouter(options: MintRouterOptions): Router {
       .where(eq(projects.id, body.project_id));
     if (!scope) throw new HttpError(404, "not_found", "No such project.");
 
-    const memberCanWrite = scope.role === "owner" || scope.role === "editor";
+    const memberCanWrite = canWrite(scope.role);
     if (body.role === "editor" && !memberCanWrite) {
       throw new HttpError(
         403,

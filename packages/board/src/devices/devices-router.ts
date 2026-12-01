@@ -7,7 +7,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import express, { type RequestHandler, type Router } from "express";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
 import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db } from "@sky-brain/db/client";
 import { deviceCodes, devices } from "@sky-brain/db/schema";
@@ -62,7 +62,7 @@ export function devicesRouter(options: DevicesRouterOptions): Router {
     next();
   };
 
-  router.use(requireHuman);
+  router.use(requirePerson("devices"));
 
   router.post("/approve", approveLimit, async (req, res) => {
     const body = validate(DeviceApproveRequestSchema, req.body);

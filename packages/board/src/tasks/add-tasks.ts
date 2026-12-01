@@ -6,7 +6,7 @@
 // `created` event and a `task.create` audit row per task go in one transaction.
 import type { Task, TaskInput, TasksAddRequest } from "@sky-brain/shared/tasks";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
+import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import {
   deviceIdOf,
   type CallContext,
@@ -142,7 +142,7 @@ async function insertTasks(
           quarantinedBecause: heldBecause(t.title, t.body) ?? null,
           position: start + i,
           authorKind: actor.kind,
-          author: actor.kind === "human" ? actor.user_id : actor.agent_id,
+          author: authorOf(actor),
           onBehalfOf: personOf(actor),
           createdAt: now,
           updatedAt: now,

@@ -13,7 +13,7 @@ import {
 } from "@sky-brain/shared/tasks";
 import express, { type Router } from "express";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import type { Db } from "@sky-brain/db/client";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import {
@@ -108,11 +108,18 @@ export function tasksRouter(options: TasksRouterOptions): Router {
       .json(await report.fail(callContextOf(req), id, body, now()));
   });
 
-  router.post("/:id/release-text", requireHuman, limit, async (req, res) => {
-    res
-      .status(200)
-      .json(await releaseTaskText(db, callContextOf(req), pathId(req), now()));
-  });
+  router.post(
+    "/:id/release-text",
+    requirePerson("release_text"),
+    limit,
+    async (req, res) => {
+      res
+        .status(200)
+        .json(
+          await releaseTaskText(db, callContextOf(req), pathId(req), now()),
+        );
+    },
+  );
 
   return router;
 }

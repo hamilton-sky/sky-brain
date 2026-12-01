@@ -378,7 +378,7 @@ erDiagram
 - `tool_calls`: as in section 7.
 
 Every query is filtered by workspace and gets a cross-workspace test (hard rule 4). Pages, settings
-and modes are written by people only (`requireHuman`), except `propose_book_page`, which writes a
+and modes are written by people only (`requirePerson`, kernel/policy), except `propose_book_page`, which writes a
 proposed version and nothing else.
 
 ---

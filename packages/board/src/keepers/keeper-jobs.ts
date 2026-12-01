@@ -6,7 +6,7 @@
 // claims a ready job with claim_task like any other task, follows its recipe, and only proposes.
 import type { Actor } from "@sky-brain/shared/actor";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
+import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { goals, projects, taskEvents, tasks } from "@sky-brain/db/schema";
@@ -62,9 +62,9 @@ export async function standingGoal(
   return row;
 }
 
-const authorOf = (actor: Actor) => ({
+const authorship = (actor: Actor) => ({
   authorKind: actor.kind,
-  author: actor.kind === "human" ? actor.user_id : actor.agent_id,
+  author: authorOf(actor),
   onBehalfOf: personOf(actor),
 });
 
@@ -89,7 +89,7 @@ async function ensureStanding(
       body: STANDING[keeper].body,
       executor: "loop",
       status: "draft",
-      ...authorOf(actor),
+      ...authorship(actor),
       createdAt: now,
       updatedAt: now,
     })
@@ -246,7 +246,7 @@ export async function queueKeeperJob(
       approvedHash: pin ? textHash : null,
       quarantinedBecause: null,
       position: last!.max + 1,
-      ...authorOf(actor),
+      ...authorship(actor),
       createdAt: now,
       updatedAt: now,
     })

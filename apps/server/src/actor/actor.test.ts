@@ -14,7 +14,7 @@ import {
 } from "../testing/harness.ts";
 import { actorKey, auditActor, personOf } from "@sky-brain/kernel/actor/keys";
 import { actorMiddleware, actorOf } from "@sky-brain/kernel/actor/middleware";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 
 const alice: Actor = { kind: "human", user_id: "alice" };
 const builder: Actor = {
@@ -210,7 +210,7 @@ describe("actor middleware", () => {
   });
 });
 
-describe("requireHuman", () => {
+describe("requirePerson", () => {
   let server: Server;
   let url: string;
   let reached: Actor[] = [];
@@ -225,7 +225,7 @@ describe("requireHuman", () => {
         devActorHeader: false,
       }),
     );
-    app.post("/only-people", requireHuman, (req, res) => {
+    app.post("/only-people", requirePerson("approve"), (req, res) => {
       reached.push(actorOf(req));
       res.json({ ok: true });
     });

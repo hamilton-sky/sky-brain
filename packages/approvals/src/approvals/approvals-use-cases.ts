@@ -2,7 +2,6 @@
 // person) asks for approval of exact goals or entries; only a person, in their own session,
 // approves or rejects (the router lets only people). Check order after the router's: run tokens
 // refused (403); target and membership (404); role (403); state (409, 410).
-import type { Actor } from "@sky-brain/shared/actor";
 import type {
   ApprovalCreateRequest,
   ApprovalDecideRequest,
@@ -10,6 +9,7 @@ import type {
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Db } from "@sky-brain/db/client";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
+import { personFor } from "@sky-brain/kernel/policy/policy";
 import { assertWriter } from "@sky-brain/kernel/run-tokens/run-scope";
 import type { Push } from "../push/push.ts";
 import {
@@ -30,13 +30,6 @@ export function refuseRunTokens(ctx: CallContext): void {
       "A run token cannot ask for or read approvals.",
     );
   }
-}
-
-function human(actor: Actor): Actor & { kind: "human" } {
-  if (actor.kind !== "human") {
-    throw new HttpError(403, "humans_only", "Only a person can do this.");
-  }
-  return actor;
 }
 
 export function approvalUseCases({ db, push }: { db: Db; push?: Push }) {
@@ -98,7 +91,10 @@ export function approvalUseCases({ db, push }: { db: Db; push?: Push }) {
       body: ApprovalDecideRequest | Record<string, never>,
       t: Date,
     ) {
-      const actor = human(ctx.actor);
+      const actor = personFor(
+        ctx.actor,
+        to === "approved" ? "approve" : "reject",
+      );
       const row = await decideApproval(
         db,
         actor,

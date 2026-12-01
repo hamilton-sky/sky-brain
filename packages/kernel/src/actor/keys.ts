@@ -25,3 +25,8 @@ export function auditActor(actor: Actor): {
         details: { on_behalf_of: actor.on_behalf_of },
       };
 }
+
+/** The author string of a row this actor writes: the person's id, or the agent's. */
+export function authorOf(actor: Actor): string {
+  return actor.kind === "human" ? actor.user_id : actor.agent_id;
+}

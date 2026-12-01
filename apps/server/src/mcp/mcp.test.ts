@@ -8,7 +8,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { actorMiddleware } from "@sky-brain/kernel/actor/middleware";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import { invites, members } from "@sky-brain/db/schema";
 import { errorHandler } from "@sky-brain/kernel/http/error-handler";
 import {
@@ -230,7 +230,7 @@ describe("mcp", () => {
     expect(ids(e)).not.toContain(t.workspaces[0]!.id);
   });
 
-  it("mcp: an MCP caller is an agent and requireHuman refuses it", async () => {
+  it("mcp: an MCP caller is an agent and requirePerson refuses it", async () => {
     const agent = await actorFromMcpClaims(db, {
       sub: "user123",
       azp: "https://Claude.AI/oauth/client.json",
@@ -265,7 +265,7 @@ describe("mcp", () => {
       app.use(
         actorMiddleware({ resolveActor: () => actor, devActorHeader: false }),
       );
-      app.post("/rules", requireHuman, (_req, res) => {
+      app.post("/rules", requirePerson("approve"), (_req, res) => {
         res.status(200).json({ ok: true });
       });
       app.use(errorHandler);

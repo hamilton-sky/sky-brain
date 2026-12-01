@@ -3,7 +3,6 @@
 // waiting job (the router lets only people). The heartbeat is the one write an agent makes here:
 // the routine's check-in, which only queues jobs on the Board. Check order after the router's:
 // membership (404); role (403); state (409).
-import type { Actor } from "@sky-brain/shared/actor";
 import {
   describeSchedule,
   KeeperSlugSchema,
@@ -19,6 +18,7 @@ import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { goals, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
+import { personFor } from "@sky-brain/kernel/policy/policy";
 import { assertWriter } from "@sky-brain/kernel/run-tokens/run-scope";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { ownWorkspace } from "@sky-brain/memory/memories";
@@ -138,8 +138,6 @@ export const keeperSlugOf = (raw: unknown): KeeperSlug => {
   return parsed.data;
 };
 
-type Human = Actor & { kind: "human" };
-
 /** The Schedules page of the brain named, or of the caller's own. */
 export async function keepersView(
   db: DbOrTx,
@@ -170,6 +168,7 @@ export async function changeTimeZone(
   timeZone: string,
   now: () => Date,
 ): Promise<KeepersView> {
+  personFor(ctx.actor, "settings");
   const ws = await brainOf(db, ctx, workspaceId, true);
   await setTimeZone(db, ws, timeZone);
   return view(db, ws, now());
@@ -183,8 +182,8 @@ export async function changeKeeper(
   workspaceId: string | undefined,
   now: () => Date,
 ): Promise<KeepersView> {
+  const actor = personFor(ctx.actor, "settings");
   const t = now();
-  const actor = ctx.actor as Human;
   const ws = await db.transaction(async (tx) => {
     const ws = await brainOf(tx, ctx, workspaceId, true);
     await saveKeeper(tx, ws, keeper, change, actor.user_id, t);
@@ -209,8 +208,8 @@ export async function approveJob(
   id: string,
   now: () => Date,
 ): Promise<KeepersView> {
+  const actor = personFor(ctx.actor, "approve");
   const t = now();
-  const actor = ctx.actor as Human;
   const ws = await db.transaction(async (tx) => {
     const { task, goal } = await findJob(tx, ctx, id);
     await tx
@@ -241,6 +240,7 @@ export async function skipJob(
   id: string,
   now: () => Date,
 ): Promise<KeepersView> {
+  personFor(ctx.actor, "reject");
   const ws = await db.transaction(async (tx) => {
     const { task } = await findJob(tx, ctx, id);
     await tx
