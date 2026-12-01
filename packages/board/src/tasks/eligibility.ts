@@ -11,8 +11,6 @@ import {
   type SQL,
   type SQLWrapper,
 } from "drizzle-orm";
-import type { Request } from "express";
-import { runContextOf } from "@sky-brain/kernel/actor/run-context";
 import { goals, members, taskDeps, tasks } from "@sky-brain/db/schema";
 
 export interface Eligibility {
@@ -64,12 +62,4 @@ export function eligibleTask({ person, now, runScope }: Eligibility): SQL {
       and(eq(tasks.status, "in_progress"), lte(tasks.leaseExpiresAt, now)),
     ),
   )!;
-}
-
-/** What `eligibleTask` needs from a request's run token; undefined without one. */
-export function runScopeOf(req: Request): Eligibility["runScope"] | undefined {
-  const run = runContextOf(req);
-  if (run?.kind !== "run" || !run.workspaceId || !run.projectId)
-    return undefined;
-  return { workspaceId: run.workspaceId, projectId: run.projectId };
 }

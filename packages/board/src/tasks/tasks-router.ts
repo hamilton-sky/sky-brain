@@ -1,34 +1,35 @@
 // `/api/v1/tasks` (cloud-task-board spec.md Routes): the ready list, get one task, the claim,
-// renew, release, done and fail (report.ts), and the human-only release-text. Check order: actor,
-// body and verb (app); humans only (release-text); the board-write rate limit (every POST); the
-// path id; target and membership (404, also for an agent on a held task or a task of a held
-// goal); role (403); state (409).
-import type { Actor } from "@sky-brain/shared/actor";
-import type { Role } from "@sky-brain/shared/enums";
-import { eq } from "drizzle-orm";
-import express, { type Router } from "express";
-import { auditActor } from "@sky-brain/kernel/actor/keys";
-import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
-import { writeAudit } from "@sky-brain/db/audit";
-import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { goals, taskDeps, tasks } from "@sky-brain/db/schema";
-import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
-import { HttpError } from "@sky-brain/kernel/http/http-error";
-import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
-import { memberRole } from "@sky-brain/kernel/scope/member-role";
-import { claimHandler } from "./claim.ts";
-import type { Semantic } from "@sky-brain/memory/embed/semantic";
-import { liveTextHash } from "./eligibility.ts";
+// renew, release, done and fail, and the human-only release-text. The rules live in the use
+// cases (ready.ts, claim.ts, report.ts, task-text-release.ts); this router only parses the
+// request and writes the answer. Check order: actor, body and verb (app); humans only
+// (release-text); the board-write rate limit (every POST); the path id and body shape; then the
+// use case.
 import {
-  assertWriter,
+  ClaimRequestSchema,
+  DoneRequestSchema,
+  FailRequestSchema,
+  LeaseRequestSchema,
+  ReadyQuerySchema,
+} from "@sky-brain/shared/tasks";
+import express, { type Router } from "express";
+import { callContextOf } from "@sky-brain/kernel/actor/run-context";
+import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import type { Db } from "@sky-brain/db/client";
+import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
+import {
   boardWriteLimit,
+  parseRequest,
   pathId,
 } from "@sky-brain/kernel/http/request-checks";
-import { goalNotFound } from "./goals-service.ts";
-import { readyHandler } from "./ready.ts";
-import { reportHandlers } from "./report.ts";
-import { toWireTask, type TaskRow } from "./wire.ts";
+import { validate } from "@sky-brain/kernel/http/validate";
+import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
+import { claimTask } from "./claim.ts";
+import { listReady } from "./ready.ts";
+import { reportTasks } from "./report.ts";
+import { releaseTaskText } from "./task-text-release.ts";
+import { dependsOn, findTask } from "./task-lookup.ts";
+import { toWireTask } from "./wire.ts";
 
 export interface TasksRouterOptions {
   db: Db;
@@ -39,109 +40,78 @@ export interface TasksRouterOptions {
   semantic?: Semantic;
 }
 
-/**
- * The task and the caller's member role in its workspace. 404 when it does not exist, the person
- * is not a member, or the caller is an agent and the task or its goal is held. `forUpdate` locks
- * the task row until the transaction ends.
- */
-export async function findTask(
-  db: DbOrTx,
-  actor: Actor,
-  id: string,
-  forUpdate = false,
-): Promise<{ task: TaskRow; role: Role }> {
-  const query = db
-    .select({
-      task: tasks,
-      liveHash: liveTextHash,
-      goalHeld: goals.quarantinedBecause,
-    })
-    .from(tasks)
-    .innerJoin(goals, eq(goals.id, tasks.goalId))
-    .where(eq(tasks.id, id));
-  const [row] = await (forUpdate ? query.for("update", { of: tasks }) : query);
-  if (
-    !row ||
-    (actor.kind === "agent" &&
-      (row.task.quarantinedBecause !== null || row.goalHeld !== null))
-  ) {
-    throw goalNotFound();
-  }
-  const role = await memberRole(db, row.task.workspaceId, actor);
-  if (!role) throw goalNotFound();
-  // The text as it is now, so `pinned` on the wire agrees with ready and claim.
-  return { task: { ...row.task, textHash: row.liveHash }, role };
-}
-
-async function dependsOn(db: DbOrTx, taskId: string): Promise<string[]> {
-  const rows = await db
-    .select({ id: taskDeps.dependsOnId })
-    .from(taskDeps)
-    .where(eq(taskDeps.taskId, taskId));
-  return rows.map((r) => r.id);
-}
-
 export function tasksRouter(options: TasksRouterOptions): Router {
   const { db, now } = options;
   const router = express.Router();
   const limit = boardWriteLimit(options.limiter);
+  const report = reportTasks(db);
 
   // Before `/:id`, which would read `ready` as a task id.
-  router.get("/ready", readyHandler({ db, now }));
+  router.get("/ready", async (req, res) => {
+    const query = validate(ReadyQuerySchema, req.query);
+    res.status(200).json(await listReady(db, callContextOf(req), query, now()));
+  });
 
   router.get("/:id", async (req, res) => {
     const id = pathId(req);
-    const { task } = await findTask(db, actorOf(req), id);
-    assertRunScope(req, task);
+    const ctx = callContextOf(req);
+    const { task } = await findTask(db, ctx.actor, id);
+    assertRunScope(ctx, task);
     res
       .status(200)
       .json({ task: toWireTask(task, await dependsOn(db, task.id), now()) });
   });
 
-  router.post(
-    "/:id/claim",
-    limit,
-    claimHandler({ db, now, semantic: options.semantic }),
-  );
-  const report = reportHandlers({ db, now });
-  router.post("/:id/renew", limit, report.renew);
-  router.post("/:id/release", limit, report.release);
-  router.post("/:id/done", limit, report.done);
-  router.post("/:id/fail", limit, report.fail);
-
-  router.post("/:id/release-text", requireHuman, limit, async (req, res) => {
+  router.post("/:id/claim", limit, async (req, res) => {
     const id = pathId(req);
-    const actor = actorOf(req);
-    const t = now();
-    const row = await db.transaction(async (tx) => {
-      const { task, role } = await findTask(tx, actor, id, true);
-      assertRunScope(req, task);
-      assertWriter(req, role);
-      if (task.quarantinedBecause === null) {
-        throw new HttpError(409, "invalid_state", "The task is not held.");
-      }
-      const [updated] = await tx
-        .update(tasks)
-        .set({ quarantinedBecause: null, updatedAt: t })
-        .where(eq(tasks.id, task.id))
-        .returning();
-      const who = auditActor(actor);
-      await writeAudit(tx, {
-        workspaceId: task.workspaceId,
-        actor: who.actor,
-        action: "task.release_text",
-        targetId: task.id,
-        details: {
-          ...who.details,
-          goal_id: task.goalId,
-          quarantined_because: task.quarantinedBecause,
-        },
-      });
-      return updated!;
-    });
+    const { branch } = parseRequest(ClaimRequestSchema, req.body ?? {});
+    const ctx = callContextOf(req);
     res
       .status(200)
-      .json({ task: toWireTask(row, await dependsOn(db, row.id), t) });
+      .json(
+        await claimTask(
+          db,
+          ctx,
+          { id, branch: branch ?? null },
+          now(),
+          options.semantic,
+        ),
+      );
+  });
+
+  router.post("/:id/renew", limit, async (req, res) => {
+    const id = pathId(req);
+    const body = parseRequest(LeaseRequestSchema, req.body ?? {});
+    res
+      .status(200)
+      .json(await report.renew(callContextOf(req), id, body, now()));
+  });
+  router.post("/:id/release", limit, async (req, res) => {
+    const id = pathId(req);
+    const body = parseRequest(LeaseRequestSchema, req.body ?? {});
+    res
+      .status(200)
+      .json(await report.release(callContextOf(req), id, body, now()));
+  });
+  router.post("/:id/done", limit, async (req, res) => {
+    const id = pathId(req);
+    const body = parseRequest(DoneRequestSchema, req.body ?? {});
+    res
+      .status(200)
+      .json(await report.done(callContextOf(req), id, body, now()));
+  });
+  router.post("/:id/fail", limit, async (req, res) => {
+    const id = pathId(req);
+    const body = parseRequest(FailRequestSchema, req.body ?? {});
+    res
+      .status(200)
+      .json(await report.fail(callContextOf(req), id, body, now()));
+  });
+
+  router.post("/:id/release-text", requireHuman, limit, async (req, res) => {
+    res
+      .status(200)
+      .json(await releaseTaskText(db, callContextOf(req), pathId(req), now()));
   });
 
   return router;

@@ -2,10 +2,11 @@
 // reports"): every pending task that depends on it, directly or not, becomes `blocked`, inside
 // the caller's transaction, with a `task.status` audit row each.
 import { and, eq, sql } from "drizzle-orm";
-import type { Request } from "express";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
-import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { runContextOf } from "@sky-brain/kernel/actor/run-context";
+import {
+  deviceIdOf,
+  type CallContext,
+} from "@sky-brain/kernel/actor/call-context";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { tasks } from "@sky-brain/db/schema";
@@ -18,7 +19,7 @@ const dependentsOf = (taskId: string) =>
 export async function blockDependents(
   tx: DbOrTx,
   failed: { id: string; claimSeq: number },
-  req: Request,
+  ctx: CallContext,
   at: Date,
 ): Promise<string[]> {
   const blocked = await tx
@@ -30,7 +31,7 @@ export async function blockDependents(
       workspaceId: tasks.workspaceId,
       goalId: tasks.goalId,
     });
-  const who = auditActor(actorOf(req));
+  const who = auditActor(ctx.actor);
   for (const row of blocked) {
     await writeAudit(tx, {
       workspaceId: row.workspaceId,
@@ -45,7 +46,7 @@ export async function blockDependents(
         via: "fail",
         failed_task: failed.id,
         claim_seq: failed.claimSeq,
-        device_id: runContextOf(req)?.deviceId ?? null,
+        device_id: deviceIdOf(ctx),
       },
     });
   }

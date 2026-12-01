@@ -1,6 +1,6 @@
 // Request checks every write route shares (cloud-task-board spec.md Check order): the write
-// rate limit (step 5), request shape and size caps (step 6), path ids and the writer role (step 8).
-import type { Role } from "@sky-brain/shared/enums";
+// rate limit (step 5), request shape and size caps (step 6) and path ids. The writer role (step 8)
+// is `assertWriter` in run-tokens/run-scope.ts, on a `CallContext`.
 import { IdSchema } from "@sky-brain/shared/scope";
 import { tooLargeField } from "@sky-brain/shared/tasks";
 import type { Request, RequestHandler } from "express";
@@ -9,7 +9,6 @@ import { actorKey } from "../actor/keys.ts";
 import { actorOf } from "../actor/middleware.ts";
 import { runContextOf } from "../actor/run-context.ts";
 import type { RateLimiter } from "../guards/ratelimit.ts";
-import { effectiveRole } from "../run-tokens/run-scope.ts";
 import { HttpError } from "./http-error.ts";
 import { validate } from "./validate.ts";
 
@@ -49,12 +48,4 @@ export function parseRequest<S extends z.ZodType>(
 /** A path `:id` that is not a uuid is 400 `invalid_request`. */
 export function pathId(req: Request): string {
   return validate(IdSchema, req.params.id);
-}
-
-/** Check order step 8: owners and editors write; a run token's role caps the member's. */
-export function assertWriter(req: Request, memberRole: Role): void {
-  const role = effectiveRole(req, memberRole);
-  if (role !== "owner" && role !== "editor") {
-    throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
-  }
 }

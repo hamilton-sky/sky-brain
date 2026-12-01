@@ -17,11 +17,12 @@ import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import type { Push } from "../push/push.ts";
 import {
-  assertWriter,
   boardWriteLimit,
   parseRequest,
   pathId,
 } from "@sky-brain/kernel/http/request-checks";
+import { callContextOf } from "@sky-brain/kernel/actor/run-context";
+import { assertWriter } from "@sky-brain/kernel/run-tokens/run-scope";
 import {
   createApproval,
   findApproval,
@@ -75,7 +76,7 @@ export function approvalsRouter({
       db,
       actor,
       body,
-      (role) => assertWriter(req, role),
+      (role) => assertWriter(callContextOf(req), role),
       t,
     );
     // Awaited, not fired and forgotten: a serverless function may stop once it has answered.
@@ -143,7 +144,7 @@ export function approvalsRouter({
         pathId(req),
         to,
         body,
-        (role) => assertWriter(req, role),
+        (role) => assertWriter(callContextOf(req), role),
         t,
       );
       res.status(200).json({ approval: await approvalWire(db, actor, row, t) });

@@ -1,21 +1,11 @@
 // The device or run token a request came with, kept beside its actor (cloud-task-board spec.md
-// Design). The `Actor` union does not change; routes read this with `runContextOf(req)`.
-import type { Role } from "@sky-brain/shared/enums";
-import type { Verb } from "@sky-brain/shared/run-tokens";
+// Design). The `Actor` union does not change; routes read this with `runContextOf(req)`, or
+// take both at once with `callContextOf(req)`.
 import type { Request } from "express";
+import type { CallContext, RunContext } from "./call-context.ts";
+import { actorOf } from "./middleware.ts";
 
-export interface RunContext {
-  /** `device`: a device token (`sbd_`), which may only mint. `run`: a run token (`sbr_`). */
-  kind: "device" | "run";
-  deviceId: string;
-  /** The run token's id; for a device token, the device's id. */
-  tokenId: string;
-  /** Set for a run token: what it is bound to. */
-  workspaceId?: string;
-  projectId?: string;
-  role?: Role;
-  verbs: readonly Verb[];
-}
+export type { RunContext } from "./call-context.ts";
 
 const contexts = new WeakMap<Request, RunContext>();
 
@@ -26,4 +16,9 @@ export function setRunContext(req: Request, context: RunContext): void {
 /** Undefined for a request that came without a device or run token. */
 export function runContextOf(req: Request): RunContext | undefined {
   return contexts.get(req);
+}
+
+/** The actor and run token of a request, for a use case. */
+export function callContextOf(req: Request): CallContext {
+  return { actor: actorOf(req), run: contexts.get(req) };
 }

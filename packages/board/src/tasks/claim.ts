@@ -1,32 +1,31 @@
-// `POST /api/v1/tasks/:id/claim` (cloud-task-board spec.md Routes, Design): a 600-second lease
+// The claim use case behind `POST /api/v1/tasks/:id/claim` and the `claim_task` tool
+// (cloud-task-board spec.md Routes, Design): a 600-second lease
 // with a rising `claim_seq`. One transaction: the task and the caller's role (404, 403), the
 // per-project advisory lock, the task locked and checked eligible, file overlap with the
 // project's live leases (409 `files_busy`), then one conditional update. A refused claim
 // changes nothing and writes no event or audit row.
-import { ClaimRequestSchema } from "@sky-brain/shared/tasks";
 import { and, eq, gt, ne, sql } from "drizzle-orm";
-import type { Request, RequestHandler } from "express";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
-import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { runContextOf } from "@sky-brain/kernel/actor/run-context";
+import {
+  deviceIdOf,
+  runScopeOf,
+  type CallContext,
+} from "@sky-brain/kernel/actor/call-context";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { buildPacket, taskQuery } from "@sky-brain/memory/packet";
 import { queryVector, type Semantic } from "@sky-brain/memory/embed/semantic";
-import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
-import { identityForClaim } from "./claim-identity.ts";
-import { eligibleTask, runScopeOf } from "./eligibility.ts";
-import { overlaps } from "./file-overlap.ts";
 import {
+  assertRunScope,
   assertWriter,
-  parseRequest,
-  pathId,
-} from "@sky-brain/kernel/http/request-checks";
-import { dependsOnMany } from "./ready.ts";
+} from "@sky-brain/kernel/run-tokens/run-scope";
+import { identityForClaim } from "./claim-identity.ts";
+import { eligibleTask } from "./eligibility.ts";
+import { overlaps } from "./file-overlap.ts";
 import { writeTaskEvent } from "./task-events.ts";
-import { findTask } from "./tasks-router.ts";
+import { dependsOn, findTask } from "./task-lookup.ts";
 import {
   effectiveTaskStatus,
   hasLiveLease,
@@ -83,17 +82,17 @@ function refused(task: TaskRow, now: Date): HttpError {
     : new HttpError(409, "not_ready", "The task is not ready.");
 }
 
-async function claimTask(
+async function claimInTx(
   tx: DbOrTx,
-  req: Request,
+  ctx: CallContext,
   id: string,
   branch: string | null,
   t: Date,
 ) {
-  const actor = actorOf(req);
+  const { actor } = ctx;
   const { task, role } = await findTask(tx, actor, id);
-  assertRunScope(req, task);
-  assertWriter(req, role);
+  assertRunScope(ctx, task);
+  assertWriter(ctx, role);
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`task-claim:${task.projectId}`}, 0))`,
   );
@@ -102,7 +101,7 @@ async function claimTask(
     eligibleTask({
       person: personOf(actor),
       now: t,
-      runScope: runScopeOf(req),
+      runScope: runScopeOf(ctx),
     }),
   );
   const [before] = await tx.select().from(tasks).where(eligible).for("update");
@@ -113,7 +112,7 @@ async function claimTask(
   const workHatId = await identityForClaim(tx, actor, before.goalId);
   await assertFilesFree(tx, before, branch, t);
   const who = auditActor(actor);
-  const deviceId = runContextOf(req)?.deviceId ?? null;
+  const deviceId = deviceIdOf(ctx);
   const [after] = await tx
     .update(tasks)
     .set({
@@ -134,7 +133,7 @@ async function claimTask(
     await writeTaskEvent(tx, {
       task: after,
       kind: "reclaimed",
-      req,
+      ctx,
       at: t,
       details: {
         from_actor: before.holderActor,
@@ -143,7 +142,7 @@ async function claimTask(
       },
     });
   }
-  await writeTaskEvent(tx, { task: after, kind: "claimed", req, at: t });
+  await writeTaskEvent(tx, { task: after, kind: "claimed", ctx, at: t });
   await writeAudit(tx, {
     workspaceId: after.workspaceId,
     actor: who.actor,
@@ -163,35 +162,33 @@ async function claimTask(
   return after;
 }
 
-export function claimHandler(options: {
-  db: Db;
-  now: () => Date;
-  semantic?: Semantic | undefined;
-}): RequestHandler {
-  const { db, now } = options;
-  return async (req, res) => {
-    const id = pathId(req);
-    const { branch } = parseRequest(ClaimRequestSchema, req.body ?? {});
-    const t = now();
-    const row = await db.transaction((tx) =>
-      claimTask(tx, req, id, branch ?? null, t),
-    );
-    const deps = await dependsOnMany(db, [row.id]);
-    // The context packet (BUILD-PLAN step 2): data about the person and the task, never a command.
-    const context = await buildPacket(
-      db,
-      actorOf(req),
-      { workspaceId: row.workspaceId, title: row.title, body: row.body },
-      t,
-      await queryVector(options.semantic ?? {}, taskQuery(row)),
-    );
-    res.status(200).json({
-      task: toWireTask(row, deps.get(row.id)!, t),
-      lease: {
-        claim_seq: row.claimSeq,
-        expires_at: row.leaseExpiresAt!.toISOString(),
-      },
-      context,
-    });
+/**
+ * Claims task `id` for the caller and returns the task, its lease and the context packet: data
+ * about the person and the task, never a command (BUILD-PLAN step 2).
+ */
+export async function claimTask(
+  db: Db,
+  ctx: CallContext,
+  input: { id: string; branch: string | null },
+  t: Date,
+  semantic: Semantic | undefined,
+) {
+  const row = await db.transaction((tx) =>
+    claimInTx(tx, ctx, input.id, input.branch, t),
+  );
+  const context = await buildPacket(
+    db,
+    ctx.actor,
+    { workspaceId: row.workspaceId, title: row.title, body: row.body },
+    t,
+    await queryVector(semantic ?? {}, taskQuery(row)),
+  );
+  return {
+    task: toWireTask(row, await dependsOn(db, row.id), t),
+    lease: {
+      claim_seq: row.claimSeq,
+      expires_at: row.leaseExpiresAt!.toISOString(),
+    },
+    context,
   };
 }
