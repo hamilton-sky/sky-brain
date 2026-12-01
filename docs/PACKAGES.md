@@ -84,6 +84,12 @@ Each arrow means "may import". Nothing imports upward.
   allowed and refused test inside that package.
 - **App tests** stay in `apps/server`: sign-in, OAuth, MCP over HTTP, and one end-to-end path per
   feature. They keep using `testing/harness.ts`.
+- Row seeds live with the tables' owners (SOLID step 6): `@sky-brain/db/test-seeds`
+  (`seedBareWorkspace`, `seedProject`, `seedFeature`), `@sky-brain/memory/test-seeds`
+  (`seedWorkspace` with its default memories, `seedEntry`) and `@sky-brain/board/test-seeds`
+  (`seedGoal`, `seedTask`). `testing/harness.ts` and `task-seeds.ts` re-export them for app tests.
+  The audit, schema, scope and tasks-schema tests run in their packages; `board/tasks/use-cases.test.ts`
+  drives claim, renew and done without the app.
 - CI runs every package; locally `pnpm --filter <package> test` runs one.
 
 ## Border rules

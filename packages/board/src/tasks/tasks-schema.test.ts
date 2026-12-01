@@ -1,26 +1,18 @@
-import { eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  closeTestDb,
-  createTestDb,
-  seedFeature,
-  seedProject,
-  seedWorkspace,
-} from "../testing/harness.ts";
-import { seedGoal, seedTask } from "../testing/task-seeds.ts";
-import { taskTextHash } from "@sky-brain/board/tasks/task-text";
+import { eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
+import { expectTruncateRefused, useTestDb } from "@sky-brain/db/test-helpers";
+import { seedFeature, seedProject } from "@sky-brain/db/test-seeds";
+import { seedWorkspace } from "@sky-brain/memory/test-seeds";
+import { seedGoal, seedTask } from "../test-seeds.ts";
+import { taskTextHash } from "./task-text.ts";
 import type { Db } from "@sky-brain/db/client";
 import { goals, taskDeps, taskEvents, tasks } from "@sky-brain/db/schema";
 
+const testDb = useTestDb();
 let db: Db;
-
-beforeAll(async () => {
-  db = await createTestDb();
-}, 60_000);
-
-afterAll(async () => {
-  if (db) await closeTestDb(db);
-}, 60_000);
+beforeAll(() => {
+  db = testDb();
+});
 
 async function world(name: string) {
   const ws = await seedWorkspace(db, { name });
@@ -257,14 +249,7 @@ describe("task_events", () => {
   });
 
   it("refuses a truncate", async () => {
-    const before = await rows();
-    await expect(
-      db.execute(sql`truncate table task_events`),
-    ).rejects.toMatchObject({
-      cause: { message: expect.stringMatching(/append-only: TRUNCATE/) },
-    });
-    expect(await rows()).toEqual(before);
-    expect(before.length).toBeGreaterThan(0);
+    await expectTruncateRefused(db, "task_events", rows);
   });
 
   it("keeps the events when the goal and its tasks are deleted", async () => {
