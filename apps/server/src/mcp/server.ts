@@ -48,7 +48,7 @@ export interface McpServerOptions {
   /** The app's domain events (the Keepers subscribe, D60). Default: none subscribed. */
   events?: DomainEvents;
   /**
-   * The brain book's parts (BOOK.md 11 step 1), all on by default. The book bench turns them
+   * The brain book's parts, all on by default. The book bench turns them
    * off to compare arms; nothing else should.
    */
   book?: { guides?: boolean; book?: boolean; context?: boolean };

@@ -1,4 +1,4 @@
-// Domain events (SOLID review step 4): what happened in one package, for another to react to,
+// Domain events: what happened in one package, for another to react to,
 // without importing it. A write emits an event inside its own transaction; each subscriber runs
 // in a savepoint, so a failing reaction never refuses the write that caused it (the write is the
 // truth, the reaction a nudge). The app wires the subscribers (apps/server/src/app.ts).

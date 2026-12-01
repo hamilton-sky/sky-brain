@@ -1,4 +1,4 @@
-// The MCP memory tools end to end (BUILD-PLAN step 1): a real OAuth access token, the tools
+// The MCP memory tools end to end: a real OAuth access token, the tools
 // listed, a capture that lands in the Inbox as proposed, search and get, and another person's
 // brain refused. There is no tool to approve, reject or revise; request_approval (D31) only asks,
 // and returns a link to sky-brain's own page.

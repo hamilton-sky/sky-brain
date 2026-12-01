@@ -164,7 +164,7 @@ async function claimInTx(
 
 /**
  * Claims task `id` for the caller and returns the task, its lease and the context packet: data
- * about the person and the task, never a command (BUILD-PLAN step 2).
+ * about the person and the task, never a command.
  */
 export async function claimTask(
   db: Db,

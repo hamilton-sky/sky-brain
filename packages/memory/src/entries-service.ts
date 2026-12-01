@@ -1,4 +1,4 @@
-// The memory core's write and read rules (BUILD-PLAN step 1, D22, MEMORY-SCHEMA.md § 4-5).
+// The memory core's write and read rules (D22, MEMORY-SCHEMA.md § 4-5).
 // Writes: agents capture into an Inbox only, with a summary, at `proposed`; people write any
 // memory they may write, at `approved`; About me is the owner's alone; web or instruction-like
 // text is `quarantined`; nothing is edited in place (a change is a new version). Only a person

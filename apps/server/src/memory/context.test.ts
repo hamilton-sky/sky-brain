@@ -1,4 +1,4 @@
-// Cross-layer reads (BOOK.md 11 step 1): search narrowed to one layer, and the context packet
+// Cross-layer reads: search narrowed to one layer, and the context packet
 // for a free question, `GET /entries/context?q=`. Allowed for the brain's owner and their agent;
 // another person's brain answers 404.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

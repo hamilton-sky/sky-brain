@@ -132,7 +132,7 @@ export function createApp(options: AppOptions): express.Express {
   // clock; the board's routers and the MCP board tools share it.
   const boardLimiter = createRateLimiter({ now: () => now().getTime() });
   const push = options.push ?? noPush;
-  // Domain events (SOLID review step 4): captures, kept entries and done tasks wake the Keepers
+  // Domain events: captures, kept entries and done tasks wake the Keepers
   // (D60), and a Keeper asking to run is pushed like an approval (D65). Board cannot import
   // approvals, so the push goes in here.
   const events = subscribeKeepers(new DomainEvents(), (tx, userId, message) =>

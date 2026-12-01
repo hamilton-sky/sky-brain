@@ -122,7 +122,7 @@ export * from "./auth-schema.ts";
 // Device login and run tokens (cloud-task-board).
 export * from "./device-schema.ts";
 export * from "./tasks-schema.ts";
-// The memory core: memories, entries and their versions (step 1).
+// The memory core: memories, entries and their versions.
 export * from "./memory-schema.ts";
 // Hats: self-aspects that narrow what an agent sees (D30).
 export * from "./hats-schema.ts";

@@ -1,4 +1,4 @@
-// Who may sign in (D29, replacing D17's product-organization rule). The whole rule is `mayEnter`,
+// Who may sign in (D29). The whole rule is `mayEnter`,
 // so a later gate changes this function only.
 //
 // Perminister itself decides whether it signs a person in to sky-brain at all: with the app

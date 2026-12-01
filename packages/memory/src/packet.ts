@@ -1,4 +1,4 @@
-// The context packet a claimed task carries (BUILD-PLAN step 2, CLAUDE.md hard rule 7): About me,
+// The context packet a claimed task carries (CLAUDE.md hard rule 7): About me,
 // the rules in force and a few entries relevant to the task, each as a summary with a pointer,
 // plus what the brain does not know. Only approved entries are ground truth; proposed ones are
 // labelled unverified; quarantined, rejected and faded ones never appear. The text rendering is

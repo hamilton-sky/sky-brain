@@ -1,4 +1,4 @@
-// The memory core's MCP tools (BUILD-PLAN step 1): capture, search, get and list_memories.
+// The memory core's MCP tools: capture, search, get and list_memories.
 // Like the board tools, each calls the use case the REST route calls (core.ts), so an agent gets
 // exactly the REST checks: it captures into an Inbox only, with a summary, at
 // `proposed`, and never approves, rejects or edits (CLAUDE.md hard rule 3, D22).
