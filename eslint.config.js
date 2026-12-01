@@ -76,6 +76,37 @@ const packageRules = packageOrder.map((pkg, i) => ({
   },
 }));
 
+// Use cases take a CallContext, never an Express request (SOLID review, step 1): only routers and
+// the kernel's HTTP adapters import express. A separate rule name, so the package order above stays.
+const httpOnlyInAdapters = {
+  files: ["packages/*/src/**/*.ts"],
+  ignores: [
+    "**/*.test.ts",
+    "**/*-router.ts",
+    "packages/board/src/devices/device-flow.ts",
+    "packages/kernel/src/http/**",
+    "packages/kernel/src/actor/middleware.ts",
+    "packages/kernel/src/actor/require-human.ts",
+    "packages/kernel/src/actor/run-context.ts",
+    "packages/kernel/src/run-tokens/resolver.ts",
+    "packages/kernel/src/run-tokens/verbs.ts",
+  ],
+  rules: {
+    "@typescript-eslint/no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "express",
+            message:
+              "Use cases take a CallContext (kernel/actor/call-context.ts); only routers import express.",
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -128,4 +159,5 @@ export default tseslint.config(
   },
   ...layerRules,
   ...packageRules,
+  httpOnlyInAdapters,
 );

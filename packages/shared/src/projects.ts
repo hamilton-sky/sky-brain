@@ -24,6 +24,7 @@ export type ProjectCreateRequest = z.infer<typeof ProjectCreateRequestSchema>;
 export const ProjectRenameRequestSchema = z.strictObject({
   name: z.string().trim().min(1).max(PROJECT_CAPS.name),
 });
+export type ProjectRenameRequest = z.infer<typeof ProjectRenameRequestSchema>;
 
 export interface Project {
   id: string;
