@@ -14,7 +14,10 @@ import {
   type Language,
 } from "@sky-brain/shared/languages";
 import { en, type Key } from "./en/index.ts";
+import { ar } from "./ar/index.ts";
+import { es } from "./es/index.ts";
 import { he } from "./he/index.ts";
+import { ru } from "./ru/index.ts";
 
 export type { Key };
 export type T = Translate<Key>;
@@ -33,7 +36,7 @@ export const LANGUAGE_PERSISTENCE: LanguagePersistence = {
 };
 
 // Every offered language has a catalog: adding one to the shared list without its words fails.
-const catalogs: Record<Language, MessageCatalog<Key>> = { en, he };
+const catalogs: Record<Language, MessageCatalog<Key>> = { en, he, ar, ru, es };
 export const messages = createMessages<Key>(catalogs);
 
 /** `t(key, values)` in the language the person picked. */

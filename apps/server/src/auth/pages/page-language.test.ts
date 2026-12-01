@@ -10,7 +10,7 @@ import { closeTestDb, createTestDb, type Db } from "../../testing/harness.ts";
 import { html as consentHtml } from "./consent.ts";
 import { html as signInHtml } from "./sign-in.ts";
 import { en } from "./words/en.ts";
-import { esc } from "./words/index.ts";
+import { esc, WORDS } from "./words/index.ts";
 
 let db: Db;
 let server: AuthTestServer;
@@ -65,6 +65,15 @@ describe("page language", () => {
         expect(html).not.toMatch(/\{\w+\}/);
         expect(html).not.toContain("undefined");
         expect(html.match(/<script/g)).toHaveLength(1);
+      }
+    }
+    expect(signInHtml("ar")).toContain('<html lang="ar" dir="rtl">');
+    // Every language fills the same slots as English.
+    const slots = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+    for (const language of LANGUAGES) {
+      const words = WORDS[language];
+      for (const key of Object.keys(en) as (keyof typeof en)[]) {
+        expect(slots(words[key]), `${language} ${key}`).toEqual(slots(en[key]));
       }
     }
     // A word holding quotes cannot break out of an attribute.

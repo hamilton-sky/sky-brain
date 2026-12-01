@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Message } from "panel-frame-ui";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,8 +8,11 @@ import {
   messages,
   translator,
 } from "./index.ts";
-import { en } from "./en/index.ts";
+import { en, type Key } from "./en/index.ts";
+import { ar } from "./ar/index.ts";
+import { es } from "./es/index.ts";
 import { he } from "./he/index.ts";
+import { ru } from "./ru/index.ts";
 
 const script = readFileSync(
   new URL("../../public/lang-init.js", import.meta.url),
@@ -42,6 +46,8 @@ describe("lang-init.js", () => {
 
   it("sets lang and dir from the saved choice, else the browser, else English", () => {
     expect(run("he", ["en-US"])).toEqual({ lang: "he", dir: "rtl" });
+    expect(run("ar", ["en-US"])).toEqual({ lang: "ar", dir: "rtl" });
+    expect(run(null, ["ru-RU"])).toEqual({ lang: "ru", dir: "ltr" });
     expect(run(null, ["he-IL", "en"])).toEqual({ lang: "he", dir: "rtl" });
     expect(run("xx", ["fr-FR"])).toEqual({ lang: "en", dir: "ltr" });
   });
@@ -49,12 +55,28 @@ describe("lang-init.js", () => {
 
 describe("catalog", () => {
   it("has every key in every language, and no empty text", () => {
-    for (const catalog of [en, he]) {
+    for (const catalog of [en, he, ar, ru, es]) {
       expect(Object.keys(catalog).sort()).toEqual(Object.keys(en).sort());
       for (const text of Object.values(catalog)) {
         expect(
           typeof text === "string" ? text.trim() : text.other,
         ).toBeTruthy();
+      }
+    }
+  });
+
+  it("fills the same {slots} as English in every language", () => {
+    const slots = (message: Message) =>
+      [
+        ...new Set(
+          (typeof message === "string" ? [message] : Object.values(message))
+            .join(" ")
+            .match(/\{\w+\}/g),
+        ),
+      ].sort();
+    for (const catalog of [he, ar, ru, es]) {
+      for (const key of Object.keys(en) as Key[]) {
+        expect(slots(catalog[key]), key).toEqual(slots(en[key]));
       }
     }
   });

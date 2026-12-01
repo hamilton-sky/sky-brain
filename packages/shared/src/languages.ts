@@ -3,7 +3,7 @@
 // page imports this file, and zod stays out of its bundle.
 
 /** The languages the pickers offer, in their order; the first is the default. */
-export const LANGUAGES = ["en", "he"] as const;
+export const LANGUAGES = ["en", "he", "ar", "ru", "es"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The cookie (and localStorage key) that holds a person's pick in a browser. */

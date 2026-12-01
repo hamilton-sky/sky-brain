@@ -10,10 +10,10 @@
       key: "sky-brain-lang",
       cookie: "sky-brain-lang",
     },
-    languages: ["en", "he"],
+    languages: ["en", "he", "ar", "ru", "es"],
     fallback: "en",
     detect: true,
-    rtl: ["he"],
+    rtl: ["he", "ar"],
   };
   const offered = config.languages;
   let choice = null;

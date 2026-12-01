@@ -2,9 +2,12 @@
 // offered language needs its words here: the Record type fails the typecheck otherwise.
 import { dirOf, type Language } from "@sky-brain/shared/languages";
 import { en, type PageWords } from "./en.ts";
+import { ar } from "./ar.ts";
+import { es } from "./es.ts";
 import { he } from "./he.ts";
+import { ru } from "./ru.ts";
 
-const WORDS: Record<Language, PageWords> = { en, he };
+export const WORDS: Record<Language, PageWords> = { en, he, ar, ru, es };
 
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",

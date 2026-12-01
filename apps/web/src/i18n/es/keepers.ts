@@ -1,0 +1,77 @@
+import type { MessageCatalog } from "panel-frame-ui";
+import type { KeepersKey } from "../en/index.ts";
+
+export const keepers: MessageCatalog<KeepersKey> = {
+  "keepers.heartbeat": "Latido",
+  "keepers.never": "Nunca",
+  "keepers.stale": "Sin señal",
+  "keepers.healthy": "En marcha",
+  "keepers.notSetUp": "Aún sin configurar",
+  "keepers.staleSince": "Último aviso {when}: puede que se haya detenido",
+  "keepers.checkedIn": "Último aviso {when}",
+  "keepers.heartbeatAbout":
+    "{status}. Una rutina en Claude da señales cuatro veces al día y ejecuta los trabajos pendientes.",
+  "keepers.setUp": "Configurar el latido",
+  "keepers.setUpBody":
+    "Crea una tarea programada en Claude (claude.ai o Claude Code) con el conector de sky-brain que se ejecute a las 03:05, 08:05, 13:05 y 18:05, y pega esto como su instrucción.",
+  "keepers.copy": "Copiar",
+  "keepers.modeLabel": "Modo de {name}",
+  "keepers.mode.ask": "Preguntarme",
+  "keepers.mode.auto": "Por su cuenta",
+  "keepers.mode.off": "Desactivado",
+  "keepers.modeHint.ask":
+    "Cada ejecución espera tu Aprobar aquí. Recibes como mucho 3 avisos al día, ninguno de noche.",
+  "keepers.modeHint.auto":
+    "Se ejecuta sin preguntar. Aun así solo propone: cada cambio te llega como una aprobación.",
+  "keepers.modeHint.off": "Nunca se ejecuta y no se le pone nada en cola.",
+  "keepers.edit": "Editar",
+  "keepers.pause": "Pausar",
+  "keepers.resume": "Reanudar",
+  "keepers.lastRun": "Última ejecución",
+  "keepers.nextRun": "Próxima ejecución",
+  "keepers.notPlanned": "Sin planificar",
+  "keepers.whenWork": "Cuando haya trabajo",
+  "keepers.ready": "Listo",
+  "keepers.readyCount": {
+    one: "1 aprobado, para el próximo aviso",
+    other: "{count} aprobados, para el próximo aviso",
+  },
+  "keepers.approve": "Aprobar",
+  "keepers.skip": "Omitir",
+  "keeper.secretary.job":
+    "Clasifica y encamina lo nuevo de la Bandeja de entrada y te envía una sola aprobación.",
+  "keeper.librarian.job":
+    "Archiva lo que conservas, y los objetivos terminados, en la memoria a largo plazo.",
+  "keeper.coach.job":
+    "Analiza los objetivos terminados y propone mejores instrucciones para cada agente.",
+  "keeper.consolidator.job":
+    "Convierte los episodios recientes en hechos y hábitos: tu Resumen nocturno.",
+  "keeperState.on": "Activado",
+  "keeperState.ask": "Pregunta antes",
+  "keeperState.paused": "En pausa",
+  "keeperState.off": "Desactivado",
+  "keeperState.not-on": "Sin activar",
+  "jobs.title": "Trabajos",
+  "jobs.waiting": "{count} te esperan",
+  "jobs.queued": "{count} en cola",
+  "jobs.running": "{count} en curso",
+  "jobs.done": "{count} hechos",
+  "jobs.failed": "{count} fallidos",
+  "schedule.runs": "Se ejecuta",
+  "schedule.every": "Cada",
+  "schedule.at": "A las",
+  "schedule.days": "Días",
+  "schedule.kind.hourly": "Cada pocas horas",
+  "schedule.kind.daily": "A diario",
+  "schedule.kind.weekly": "Cada semana",
+  "schedule.kind.none": "Solo cuando haya trabajo",
+  "schedule.hours": { one: "hora", other: "{count} horas" },
+  "schedule.pickDay": "Elige al menos un día.",
+  "schedule.preview": "{text} ({zone}).",
+  "schedule.previewNext": "{text}. Próxima: {when} ({zone}).",
+  "schedule.text.none": "Solo cuando haya trabajo",
+  "schedule.text.hourly": { one: "Cada hora", other: "Cada {count} horas" },
+  "schedule.text.daily": "A diario a las {at}",
+  "schedule.text.weekly": "{days} a las {at}",
+  "schedule.text.everyDay": "Todos los días",
+};
