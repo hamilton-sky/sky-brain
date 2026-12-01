@@ -1,34 +1,19 @@
 // Edit one Keeper's schedule (D65): a preset, never a cron string. Every few hours, daily at a
 // time, weekly on chosen days at a time, or only when there is work, with a live preview of the
 // next run in the person's time zone.
-import { Button, Select, TextField } from "panel-frame-ui";
+import { Button, Select, TextField, useLocale } from "panel-frame-ui";
 import { useState } from "react";
 import {
-  describeSchedule,
   EVERY_HOURS,
   nextSlot,
   ScheduleSchema,
   type Schedule,
   type ScheduleKind,
 } from "@sky-brain/shared/keeper-schedule";
+import { useT } from "../i18n/index.ts";
+import { formatWhen, scheduleText, weekdays } from "./scheduleText.ts";
 
-const KINDS: { value: ScheduleKind; label: string }[] = [
-  { value: "hourly", label: "Every few hours" },
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-  { value: "none", label: "Only when there is work" },
-];
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-export function formatWhen(iso: string | null, timeZone: string): string {
-  if (!iso) return "Not planned";
-  return new Intl.DateTimeFormat(undefined, {
-    timeZone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
+const KINDS: ScheduleKind[] = ["hourly", "daily", "weekly", "none"];
 
 export function ScheduleEditor(props: {
   schedule: Schedule;
@@ -36,6 +21,8 @@ export function ScheduleEditor(props: {
   onSave: (schedule: Schedule) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
+  const { language } = useLocale();
   const [draft, setDraft] = useState<Schedule>(props.schedule);
   const valid = ScheduleSchema.safeParse(draft).success;
   const next = valid ? nextSlot(draft, props.timeZone, new Date()) : null;
@@ -50,33 +37,36 @@ export function ScheduleEditor(props: {
   return (
     <div className="form schedule-editor">
       <Select
-        label="Runs"
+        label={t("schedule.runs")}
         value={draft.kind}
         onValueChange={(kind) => set({ kind: kind as ScheduleKind })}
-        options={KINDS}
+        options={KINDS.map((value) => ({
+          value,
+          label: t(`schedule.kind.${value}`),
+        }))}
       />
       {draft.kind === "hourly" && (
         <Select
-          label="Every"
+          label={t("schedule.every")}
           value={String(draft.every_hours)}
           onValueChange={(n) => set({ every_hours: Number(n) })}
           options={EVERY_HOURS.map((n) => ({
             value: String(n),
-            label: n === 1 ? "hour" : `${n} hours`,
+            label: t("schedule.hours", { count: n }),
           }))}
         />
       )}
       {(draft.kind === "daily" || draft.kind === "weekly") && (
         <TextField
-          label="At"
+          label={t("schedule.at")}
           type="time"
           value={draft.at}
           onChange={(e) => set({ at: e.target.value })}
         />
       )}
       {draft.kind === "weekly" && (
-        <div className="day-chips" role="group" aria-label="Days">
-          {DAYS.map((name, d) => (
+        <div className="day-chips" role="group" aria-label={t("schedule.days")}>
+          {weekdays(language).map((name, d) => (
             <button
               key={name}
               type="button"
@@ -90,16 +80,22 @@ export function ScheduleEditor(props: {
         </div>
       )}
       <p className="muted small" aria-live="polite">
-        {valid
-          ? `${describeSchedule(draft)}${next ? `. Next: ${formatWhen(next.toISOString(), props.timeZone)}` : ""} (${props.timeZone}).`
-          : "Pick at least one day."}
+        {!valid
+          ? t("schedule.pickDay")
+          : t(next ? "schedule.previewNext" : "schedule.preview", {
+              text: scheduleText(draft, t, language),
+              when: next
+                ? formatWhen(next.toISOString(), props.timeZone, language)
+                : "",
+              zone: props.timeZone,
+            })}
       </p>
       <div className="row">
         <Button disabled={!valid} onClick={() => props.onSave(draft)}>
-          Save
+          {t("common.save")}
         </Button>
         <Button variant="quiet" onClick={props.onCancel}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
     </div>

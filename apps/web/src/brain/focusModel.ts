@@ -5,6 +5,7 @@
 import { templateOf, type AgentPart } from "@sky-brain/shared/agent-templates";
 import type { AgentActivity, AgentProfile, Hat } from "../api.ts";
 import { MEMORY_TYPE_LIST, typeLabel, type MemoryType } from "../memoryType.ts";
+import { translator, type T } from "../i18n/index.ts";
 import {
   PARTS,
   type BrainData,
@@ -39,6 +40,8 @@ export interface FocusAgent {
   /** The part a Keeper looks after; Workers work in every part but Self-memory. */
   part: Part | null;
   hatId: string | null;
+  /** Its template's slug, so the job line can be shown in the person's language. */
+  template: string | null;
   job: string | null;
   instructions: string[];
   activity: AgentActivity | null;
@@ -78,7 +81,7 @@ export interface Star {
  */
 export function clustersOf(
   data: PartData,
-  lang?: "en" | "he",
+  t: T = translator("en"),
 ): { clusters: Cluster[]; stars: Star[] } {
   if (data.part === "work") {
     const goals = data.items.slice(0, 3);
@@ -98,7 +101,7 @@ export function clustersOf(
   if (data.items.some((i) => i.type === null)) keys.push("unsorted");
   const clusters = keys.map((k) => ({
     key: k,
-    label: typeLabel(k === "unsorted" ? null : k, lang),
+    label: typeLabel(k === "unsorted" ? null : k, t),
     count: data.items.filter((i) => (i.type ?? "unsorted") === k).length,
     hue: TYPE_HUE[k],
   }));
@@ -124,6 +127,7 @@ export function focusAgents(
       kind: keeper ? "keeper" : "worker",
       part: keeper && t ? PART_OF[t.part] : null,
       hatId: keeper ? null : p.hat_id,
+      template: t?.slug ?? null,
       job: t?.job ?? null,
       instructions: t?.instructions ?? [],
       activity: activity[p.id] ?? null,
@@ -168,6 +172,42 @@ export interface FocusScene {
   picked: string | null;
   /** Star counts of the other parts, for the corners. */
   counts: Record<Part, number>;
+  /** The words the drawing paints, in the person's language. */
+  words: SceneWords;
+}
+
+interface SceneWords {
+  parts: Record<Part, string>;
+  empty: string;
+  onlyYou: string;
+  noKeeper: string;
+  noWorkers: (identity: string) => string;
+  /** Under a cluster: "3 tasks" on the Board, "3 new" in the Inbox, else "3 kept". */
+  clusterCount: (count: number) => string;
+  canvas: string;
+}
+
+function sceneWords(part: Part, t: T): SceneWords {
+  const parts = Object.fromEntries(
+    PARTS.map((p) => [p, t(`part.${p}`)]),
+  ) as Record<Part, string>;
+  return {
+    parts,
+    empty: t("layer.isEmpty", { part: parts[part] }),
+    onlyYou: t("focus.onlyYou"),
+    noKeeper: t("focus.noKeeperHere"),
+    noWorkers: (identity) => t("focus.noWorkersHere", { identity }),
+    clusterCount: (count) =>
+      t(
+        part === "work"
+          ? "focus.tasks"
+          : part === "short"
+            ? "focus.newCount"
+            : "focus.keptCount",
+        { count },
+      ),
+    canvas: t("focus.canvas", { part: parts[part] }),
+  };
 }
 
 /** Everything the focus drawing and panel show for one part. */
@@ -177,11 +217,11 @@ export function sceneOf(
   agents: FocusAgent[],
   hats: Hat[],
   pick: { lens: string | null; picked: string | null },
-  lang?: "en" | "he",
+  t: T = translator("en"),
 ): FocusScene {
   return {
     part,
-    ...clustersOf(data[part], lang),
+    ...clustersOf(data[part], t),
     keepers: keepersOf(part, agents),
     hats: hatArcs(part, hats, agents),
     ...pick,
@@ -189,5 +229,6 @@ export function sceneOf(
       Part,
       number
     >,
+    words: sceneWords(part, t),
   };
 }

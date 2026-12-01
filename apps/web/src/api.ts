@@ -18,12 +18,15 @@ import type {
 import type { Project } from "@sky-brain/shared/projects";
 import type { Goal, Task } from "@sky-brain/shared/tasks";
 import type { GoalDocument } from "@sky-brain/shared/goal-docs";
+import type { PersonSettings } from "@sky-brain/shared/settings";
 
 export interface Me {
   kind: "human" | "agent";
   email: string;
   user_id: string;
   workspaces: { id: string; name: string; role: string }[];
+  /** A person's own choices (D78); absent for an agent. */
+  settings?: PersonSettings;
 }
 
 // The wire types are the server's own, from packages/shared (types only, so nothing of zod
@@ -97,6 +100,12 @@ export interface BookPage {
 
 export const api = {
   me: () => request<Me>("GET", "/api/v1/me"),
+  saveSettings: (change: Partial<PersonSettings>) =>
+    request<{ settings: PersonSettings }>(
+      "PATCH",
+      "/api/v1/me/settings",
+      change,
+    ).then((r) => r.settings),
   projects: () =>
     request<{ projects: Project[] }>("GET", "/api/v1/projects").then(
       (r) => r.projects,

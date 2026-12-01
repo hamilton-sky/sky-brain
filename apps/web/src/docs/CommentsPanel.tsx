@@ -8,7 +8,9 @@ import {
   type CommentColor,
   type EntryComment,
 } from "../api.ts";
-import { ago } from "../board/GoalTile.tsx";
+import { useT } from "../i18n/index.ts";
+import { useErrorText } from "../i18n/errors.ts";
+import { useAgo } from "../i18n/time.ts";
 import { passageIn } from "./highlight.ts";
 
 const COLORS: CommentColor[] = ["yellow", "green", "blue", "purple", "orange"];
@@ -31,7 +33,10 @@ export function CommentsPanel(props: {
   const [color, setColor] = useState<CommentColor>("yellow");
   const [showResolved, setShowResolved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const ago = useAgo();
+  const errorText = useErrorText();
 
   const run = (work: () => Promise<EntryComment[]>, after?: () => void) => {
     setBusy(true);
@@ -42,9 +47,9 @@ export function CommentsPanel(props: {
         props.onComments(next);
         after?.();
       },
-      (e: Error) => {
+      (e: unknown) => {
         setBusy(false);
-        setError(e.message);
+        setError(e);
       },
     );
   };
@@ -78,16 +83,18 @@ export function CommentsPanel(props: {
   const open = props.comments.filter((c) => !c.resolved);
   const shown = showResolved ? props.comments : open;
   return (
-    <aside className="comments" aria-label="Comments">
+    <aside className="comments" aria-label={t("comments.title")}>
       <div className="comments-head">
-        <h2>Comments {open.length > 0 && <span className="count">{open.length}</span>}</h2>
+        <h2>{t("comments.title")} {open.length > 0 && <span className="count">{open.length}</span>}</h2>
         {props.comments.length > open.length && (
           <button
             type="button"
             className="link-button"
             onClick={() => setShowResolved(!showResolved)}
           >
-            {showResolved ? "Hide resolved" : `Show resolved (${props.comments.length - open.length})`}
+            {showResolved
+              ? t("comments.hideResolved")
+              : t("comments.showResolved", { count: props.comments.length - open.length })}
           </button>
         )}
       </div>
@@ -100,21 +107,23 @@ export function CommentsPanel(props: {
       >
         {props.quote ? (
           <div className={`quote c-${color}`}>
-            <span>“{props.quote}”</span>
-            <button type="button" className="x" aria-label="Comment on the whole document instead" onClick={props.onClearQuote}>
+            <span>
+              “<bdi>{props.quote}</bdi>”
+            </span>
+            <button type="button" className="x" aria-label={t("comments.wholeDoc")} onClick={props.onClearQuote}>
               ✕
             </button>
           </div>
         ) : (
-          <p className="muted small">Select text in the document to comment on it, or write a note on the whole document.</p>
+          <p className="muted small">{t("comments.selectHint")}</p>
         )}
         <textarea
           ref={props.composerRef}
           className="pf-input"
           rows={3}
           maxLength={BODY_MAX}
-          placeholder="Write a comment"
-          aria-label="Comment"
+          placeholder={t("comments.placeholder")}
+          aria-label={t("doc.comment")}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => {
@@ -125,26 +134,26 @@ export function CommentsPanel(props: {
           }}
         />
         <div className="composer-row">
-          <span className="swatches" role="radiogroup" aria-label="Color">
+          <span className="swatches" role="radiogroup" aria-label={t("comments.color")}>
             {COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
                 role="radio"
                 aria-checked={color === c}
-                aria-label={c}
-                title={c}
+                aria-label={t(`color.${c}`)}
+                title={t(`color.${c}`)}
                 className={`swatch c-${c}`}
                 onClick={() => setColor(c)}
               />
             ))}
           </span>
           <Button type="submit" disabled={busy || !body.trim()}>
-            Comment
+            {t("doc.comment")}
           </Button>
         </div>
       </form>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <ul className="comment-list">
         {shown.map((c) => (
           <li
@@ -154,29 +163,31 @@ export function CommentsPanel(props: {
             data-resolved={c.resolved || undefined}
           >
             {c.quote && (
-              <button type="button" className="comment-quote" title="Show in the document" onClick={() => props.onActive(props.activeId === c.id ? null : c.id)}>
-                “{c.quote}”
+              <button type="button" className="comment-quote" title={t("comments.showInDoc")} onClick={() => props.onActive(props.activeId === c.id ? null : c.id)}>
+                “<bdi>{c.quote}</bdi>”
               </button>
             )}
             {c.quote && !passageIn(props.text, c.quote) && (
-              <span className="muted small">This passage has changed since.</span>
+              <span className="muted small">{t("comments.changed")}</span>
             )}
-            <p className="comment-body">{c.body}</p>
+            <p className="comment-body" dir="auto">
+              {c.body}
+            </p>
             <span className="comment-meta">
-              {c.author === props.meId ? "You" : c.author} · {ago(c.created_at, new Date())}
-              {c.resolved && " · resolved"}
+              {c.author === props.meId ? t("common.you") : c.author} · {ago(c.created_at, new Date())}
+              {c.resolved && ` · ${t("comments.resolved")}`}
             </span>
             <span className="comment-acts">
               <button type="button" className="link-button" disabled={busy} onClick={() => resolve(c)}>
-                {c.resolved ? "Reopen" : "Resolve"}
+                {t(c.resolved ? "comments.reopen" : "comments.resolve")}
               </button>
               <button type="button" className="link-button danger" disabled={busy} onClick={() => remove(c)}>
-                Delete
+                {t("comments.delete")}
               </button>
             </span>
           </li>
         ))}
-        {shown.length === 0 && <li className="muted small">No open comments.</li>}
+        {shown.length === 0 && <li className="muted small">{t("comments.none")}</li>}
       </ul>
     </aside>
   );

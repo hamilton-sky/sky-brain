@@ -40,10 +40,12 @@
 .tg-sky[data-panning="true"] {
   cursor: grabbing;
 }
+/* The canvas is placed in screen coordinates: pan and zoom move it by x and y, and a right-to-left
+   page mirrors the layout itself (TaskGraph), not the canvas. */
 .tg-canvas {
   position: absolute;
   top: 0;
-  left: 0;
+  left: 0; /* physical */
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -178,7 +180,7 @@
 .tg-flag {
   position: absolute;
   top: -4px;
-  right: -4px;
+  inset-inline-end: -4px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -201,7 +203,7 @@
   color: var(--pf-muted);
 }
 .tg-tools {
-  left: 10px;
+  inset-inline-start: 10px;
   cursor: default;
 }
 .tg-tools span {
@@ -229,7 +231,7 @@
   outline: 2px solid var(--pf-focus, var(--pf-accent));
 }
 .tg-legend {
-  right: 10px;
+  inset-inline-end: 10px;
   padding: 6px 12px;
   gap: 6px;
   pointer-events: none;
@@ -239,7 +241,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--pf-muted);
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 .tg-legend i.done {
   background: var(--pf-success);

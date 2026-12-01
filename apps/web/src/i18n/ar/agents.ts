@@ -1,0 +1,77 @@
+import type { MessageCatalog } from "panel-frame-ui";
+import type { AgentsKey } from "../en/index.ts";
+
+export const agents: MessageCatalog<AgentsKey> = {
+  "roles.title": "الأدوار",
+  "roles.new": "دور جديد",
+  "roles.about":
+    "الدور يسمّي ما يفعله الوكيل لك. الحُرّاس يعتنون بالدماغ تحت كل هوية؛ والعمّال ينتمون إلى هوية. ومع ذلك فالوكلاء يقترحون فقط؛ والموافقة لك.",
+  "roles.none": "لا توجد أدوار بعد. كل تطبيق يعمل كضيف.",
+  "roles.shortId": "معرّف قصير",
+  "roles.kind": "النوع",
+  "roles.worker": "عامل",
+  "roles.workerHint": "ينجز عملك",
+  "roles.keeper": "حارس",
+  "roles.keeperHint": "يعتني بالدماغ، تحت كل هوية",
+  "roles.workingNow": "يعمل الآن",
+  "roles.waiting": "بانتظارك: {count}",
+  "roles.delete": "حذف",
+  "roles.keeperNoIdentity": "بلا هوية: يرى كل الهويات، ويقترح فقط.",
+  "roles.identity": "الهوية",
+  "roles.noIdentity": "بلا هوية",
+  "roles.noIdentityHint": "يظهر تحت كل هوية",
+  "roles.underIdentity": "يظهر تحت هذه الهوية",
+  "roles.doingNow": "يعمل الآن على: {list}",
+  "roles.instructions": "التعليمات",
+  "roles.skills": "المهارات التي وافقت عليها له:",
+  "roles.skillsNote":
+    "مصنوعة من مدخلات إجرائية موافَق عليها وموسومة باسم {name}. لا يحصل عليها إلا هذا الوكيل؛ يقترح المدرّب التغييرات، والموافقة لك.",
+  "role.secretary": "السكرتير",
+  "role.librarian": "أمين المكتبة",
+  "role.coach": "المدرّب",
+  "role.consolidator": "المُدمِج",
+  "role.builder": "البنّاء",
+  "role.reviewer": "المراجع",
+  "role.po": "مالك المنتج",
+  "role.secretary.job":
+    "يصنّف عناصر الوارد الجديدة ويوجّهها، بموافقة واحدة مع «الحفظ في» لكل عنصر",
+  "role.librarian.job":
+    "يرتّب الذاكرة طويلة المدى فقط: النوع والملخص والروابط والمكرر والقديم",
+  "role.coach.job": "يراجع الأهداف المنجزة ويقترح تعليمات أفضل لكل وكيل",
+  "role.consolidator.job":
+    "ليلًا: يحوّل الأحداث إلى حقائق وعادات، في ملخص واحد من 10 بطاقات على الأكثر",
+  "role.builder.job": "ينفّذ المهام على اللوحة تحت هويته",
+  "role.reviewer.job": "يتحقق من العمل تحت هويته",
+  "role.po.job": "يخطط الأهداف والمهام تحت هويته",
+  "identities.title": "الهويات",
+  "identities.new": "هوية جديدة",
+  "identities.about":
+    "أنت ذات واحدة بهويات مختلفة، مثل أب أو أم أو زوج أو مهندس. يختار الوكيل الهوية التي تناسب المحادثة أو يسألك، ثم لا يرى إلا ذلك الجانب منك مع ذاتك المشتركة. الهوية لا تكشف للوكيل أكثر من ذلك أبدًا.",
+  "identities.none": "لا توجد هويات بعد. يرى وكلاؤك دماغك كله.",
+  "identities.aboutField": "عمّ يدور هذا الجانب منك",
+  "identity.family": "العائلة",
+  "identity.family.about": "البيت والأطفال وخطط العائلة.",
+  "identity.work": "العمل",
+  "identity.work.about": "الوظيفة والفريق والمشاريع.",
+  "identity.friends": "الأصدقاء",
+  "identity.friends.about": "الأصدقاء والخطط معهم.",
+  "identity.health": "الصحة",
+  "identity.health.about": "الصحة والنوم والرياضة.",
+  "apps.title": "التطبيقات المتصلة",
+  "apps.about":
+    "اختر الأدوار التي يمكن لكل تطبيق أن يعمل بها. مع أكثر من دور، تُوقَّع كل كتابة بالدور الذي قام بها، مثل أمين المكتبة · claude.ai. ثبّت هوية، أو دع التطبيق يختار المناسبة لكل محادثة.",
+  "apps.none":
+    "لا يوجد تطبيق متصل بعد. أضِف sky-brain كموصل في claude.ai أو Claude Code أولًا.",
+  "apps.doubled": "التطبيق المذكور مرتين اتصل مرتين. لكل اتصال أدواره وهويته.",
+  "apps.connection": "الاتصال …{id}",
+  "apps.perChat": "يختار في كل محادثة",
+  "apps.perChatHint": "يختار الوكيل الهوية المناسبة، أو يسأل",
+  "apps.always": "دائمًا {name}",
+  "apps.alwaysHint": "لا يرى هوياتك الأخرى أبدًا",
+  "apps.guest":
+    "ضيف: يمكنه أن يأخذ أيًّا من أدوارك، ويوقّع كل كتابة بالدور الذي يسمّيه.",
+  "apps.alwaysRole": "دائمًا {name}: كل كتابة تُوقَّع بذلك.",
+  "apps.worksAs": "يعمل بصفة {list}: كل كتابة تُوقَّع بالدور الذي قام بها.",
+  "apps.actsAs": "يعمل بصفة",
+  "apps.addRoleFirst": "أضِف دورًا في الأعلى أولًا.",
+};

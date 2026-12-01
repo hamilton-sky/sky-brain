@@ -18,31 +18,21 @@ import { isKeepersProject } from "../board/keepers.ts";
 export type Part = EntryLayer | "work";
 export const PARTS: Part[] = ["core", "work", "short", "long"];
 
-export const PART_NAMES: Record<Part, string> = {
-  core: "Self-memory",
-  work: "Board",
-  short: "Inbox",
-  long: "Long-term memory",
-};
-
-export const PART_ABOUT: Record<Part, string> = {
-  core: "Who you are: languages, values, how you like to work. Only you write here, and every agent reads it first.",
-  work: "What is being done now: goals, their tasks and their documents. When a goal closes, what is worth keeping becomes lessons in the Inbox.",
-  short:
-    "Where new things land, from agents and from you. Items fade after 30 days unless you keep them.",
-  long: "What lasts: decisions, facts and lessons you kept. A kept note points back to where it came from.",
-};
-
 /** An agent counts as working in a part now when it wrote there in the last 10 minutes. */
 const ACTIVE_MS = 10 * 60_000;
 const LIST_LIMIT = 50;
+
+/** The line under an item, as data; brainText.ts words it in the person's language. */
+type ItemMeta =
+  | { of: "entry"; kind: string; trust: string }
+  | { of: "goal"; draft: boolean; done: number; total: number };
 
 export interface PartItem {
   id: string;
   /** Goals open on the board; entries open as a document. */
   kind: "goal" | "entry";
   title: string;
-  meta: string;
+  meta: ItemMeta;
   author: string;
   authorKind: "human" | "agent";
   at: string;
@@ -53,18 +43,22 @@ export interface PartItem {
   size: number;
 }
 
-interface PartAgent {
+export interface PartAgent {
   id: string;
   label: string;
-  /** "Wrote 3 here, last 5 min ago". */
-  does: string;
+  /** How many items it wrote here, and when it last did ("Wrote 3 here, last 5 min ago"). */
+  wrote: number;
+  last: string;
+  /** The task it holds now, if any ("Working on …"). */
+  task: string | null;
   activeNow: boolean;
 }
 
+/** "Came from <from>" (`entry:<id>` ref into another part) or "Kept in <to>" (pointed at). */
 export interface PartLink {
   from: Part;
   to: Part;
-  label: string;
+  kind: "came" | "kept";
 }
 
 export interface PartData {
@@ -84,15 +78,6 @@ export type BrainData = Record<Part, PartData>;
 /** `mcp/claude.ai/po` reads as `claude.ai/po`. */
 export const agentLabel = (id: string) => id.replace(/^mcp\//, "");
 
-export function ago(iso: string, now: number): string {
-  const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
-}
-
 /** The agents that wrote in a part, the latest first. */
 function agentsIn(items: PartItem[], now: number): PartAgent[] {
   const by = new Map<string, { n: number; last: string }>();
@@ -110,7 +95,9 @@ function agentsIn(items: PartItem[], now: number): PartAgent[] {
     .map(([id, v]) => ({
       id,
       label: agentLabel(id),
-      does: `Wrote ${v.n} here, last ${ago(v.last, now)}`,
+      wrote: v.n,
+      last: v.last,
+      task: null,
       activeNow: now - Date.parse(v.last) < ACTIVE_MS,
     }));
 }
@@ -138,17 +125,13 @@ export function linkOf(
   for (const ref of item.refs) {
     const target = where.get(ref.replace(/^entry:/, ""));
     if (ref.startsWith("entry:") && target && target !== part) {
-      return {
-        from: target,
-        to: part,
-        label: `Came from ${PART_NAMES[target]}`,
-      };
+      return { from: target, to: part, kind: "came" };
     }
   }
   for (const p of PARTS) {
     if (p === part) continue;
     const back = data[p].items.find((o) => o.refs.includes(`entry:${item.id}`));
-    if (back) return { from: part, to: p, label: `Kept in ${PART_NAMES[p]}` };
+    if (back) return { from: part, to: p, kind: "kept" };
   }
   return null;
 }
@@ -167,12 +150,11 @@ function waitingByPart(pending: Approval[]): Record<Part, number> {
 }
 
 export function entryItem(e: EntrySummary): PartItem {
-  const who = e.author_kind === "agent" ? agentLabel(e.author) : "you";
   return {
     id: e.id,
     kind: "entry",
     title: e.title,
-    meta: `${e.kind} · ${e.trust} · ${who}`,
+    meta: { of: "entry", kind: e.kind, trust: e.trust },
     author: e.author,
     authorKind: e.author_kind,
     at: e.created_at,
@@ -189,10 +171,7 @@ function goalItem(g: Goal): PartItem {
     id: g.id,
     kind: "goal",
     title: g.title,
-    meta:
-      g.status === "draft"
-        ? "goal · draft, waiting for you"
-        : `goal · ${done} of ${total} tasks done`,
+    meta: { of: "goal", draft: g.status === "draft", done, total },
     author: g.author,
     authorKind: g.author_kind,
     at: g.created_at,
@@ -210,7 +189,9 @@ function withWorkers(agents: PartAgent[], workers: Workers): PartAgent[] {
   const live = [...workers].map(([id, task]) => ({
     id,
     label: agentLabel(id),
-    does: `Working on “${task}”`,
+    wrote: 0,
+    last: "",
+    task,
     activeNow: true,
   }));
   return [...live, ...agents.filter((a) => !workers.has(a.id))];
@@ -316,12 +297,4 @@ export function activeColours(data: BrainData): Partial<Record<Part, string>> {
     out[p] = AGENT_COLOURS[ids.indexOf(live.id) % AGENT_COLOURS.length];
   }
   return out;
-}
-
-export function countText(d: PartData): string {
-  const n = `${d.count}${d.more ? "+" : ""}`;
-  if (d.part === "work") return `${n} goals`;
-  if (d.part === "short") return `${n} new`;
-  if (d.part === "core") return `${n} about you`;
-  return `${n} notes`;
 }

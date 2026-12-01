@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Approval, ApprovalItem } from "../api.ts";
+import { translator } from "../i18n/index.ts";
 import { PARTS, type BrainData, type PartItem } from "./brainData.ts";
 import { liveFlows, moving } from "./liveFlows.ts";
 
@@ -9,7 +10,7 @@ const note = (authorKind: "human" | "agent", minAgo: number): PartItem => ({
   id: `n${minAgo}${authorKind}`,
   kind: "entry",
   title: "a note",
-  meta: "",
+  meta: { of: "entry", kind: "fact", trust: "proposed" },
   author: authorKind === "agent" ? "mcp/claude.ai" : "u1",
   authorKind,
   at: new Date(NOW - minAgo * 60_000).toISOString(),
@@ -84,7 +85,7 @@ describe("liveFlows", () => {
     ) as unknown as BrainData;
     data.short.out = { long: 3 };
     data.work.out = { short: 1 };
-    expect(liveFlows(data)).toEqual([
+    expect(liveFlows(data, translator("en"))).toEqual([
       { i: 2, count: 1, text: "1 new lesson" },
       { i: 3, count: 3, text: "3 notes wait for you" },
     ]);

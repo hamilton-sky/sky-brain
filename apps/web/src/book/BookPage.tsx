@@ -5,12 +5,16 @@ import { Alert, PageHeader, Skeleton } from "panel-frame-ui";
 import { useEffect, useState } from "react";
 import { api, type BookPage as Book } from "../api.ts";
 import { Markdown } from "../docs/Markdown.tsx";
+import { useErrorText } from "../i18n/errors.ts";
+import { useT } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import "./book.css";
 
 export function BookPage({ chapter }: { chapter?: string }) {
   const [book, setBook] = useState<Book | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const errorText = useErrorText();
   const current = chapter ?? "contents";
 
   useEffect(() => {
@@ -18,7 +22,7 @@ export function BookPage({ chapter }: { chapter?: string }) {
     setError(null);
     api.book(chapter).then(
       (b) => live && setBook(b),
-      (e: Error) => live && setError(e.message),
+      (e: unknown) => live && setError(e),
     );
     return () => {
       live = false;
@@ -27,13 +31,10 @@ export function BookPage({ chapter }: { chapter?: string }) {
 
   return (
     <>
-      <PageHeader
-        title="Book"
-        description="How your agents are taught to use your brain: the same chapters they read."
-      />
-      {error && <Alert tone="error">{error}</Alert>}
+      <PageHeader title={t("book.title")} description={t("book.description")} />
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <div className="book">
-        <nav className="book-chapters" aria-label="Chapters">
+        <nav className="book-chapters" aria-label={t("book.chapters")}>
           {(book?.chapters ?? []).map((c) => (
             <button
               key={c.id}

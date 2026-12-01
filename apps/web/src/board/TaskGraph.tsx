@@ -1,7 +1,8 @@
 // A goal's tasks as a diagram of nodes (ported from Pathly's TaskDagView, drawn as a constellation):
 // each task is a star with its title, each dependency a line. Drag the sky to pan, the wheel or the
 // buttons to zoom, a task to move it. Picking a task lights up what it waits on and what waits on
-// it, and opens the same task card the list shows, under the diagram.
+// it, and opens the same task card the list shows, under the diagram. Right to left, the layout
+// is mirrored so the first tasks sit on the right (D78).
 import {
   type PointerEvent as RPointerEvent,
   type ReactNode,
@@ -11,9 +12,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLocale } from "panel-frame-ui";
 import type { Task } from "../api.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
-import { STEP_LABEL } from "./stepLabel.ts";
+import { useT, type Key } from "../i18n/index.ts";
 import {
   clampScale,
   edgePath,
@@ -21,17 +23,18 @@ import {
   type GraphNode,
   type GraphOrient,
   graphLayout,
+  mirrorLayout,
   neighbours,
   type Pt,
 } from "./taskGraph.ts";
 import "./task-graph.css";
 
 const ORIENT_KEY = "sky-brain.diagram-orient";
-const ORIENTS = [
-  ["vertical", "Down"],
-  ["horizontal", "Across"],
-  ["snake", "Compact"],
-] as const;
+const ORIENTS: [GraphOrient, Key][] = [
+  ["vertical", "graph.down"],
+  ["horizontal", "graph.across"],
+  ["snake", "graph.compact"],
+];
 
 function rememberedOrient(): GraphOrient {
   try {
@@ -46,6 +49,7 @@ export function TaskGraph(props: {
   tasks: Task[];
   renderTask: (task: Task, index: number) => ReactNode;
 }) {
+  const t = useT();
   const [orient, setOrient] = useState<GraphOrient>(rememberedOrient);
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState<Record<string, Pt>>({});
@@ -64,10 +68,11 @@ export function TaskGraph(props: {
     null,
   );
 
-  const layout = useMemo(
-    () => graphLayout(props.tasks, orient),
-    [props.tasks, orient],
-  );
+  const { dir } = useLocale();
+  const layout = useMemo(() => {
+    const flat = graphLayout(props.tasks, orient);
+    return dir === "rtl" ? mirrorLayout(flat) : flat;
+  }, [props.tasks, orient, dir]);
   const nodes = useMemo(
     () => layout.nodes.map((n) => ({ ...n, ...(moved[n.id] ?? {}) })),
     [layout, moved],
@@ -83,7 +88,7 @@ export function TaskGraph(props: {
   useLayoutEffect(() => {
     setMoved({});
     fit();
-  }, [orient]);
+  }, [orient, dir]);
 
   // Wheel zoom towards the pointer. React's onWheel is passive, so the page would scroll too.
   useEffect(() => {
@@ -172,7 +177,7 @@ export function TaskGraph(props: {
     <div className="tg">
       <div className="tg-head">
         <ViewSwitch
-          label="Layout"
+          label={t("graph.layout")}
           value={orient}
           onChange={(v) => {
             setOrient(v);
@@ -182,9 +187,9 @@ export function TaskGraph(props: {
               // Storage may be refused; the layout still changes.
             }
           }}
-          views={ORIENTS}
+          views={ORIENTS.map(([v, key]) => [v, t(key)])}
         />
-        <span className="tg-hint">Tap a task to open it</span>
+        <span className="tg-hint">{t("graph.tapHint")}</span>
       </div>
       <div
         ref={wrap}
@@ -253,7 +258,11 @@ export function TaskGraph(props: {
               data-picked={picked === n.id}
               data-dim={lit !== null && !lit.has(n.id)}
               aria-pressed={picked === n.id}
-              aria-label={`Task ${n.index}: ${n.task.title}, ${STEP_LABEL[n.task.status]}`}
+              aria-label={t("graph.task", {
+                n: n.index,
+                title: n.task.title,
+                status: t(`status.${n.task.status}`),
+              })}
               title={n.task.title}
               style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
               onPointerDown={(e) => nodeDown(e, n)}
@@ -269,7 +278,9 @@ export function TaskGraph(props: {
               <span className="tg-star" aria-hidden="true">
                 {n.task.status === "done" ? "✓" : n.index}
               </span>
-              <span className="tg-title">{n.task.title}</span>
+              <span className="tg-title" dir="auto">
+                {n.task.title}
+              </span>
               {!n.task.pinned && (
                 <span className="tg-flag" aria-hidden="true" />
               )}
@@ -280,12 +291,16 @@ export function TaskGraph(props: {
           <button
             type="button"
             onClick={() => zoom(1 / 1.2)}
-            aria-label="Zoom out"
+            aria-label={t("graph.zoomOut")}
           >
             −
           </button>
           <span>{Math.round(view.scale * 100)}%</span>
-          <button type="button" onClick={() => zoom(1.2)} aria-label="Zoom in">
+          <button
+            type="button"
+            onClick={() => zoom(1.2)}
+            aria-label={t("graph.zoomIn")}
+          >
             +
           </button>
           <button
@@ -294,14 +309,16 @@ export function TaskGraph(props: {
               setMoved({});
               fit();
             }}
-            aria-label="Fit and tidy"
+            aria-label={t("graph.fitTidy")}
           >
-            Fit
+            {t("graph.fit")}
           </button>
         </div>
         <div className="tg-legend" aria-hidden="true">
-          <i className="done" /> done <i className="in_progress" /> running{" "}
-          <i className="pending" /> waiting <i className="failed" /> failed
+          <i className="done" /> {t("status.done")}{" "}
+          <i className="in_progress" /> {t("graph.running")}{" "}
+          <i className="pending" /> {t("graph.waiting")}{" "}
+          <i className="failed" /> {t("status.failed")}
         </div>
       </div>
       {pickedNode && props.renderTask(pickedNode.task, pickedNode.index - 1)}

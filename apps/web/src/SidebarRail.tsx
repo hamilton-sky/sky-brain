@@ -3,6 +3,7 @@
 // library's own collapse hides every page and is not used (its brand button takes no clicks).
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "./i18n/index.ts";
 
 const RAIL_KEY = "sky-brain.rail";
 
@@ -33,7 +34,8 @@ export function useRail(): [boolean, () => void] {
 }
 
 export function RailToggle(props: { rail: boolean; onToggle: () => void }) {
-  const label = props.rail ? "Open the side panel" : "Fold the side panel";
+  const t = useT();
+  const label = t(props.rail ? "shell.railOpen" : "shell.railFold");
   return (
     <button
       type="button"
@@ -44,7 +46,7 @@ export function RailToggle(props: { rail: boolean; onToggle: () => void }) {
       title={label}
       onClick={props.onToggle}
     >
-      <svg viewBox="0 0 20 20" aria-hidden="true">
+      <svg viewBox="0 0 20 20" aria-hidden="true" className="flip-rtl">
         <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
         <path d="M7.5 3.5v13" />
         <path d={props.rail ? "M11 8l2 2-2 2" : "M13 8l-2 2 2 2"} />

@@ -6,8 +6,11 @@ import { Alert, Badge, Button, ConfirmDialog, Skeleton } from "panel-frame-ui";
 import { MemoryTypeChip } from "../MemoryTypeChip.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Entry, type EntryComment, type Me } from "../api.ts";
-import { TRUST_BADGE } from "../board/DocList.tsx";
-import { ago, signer } from "../board/GoalTile.tsx";
+import { TRUST_TONE } from "../board/DocList.tsx";
+import { signer } from "../board/GoalTile.tsx";
+import { useT, type Key } from "../i18n/index.ts";
+import { useErrorText } from "../i18n/errors.ts";
+import { useAgo } from "../i18n/time.ts";
 import { navigate } from "../router.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { CommentsPanel, QUOTE_MAX } from "./CommentsPanel.tsx";
@@ -21,11 +24,11 @@ import "./editor.css";
 import "./comments.css";
 
 type View = "read" | "sections" | "source" | "split";
-const VIEWS: [View, string][] = [
-  ["read", "Read"],
-  ["sections", "Sections"],
-  ["source", "Source"],
-  ["split", "Split"],
+const VIEWS: [View, Key][] = [
+  ["read", "doc.read"],
+  ["sections", "doc.sections"],
+  ["source", "doc.source"],
+  ["split", "doc.split"],
 ];
 const VIEW_KEY = "sky-brain.doc-view";
 const SUMMARY_MAX = 600;
@@ -42,7 +45,10 @@ function rememberedView(): View {
 export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [comments, setComments] = useState<EntryComment[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const ago = useAgo();
+  const errorText = useErrorText();
   const [history, setHistory] = useState<History>(() => start(""));
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
@@ -67,7 +73,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
         setTitle(r.entry.title);
         setSummary(r.entry.summary);
       },
-      (e: Error) => setError(e.message),
+      (e: unknown) => setError(e),
     );
   }, [entryId]);
   useEffect(load, [load]);
@@ -95,11 +101,11 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           setEntry(row);
           setTitle(row.title);
           setSummary(row.summary);
-          setNotice(`Saved as version ${row.version}. Older versions are kept.`);
+          setNotice(t("doc.savedAs", { version: row.version }));
         },
-        (e: Error) => {
+        (e: unknown) => {
           setBusy(false);
-          setError(e.message);
+          setError(e);
         },
       );
   };
@@ -173,14 +179,13 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
   };
 
   if (!entry) {
-    return error ? (
-      <Alert tone="error">{error}</Alert>
+    return error != null ? (
+      <Alert tone="error">{errorText(error)}</Alert>
     ) : (
       <Skeleton className="loading" />
     );
   }
   const held = entry.trust === "quarantined";
-  const trust = TRUST_BADGE[entry.trust];
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const editorProps = {
     onUndo,
@@ -204,30 +209,33 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           variant="quiet"
           onClick={() => (dirty ? setLeaving(true) : navigate({ page: "board" }))}
         >
-          ← Board
+          {t("doc.back")}
         </Button>
         <span className="doc-meta">
-          <Badge tone={trust.tone}>{trust.label}</Badge>
+          <Badge tone={TRUST_TONE[entry.trust]}>{t(`trust.${entry.trust}`)}</Badge>
           <MemoryTypeChip
             type={entry.memory_type}
             onChange={(memory_type) =>
               api.reviseEntry(entry.id, { memory_type }).then(
                 (row) => setEntry(row),
-                (e: Error) => setError(e.message),
+                (e: unknown) => setError(e),
               )
             }
           />
           <span>
-            By {signer(entry.author_kind, entry.author)} · version {entry.version} ·{" "}
-            {ago(entry.updated_at, new Date())}
+            {t("doc.by", {
+              who: signer(entry.author_kind, entry.author, t),
+              version: entry.version,
+              when: ago(entry.updated_at, new Date()),
+            })}
           </span>
         </span>
         <span className="doc-bar-acts">
           <Button
             variant="secondary"
             className="icon-button"
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
+            title={t("doc.undoTip")}
+            aria-label={t("doc.undo")}
             disabled={history.past.length === 0}
             onClick={onUndo}
           >
@@ -236,8 +244,8 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           <Button
             variant="secondary"
             className="icon-button"
-            title="Redo (Ctrl+Shift+Z)"
-            aria-label="Redo"
+            title={t("doc.redoTip")}
+            aria-label={t("doc.redo")}
             disabled={history.future.length === 0}
             onClick={onRedo}
           >
@@ -252,41 +260,38 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
                 api.approveEntry(entry.id).then(
                   () => {
                     setBusy(false);
-                    setNotice("Kept. Your agents can rely on it now.");
+                    setNotice(t("doc.kept"));
                     load();
                   },
-                  (e: Error) => {
+                  (e: unknown) => {
                     setBusy(false);
-                    setError(e.message);
+                    setError(e);
                   },
                 );
               }}
             >
-              Keep it
+              {t("doc.keep")}
             </Button>
           )}
-          <Button disabled={!canSave} onClick={save} title="Save (Ctrl+S)">
-            {dirty ? `Save as version ${entry.version + 1}` : "Saved"}
+          <Button disabled={!canSave} onClick={save} title={t("doc.saveTip")}>
+            {dirty ? t("doc.saveAs", { version: entry.version + 1 }) : t("doc.saved")}
           </Button>
         </span>
       </div>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {notice && !dirty && <Alert tone="success">{notice}</Alert>}
       {held && (
-        <Alert tone="warning">
-          Held because it looks like {entry.quarantined_because}. It shows as plain
-          text; read it before trusting it.
-        </Alert>
+        <Alert tone="warning">{t("doc.held", { why: entry.quarantined_because ?? "" })}</Alert>
       )}
       <input
         className="doc-title-input"
-        aria-label="Title"
+        aria-label={t("doc.title")}
         maxLength={200}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
       <label className="doc-summary">
-        <span className="doc-summary-label">Summary, shown on the card</span>
+        <span className="doc-summary-label">{t("doc.summary")}</span>
         <textarea
           rows={2}
           maxLength={SUMMARY_MAX}
@@ -296,13 +301,14 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
       </label>
       <div className="doc-modes">
         <ViewSwitch
-          label="Editor view"
-          views={VIEWS}
+          label={t("doc.editorView")}
+          views={VIEWS.map(([v, key]) => [v, t(key)])}
           value={view}
           onChange={pickView}
         />
         <span className="muted small">
-          {words} words{dirty ? " · unsaved changes" : ""}
+          {t("doc.words", { count: words })}
+          {dirty ? ` · ${t("doc.unsaved")}` : ""}
         </span>
       </div>
       <div className="doc-work">
@@ -313,7 +319,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           )}
           {view === "source" && (
             <MdTextarea
-              label="Markdown source"
+              label={t("doc.markdown")}
               className="tall"
               value={text}
               onChange={edit}
@@ -323,7 +329,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           {view === "split" && (
             <div className="split">
               <MdTextarea
-                label="Markdown source"
+                label={t("doc.markdown")}
                 value={text}
                 onChange={edit}
                 {...editorProps}
@@ -356,16 +362,16 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
             composer.current?.focus();
           }}
         >
-          Comment
+          {t("doc.comment")}
         </button>
       )}
       <ConfirmDialog
         open={leaving}
         onOpenChange={setLeaving}
-        title="Leave without saving?"
-        description="Your changes to this document are not saved yet."
-        confirmLabel="Leave"
-        cancelLabel="Stay"
+        title={t("doc.leaveTitle")}
+        description={t("doc.leaveBody")}
+        confirmLabel={t("doc.leave")}
+        cancelLabel={t("doc.stay")}
         confirmVariant="danger"
         onConfirm={() => navigate({ page: "board" })}
       />

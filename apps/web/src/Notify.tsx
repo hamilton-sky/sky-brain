@@ -4,6 +4,8 @@
 import { Alert, Button, Card } from "panel-frame-ui";
 import { useEffect, useState } from "react";
 import { pushApi } from "./api.ts";
+import { useT } from "./i18n/index.ts";
+import { useErrorText } from "./i18n/errors.ts";
 
 type State =
   | "loading"
@@ -34,8 +36,10 @@ async function registration(): Promise<ServiceWorkerRegistration> {
 export function Notify() {
   const [state, setState] = useState<State>("loading");
   const [key, setKey] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const t = useT();
+  const errorText = useErrorText();
 
   useEffect(() => {
     void (async () => {
@@ -54,7 +58,7 @@ export function Notify() {
       const reg = await registration();
       setState((await reg.pushManager.getSubscription()) ? "on" : "ready");
     })().catch((e: unknown) => {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e);
       setState("unsupported");
     });
   }, []);
@@ -79,7 +83,7 @@ export function Notify() {
       await pushApi.subscribe(sub.toJSON());
       setState("on");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -95,7 +99,7 @@ export function Notify() {
       }
       setState("ready");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -105,10 +109,10 @@ export function Notify() {
   return (
     <Card className="notify">
       <div className="section-head">
-        <h2>Tell me when an agent asks</h2>
+        <h2>{t("notify.title")}</h2>
         {state === "ready" && (
           <Button disabled={busy} onClick={() => void turnOn()}>
-            Turn on
+            {t("notify.on")}
           </Button>
         )}
         {state === "on" && (
@@ -117,22 +121,24 @@ export function Notify() {
             disabled={busy}
             onClick={() => void turnOff()}
           >
-            Turn off
+            {t("notify.off")}
           </Button>
         )}
       </div>
       <p className="muted">
-        {state === "on"
-          ? "On for this browser. Alerts say only that something is waiting; on a computer you can approve from the alert."
-          : state === "ready"
-            ? "Get an alert on this device when an agent asks for your approval. It never shows what the item says."
-            : state === "denied"
-              ? "This browser blocks notifications from sky-brain. Allow them in the site settings, then reload."
-              : state === "ios-install"
-                ? "On iPhone and iPad: tap Share, then Add to Home Screen, and open sky-brain from there to turn alerts on."
-                : "This browser cannot get alerts. Try Chrome, Edge, Firefox or Safari."}
+        {t(
+          state === "on"
+            ? "notify.onHint"
+            : state === "ready"
+              ? "notify.offHint"
+              : state === "denied"
+                ? "notify.blocked"
+                : state === "ios-install"
+                  ? "notify.ios"
+                  : "notify.unsupported",
+        )}
       </p>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
     </Card>
   );
 }

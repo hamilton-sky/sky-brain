@@ -7,8 +7,9 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
+import { useT } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
-import { PART_NAMES, type Part } from "./brainData.ts";
+import type { Part } from "./brainData.ts";
 
 const OPEN_KEY = "sky-brain.layers-open";
 const LAYERS: Part[] = ["core", "long", "short", "work"];
@@ -77,6 +78,7 @@ export function BrandBanner(props: {
   open: boolean;
   onToggle: () => void;
 }) {
+  const t = useT();
   const word = (
     <span className="wordmark">
       <span className="wm-sky">sky</span>
@@ -105,8 +107,8 @@ export function BrandBanner(props: {
         role="button"
         tabIndex={0}
         className="brand-open"
-        aria-label="Open your brain"
-        data-tip="Open your brain"
+        aria-label={t("shell.openBrain")}
+        data-tip={t("shell.openBrain")}
         {...act(props.onBrain)}
       >
         <BrainMark />
@@ -116,8 +118,8 @@ export function BrandBanner(props: {
         role="button"
         tabIndex={0}
         className="brand-caret"
-        title={props.open ? "Hide the layers" : "Show the layers"}
-        aria-label="Layers of your brain"
+        title={t(props.open ? "layers.hide" : "layers.show")}
+        aria-label={t("layers.label")}
         aria-expanded={props.open}
         aria-controls="brain-layers"
         {...act(props.onToggle)}
@@ -132,20 +134,21 @@ export function BrandBanner(props: {
 
 /** The layers as sidebar links, each in its layer's colour; `current` is the page shown now. */
 export function LayerLinks(props: { current: Part | null }) {
+  const t = useT();
   return (
     <div
       id="brain-layers"
       className="nav-layers"
       role="group"
-      aria-label="Layers of your brain"
+      aria-label={t("layers.label")}
     >
       {LAYERS.map((p) => (
         <button
           key={p}
           type="button"
           className={`pf-sidebar-link nav-layer part-${p}`}
-          data-tip={PART_NAMES[p]}
-          aria-label={PART_NAMES[p]}
+          data-tip={t(`part.${p}`)}
+          aria-label={t(`part.${p}`)}
           aria-current={props.current === p ? "page" : undefined}
           onClick={() =>
             navigate(
@@ -154,7 +157,7 @@ export function LayerLinks(props: { current: Part | null }) {
           }
         >
           <i aria-hidden="true" data-icon />
-          <span className="nav-label">{PART_NAMES[p]}</span>
+          <span className="nav-label">{t(`part.${p}`)}</span>
         </button>
       ))}
     </div>

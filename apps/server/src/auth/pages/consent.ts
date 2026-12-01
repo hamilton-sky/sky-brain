@@ -2,48 +2,57 @@
 // `default-src 'self'`, so there is no inline script or style, and text is set only with
 // textContent: the client name comes from a stranger's metadata document. It wears the entry
 // page's look (D27): its stylesheet is /auth-pages/consent.css and a small star brain sits
-// above the card.
+// above the card. It is built per request in the person's language (D78); the script's own words
+// come from data- attributes on <main>.
+import type { Language } from "@sky-brain/shared/languages";
 import { appHead } from "./app-head.ts";
 import { brainScript } from "./brain-script.ts";
 import { themeScript } from "./theme-script.ts";
 import { style } from "./consent-style.ts";
+import { prefsHtml, prefsScript } from "./prefs.ts";
+import { pageWords } from "./words/index.ts";
 
-export const html = `<!doctype html>
-<html lang="en">
+export function html(language: Language): string {
+  const { w, htmlAttrs } = pageWords(language);
+  const app = `<span id="client-name" class="app">${w("anApp")}</span>`;
+  return `<!doctype html>
+<html ${htmlAttrs}>
   <head>
     <meta charset="utf-8" />
     ${appHead}
-    <title>Allow access - sky-brain</title>
+    <title>${w("consentTitle")}</title>
     <link rel="stylesheet" href="/auth-pages/consent.css" />
   </head>
   <body>
-    <main class="wrap consent">
+    <main class="wrap consent" data-an-app="${w("anApp")}" data-unknown-address="${w("unknownAddress")}"
+      data-sign-in-only="${w("signInOnly")}" data-signed-out="${w("maybeSignedOut")}" data-failed="${w("consentFailed")}">
+      ${prefsHtml(w, language)}
       <span class="wordmark"><span class="wm-sky">sky</span><span class="wm-brain">brain</span></span>
       <canvas data-brain aria-hidden="true"></canvas>
       <section class="card" aria-labelledby="ask">
-        <h1 id="ask">
-          <span id="client-name" class="app">An app</span> wants to use your sky-brain
-        </h1>
+        <h1 id="ask">${w("consentAsk").replace("{app}", app)}</h1>
         <dl class="facts">
-          <div><dt>Signed in as</dt><dd id="email">you</dd></div>
-          <div><dt>Returns you to</dt><dd id="redirect-host"></dd></div>
-          <div><dt>Access</dt><dd id="scopes"></dd></div>
+          <div><dt>${w("signedInAs")}</dt><dd id="email">${w("you")}</dd></div>
+          <div><dt>${w("returnsTo")}</dt><dd id="redirect-host"></dd></div>
+          <div><dt>${w("access")}</dt><dd id="scopes"></dd></div>
         </dl>
         <div class="actions">
-          <button type="button" id="deny" class="btn btn-ghost">Deny</button>
-          <button type="button" id="allow" class="btn btn-primary">Allow</button>
+          <button type="button" id="deny" class="btn btn-ghost">${w("deny")}</button>
+          <button type="button" id="allow" class="btn btn-primary">${w("allow")}</button>
         </div>
         <p id="status" role="status"></p>
-        <p class="fine">Allow only apps you trust. They will use sky-brain as you, with the access above.</p>
+        <p class="fine">${w("consentFine")}</p>
       </section>
     </main>
     <script src="/auth-pages/consent.js" defer></script>
   </body>
 </html>
 `;
+}
 
 const consentScript = `"use strict";
 (function () {
+  var words = document.querySelector("main").dataset;
   var params = new URLSearchParams(location.search);
   var clientId = params.get("client_id") || "";
   var allow = document.getElementById("allow");
@@ -60,7 +69,7 @@ const consentScript = `"use strict";
   if (host) {
     document.getElementById("redirect-host").textContent = host;
   } else {
-    document.getElementById("redirect-host").textContent = "an unknown address";
+    document.getElementById("redirect-host").textContent = words.unknownAddress;
     allow.disabled = true;
   }
 
@@ -70,7 +79,7 @@ const consentScript = `"use strict";
     return s.slice("brain:".length);
   });
   document.getElementById("scopes").textContent =
-    scopes.length ? scopes.join(", ") : "your sign-in only";
+    scopes.length ? scopes.join(", ") : words.signInOnly;
 
   function getJson(path) {
     return fetch(path, { credentials: "same-origin" }).then(function (res) {
@@ -86,7 +95,7 @@ const consentScript = `"use strict";
       }
     })
     .catch(function () {
-      document.getElementById("client-name").textContent = "An app";
+      document.getElementById("client-name").textContent = words.anApp;
     });
 
   getJson("/api/auth/get-session")
@@ -96,7 +105,7 @@ const consentScript = `"use strict";
       }
     })
     .catch(function () {
-      status.textContent = "You may not be signed in. Start again from your app.";
+      status.textContent = words.signedOut;
     });
 
   function answer(accept) {
@@ -118,7 +127,7 @@ const consentScript = `"use strict";
         });
       })
       .catch(function () {
-        status.textContent = "That did not work. Start again from your app.";
+        status.textContent = words.failed;
         allow.disabled = !host;
         deny.disabled = false;
       });
@@ -135,4 +144,9 @@ const consentScript = `"use strict";
 
 export { style };
 // The small star brain above the card comes first, so the page keeps a single script.
-export const script = [themeScript, brainScript, consentScript].join("\n");
+export const script = [
+  themeScript,
+  brainScript,
+  consentScript,
+  prefsScript,
+].join("\n");

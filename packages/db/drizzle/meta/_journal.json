@@ -169,6 +169,13 @@
       "when": 1796062970867,
       "tag": "0023_goal-identity",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796139573015,
+      "tag": "0024_person-settings",
+      "breakpoints": true
     }
   ]
 }

@@ -1,12 +1,13 @@
 // Approve or reject many goals at once: one request per goal, one after another, so a refusal
 // (say a goal changed since you looked) stops only that goal and is reported by name.
 import type { Goal } from "../api.ts";
+import type { T } from "../i18n/index.ts";
 
 export type BulkAction = "approve" | "cancel";
 
 export interface BulkResult {
   done: number;
-  failed: { title: string; message: string }[];
+  failed: { title: string; error: unknown }[];
 }
 
 export async function runBulk(
@@ -19,20 +20,30 @@ export async function runBulk(
       await run(goal.id);
       result.done += 1;
     } catch (e) {
-      result.failed.push({
-        title: goal.title,
-        message: e instanceof Error ? e.message : String(e),
-      });
+      result.failed.push({ title: goal.title, error: e });
     }
   }
   return result;
 }
 
 /** One line for the person: what happened, and which goals were refused and why. */
-export function describeBulk(action: BulkAction, r: BulkResult): string {
-  const verb = action === "approve" ? "Approved" : "Rejected";
-  const head = `${verb} ${r.done} ${r.done === 1 ? "goal" : "goals"}.`;
+export function describeBulk(
+  action: BulkAction,
+  r: BulkResult,
+  t: T,
+  errorText: (err: unknown) => string,
+): string {
+  const approve = action === "approve";
+  const head = t(approve ? "bulk.approved" : "bulk.rejected", {
+    count: r.done,
+  });
   if (r.failed.length === 0) return head;
-  const why = r.failed.map((f) => `"${f.title}": ${f.message}`).join(" ");
-  return `${head} ${r.failed.length} could not be ${action === "approve" ? "approved" : "rejected"}. ${why}`;
+  const count = r.failed.length;
+  const refused = t(approve ? "bulk.notApproved" : "bulk.notRejected", {
+    count,
+  });
+  const why = r.failed.map((f) =>
+    t("bulk.why", { title: f.title, message: errorText(f.error) }),
+  );
+  return [head, refused, ...why].join(" ");
 }

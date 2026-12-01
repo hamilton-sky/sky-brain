@@ -8,8 +8,10 @@ import { navigate } from "../router.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { AboutTable } from "./AboutTable.tsx";
 import { ConnectionList } from "./BrainChips.tsx";
-import { PART_NAMES, PARTS, type Part } from "./brainData.ts";
-import { ABOUT_BRAIN, ABOUT_RINGS, PART_GUIDE } from "./brainGuide.ts";
+import { useT } from "../i18n/index.ts";
+import { PARTS, type Part } from "./brainData.ts";
+import { partGuide } from "./brainGuide.ts";
+import { openText, partName } from "./brainText.ts";
 import { makeOverlay } from "./brainOverlay.ts";
 import { useOverlay } from "./useOverlay.ts";
 import "./brain.css";
@@ -24,7 +26,8 @@ interface AboutCanvas extends HTMLCanvasElement {
 }
 
 function PartCard({ part, on }: { part: Part; on: boolean }) {
-  const g = PART_GUIDE[part];
+  const t = useT();
+  const g = partGuide(part, t);
   return (
     <article
       id={`about-${part}`}
@@ -33,7 +36,7 @@ function PartCard({ part, on }: { part: Part; on: boolean }) {
       <p className="ab-kind">{g.kind}</p>
       <h3>
         <i className={`bv-dot part-${part}`} aria-hidden="true" />
-        {PART_NAMES[part]}
+        {partName(part, t)}
       </h3>
       <p>{g.say}</p>
       <dl>
@@ -45,10 +48,10 @@ function PartCard({ part, on }: { part: Part; on: boolean }) {
         ))}
       </dl>
       <p className="ab-example">
-        <b>Example:</b> {g.example}
+        <b>{t("about.example")}</b> {g.example}
       </p>
       <p className="ab-head">
-        <b>In your head: {g.head}.</b> {g.headText}
+        <b>{t("about.inHead", { head: g.head })}</b> {g.headText}
       </p>
       <Button
         variant="secondary"
@@ -60,7 +63,7 @@ function PartCard({ part, on }: { part: Part; on: boolean }) {
           )
         }
       >
-        Open {part === "work" ? "the Board" : PART_NAMES[part]}
+        {openText(part, t)}
       </Button>
     </article>
   );
@@ -78,6 +81,7 @@ function rememberedView(): PartsView {
 }
 
 export function AboutPage() {
+  const t = useT();
   const [view, setView] = useState<PartsView>(rememberedView);
   const pickView = (v: PartsView) => {
     setView(v);
@@ -120,7 +124,7 @@ export function AboutPage() {
 
   return (
     <>
-      <PageHeader title="About your brain" description={ABOUT_BRAIN} />
+      <PageHeader title={t("about.title")} description={t("about.brain")} />
       <div className={split ? "ab-stage ab-split" : "ab-stage"}>
         <canvas
           ref={canvas}
@@ -129,7 +133,7 @@ export function AboutPage() {
           data-regions="on"
           data-pick=""
           role="img"
-          aria-label="Your brain made of stars. Split, it shows Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind."
+          aria-label={t("about.canvas")}
           onClick={() => !split && splitTo(true)}
         />
         <div className="ab-actions">
@@ -139,15 +143,15 @@ export function AboutPage() {
               aria-pressed={flows}
               onClick={() => setFlows((v) => !v)}
             >
-              {flows ? "Hide" : "Connections"}
+              {t(flows ? "about.hide" : "about.connections")}
             </Button>
           )}
           <Button onClick={() => splitTo(!split)}>
-            {split ? "Whole brain" : "Show its parts"}
+            {t(split ? "brain.wholeBrain" : "about.showParts")}
           </Button>
         </div>
       </div>
-      <div className="bv-legend ab-legend" aria-label="Parts of the brain">
+      <div className="bv-legend ab-legend" aria-label={t("brain.parts")}>
         {PARTS.map((p) => (
           <button
             key={p}
@@ -157,19 +161,19 @@ export function AboutPage() {
             onClick={() => pick(p)}
           >
             <i aria-hidden="true" />
-            <span>{PART_NAMES[p]}</span>
+            <span>{partName(p, t)}</span>
           </button>
         ))}
       </div>
-      <p className="bv-note ab-rings">{ABOUT_RINGS}</p>
+      <p className="bv-note ab-rings">{t("about.rings")}</p>
       <div className="ab-views">
         <ViewSwitch
-          label="Show the parts as"
+          label={t("about.showAs")}
           value={view}
           onChange={pickView}
           views={[
-            ["cards", "Cards"],
-            ["table", "Table"],
+            ["cards", t("about.cards")],
+            ["table", t("about.table")],
           ]}
         />
       </div>

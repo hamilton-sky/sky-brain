@@ -1,0 +1,41 @@
+/* The Settings page (D78): one card per choice, its name over the picker, then a line on what it
+   changes. The library styles both pickers as small toolbar controls; here they read as a form. */
+.settings {
+  display: grid;
+  gap: 14px;
+  max-inline-size: 560px;
+}
+
+.setting {
+  display: grid;
+  gap: 8px;
+}
+
+.setting :is(.pf-theme-select, .pf-language-select) {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  color: var(--pf-text);
+}
+
+.setting :is(.pf-theme-select, .pf-language-select) .pf-select-label {
+  font-size: 14px;
+  font-weight: 620;
+}
+
+.setting :is(.pf-theme-select, .pf-language-select) .pf-select-trigger {
+  min-inline-size: 200px;
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.setting-hint {
+  margin: 0;
+  color: var(--pf-muted);
+  font-size: 0.9rem;
+}
+
+/* The Settings link sits at the foot of the side panel, apart from the pages. */
+.nav-settings {
+  inline-size: 100%;
+}

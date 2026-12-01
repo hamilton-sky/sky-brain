@@ -1,15 +1,15 @@
-// The app: panel-frame-ui's dashboard shell (sidebar with Board and Agents, a toolbar with the
-// theme picker and sign out) in sky-brain's Constellation Night theme (theme.css), around the
-// board (a project picker and the project's goals), a document's page, approvals, or the agents
-// page. Addresses come from router.ts.
+// The app: panel-frame-ui's dashboard shell (sidebar with the pages and Settings, a toolbar with
+// sign out) in sky-brain's Constellation Night theme (theme.css), around the board (a project
+// picker and the project's goals), a document's page, approvals, the agents page or Settings.
+// Addresses come from router.ts; the words come from the catalog in the person's language (D78).
 import {
   Alert,
   Button,
   EmptyState,
+  LocaleProvider,
   PageHeader,
   Select,
   Skeleton,
-  TextField,
   ThemeProvider,
 } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +19,7 @@ import { Agents } from "./Agents.tsx";
 import { Schedules } from "./schedules/Schedules.tsx";
 import { ApprovalLink, Approvals } from "./Approvals.tsx";
 import { Notify } from "./Notify.tsx";
-import { RenameProject } from "./RenameProject.tsx";
+import { ProjectNameField, RenameProject } from "./RenameProject.tsx";
 import { AppShell, type Page } from "./AppShell.tsx";
 import { Board } from "./board/Board.tsx";
 import { isKeepersProject } from "./board/keepers.ts";
@@ -28,8 +28,11 @@ import { BrainView } from "./brain/BrainView.tsx";
 import { LayerPage } from "./brain/LayerPage.tsx";
 import { BookPage } from "./book/BookPage.tsx";
 import { AboutPage } from "./brain/AboutPage.tsx";
-import { PART_NAMES } from "./brain/brainData.ts";
+import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
+import { saveLanguage, useAccountLanguage } from "./i18n/accountLanguage.ts";
+import { useErrorText } from "./i18n/errors.ts";
 import { navigate, parseRoute, useRoute } from "./router.ts";
+import { Settings } from "./Settings.tsx";
 
 const PROJECT_KEY = "sky-brain.project";
 // An approval link opened while signed out: where to go back to after sign-in.
@@ -77,17 +80,25 @@ function remember(id: string): void {
 
 export function App() {
   return (
-    <ThemeProvider persistence={THEME} systemMode="resolved">
-      <Root />
-    </ThemeProvider>
+    <LocaleProvider
+      languages={LANGUAGES}
+      persistence={LANGUAGE_PERSISTENCE}
+      onLanguageChange={saveLanguage}
+    >
+      <ThemeProvider persistence={THEME} systemMode="resolved">
+        <Root />
+      </ThemeProvider>
+    </LocaleProvider>
   );
 }
 
 function Root() {
   const [me, setMe] = useState<Me | null | "signed-out">(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [brainOpen, setBrainOpen] = useState(false);
   const route = useRoute();
+  const t = useT();
+  const errorText = useErrorText();
   const page: Page =
     route.page === "approval"
       ? "approvals"
@@ -108,21 +119,22 @@ function Root() {
           rememberReturn();
           setMe("signed-out");
           location.replace("/sign-in");
-        } else setError(err instanceof Error ? err.message : String(err));
+        } else setError(err);
       },
     );
   }, []);
 
   const signedIn = me !== null && me !== "signed-out" ? me : undefined;
+  useAccountLanguage(signedIn);
   return (
     <AppShell
       me={signedIn}
       page={page}
       title={
         route.page === "doc"
-          ? "Document"
+          ? t("shell.document")
           : route.page === "layer"
-            ? PART_NAMES[route.layer]
+            ? t(`part.${route.layer}`)
             : undefined
       }
       onPage={(p) => navigate({ page: p })}
@@ -133,16 +145,16 @@ function Root() {
         <BrainView onClose={() => setBrainOpen(false)} />
       )}
       {error ? (
-        <Alert tone="error">{error}</Alert>
+        <Alert tone="error">{errorText(error)}</Alert>
       ) : me === null ? (
         <Skeleton className="loading" />
       ) : me === "signed-out" ? (
         <EmptyState
-          title="Sign in to see your board"
-          description="Goals and tasks your agents propose wait here for your approval."
+          title={t("app.signInTitle")}
+          description={t("app.signInBody")}
           action={
             <a className="pf-button pf-button-primary" href="/sign-in">
-              Sign in
+              {t("app.signIn")}
             </a>
           }
         />
@@ -152,21 +164,23 @@ function Root() {
         <BookPage chapter={route.chapter} />
       ) : route.page === "about" ? (
         <AboutPage />
+      ) : route.page === "settings" ? (
+        <Settings />
       ) : route.page === "doc" ? (
         <DocPage key={route.entryId} entryId={route.entryId} me={me} />
       ) : route.page === "approval" ? (
         <>
           <PageHeader
-            title="An agent is asking"
-            description="This is exactly what will change. Only you can approve it."
+            title={t("page.approval.title")}
+            description={t("page.approval.description")}
           />
           <ApprovalLink id={route.id} />
         </>
       ) : page === "approvals" ? (
         <>
           <PageHeader
-            title="Approvals"
-            description="What your agents asked you to approve, in one place."
+            title={t("nav.approvals")}
+            description={t("page.approvals.description")}
           />
           <Notify />
           <Approvals />
@@ -174,8 +188,8 @@ function Root() {
       ) : page === "schedules" ? (
         <>
           <PageHeader
-            title="Keepers"
-            description="The Keepers look after your brain: when each one runs, whether it asks you first, and its jobs."
+            title={t("nav.keepers")}
+            description={t("page.keepers.description")}
           />
           <Schedules
             goal={route.page === "schedules" ? route.goal : undefined}
@@ -184,8 +198,8 @@ function Root() {
       ) : page === "board" ? (
         <>
           <PageHeader
-            title="Board"
-            description="What your agents propose waits here. Only you approve. Review today's list, or see every goal."
+            title={t("nav.board")}
+            description={t("page.board.description")}
           />
           <Projects
             me={me}
@@ -195,8 +209,8 @@ function Root() {
       ) : (
         <>
           <PageHeader
-            title="Roles and connected apps"
-            description="Name the roles your agents play, and pick the roles each app acts as."
+            title={t("page.agents.title")}
+            description={t("page.agents.description")}
           />
           <Agents />
         </>
@@ -211,13 +225,15 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
   const [selected, setSelected] = useState<string | null>(remembered());
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const t = useT();
+  const errorText = useErrorText();
 
   const load = useCallback(() => {
     // The Keepers project has its own page (D77): the Board lists only real work.
     api.projects().then(
       (ps) => setProjects(ps.filter((p) => !isKeepersProject(p))),
-      (e: Error) => setError(e.message),
+      (e: unknown) => setError(e),
     );
   }, []);
   useEffect(load, [load]);
@@ -242,7 +258,7 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
 
   if (projects === null) {
     return error ? (
-      <Alert tone="error">{error}</Alert>
+      <Alert tone="error">{errorText(error)}</Alert>
     ) : (
       <Skeleton className="loading" />
     );
@@ -256,7 +272,7 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
       <section className="toolbar">
         {projects.length > 0 && (
           <Select
-            label="Project"
+            label={t("project.label")}
             value={current?.id ?? ""}
             onValueChange={(id) => {
               setSelected(id);
@@ -271,8 +287,8 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
             <Button
               variant="secondary"
               className="icon-button"
-              aria-label="Rename project"
-              title="Rename project"
+              aria-label={t("project.rename")}
+              title={t("project.rename")}
               onClick={() => setRenaming(true)}
             >
               <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -283,7 +299,7 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
           )}
         {writable.length > 0 && !adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
-            New project
+            {t("project.new")}
           </Button>
         )}
       </section>
@@ -309,14 +325,14 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
           }}
         />
       )}
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {current ? (
         <Board key={current.id} project={current} openGoal={goal} />
       ) : (
         !adding && (
           <EmptyState
-            title="No projects yet"
-            description="Create a project to start a board."
+            title={t("project.none")}
+            description={t("project.noneHint")}
           />
         )
       )}
@@ -328,6 +344,7 @@ function NewProject(props: {
   workspaces: Me["workspaces"];
   onDone: (p: Project | null) => void;
 }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [workspace, setWorkspace] = useState(props.workspaces[0]!.id);
   const { busy, error, submit } = useFormSubmit();
@@ -338,10 +355,10 @@ function NewProject(props: {
         submit(e, () => api.createProject(workspace, name).then(props.onDone))
       }
     >
-      <h2>New project</h2>
+      <h2>{t("project.new")}</h2>
       {props.workspaces.length > 1 && (
         <Select
-          label="Workspace"
+          label={t("project.workspace")}
           value={workspace}
           onValueChange={setWorkspace}
           options={props.workspaces.map((w) => ({
@@ -350,17 +367,10 @@ function NewProject(props: {
           }))}
         />
       )}
-      <TextField
-        label="Name"
-        autoFocus
-        required
-        maxLength={120}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <ProjectNameField value={name} onChange={setName} />
       <FormFooter
         error={error}
-        submitLabel="Create"
+        submitLabel={t("common.create")}
         disabled={busy || !name.trim()}
         onCancel={() => props.onDone(null)}
       />

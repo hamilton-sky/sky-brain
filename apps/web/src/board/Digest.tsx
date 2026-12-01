@@ -5,7 +5,9 @@ import type { Goal, GoalDocument } from "../api.ts";
 import { BulkBar } from "./BulkBar.tsx";
 import { canBulkApprove, digest, isHeld, taskTotal } from "./columns.ts";
 import { DOC_ICON } from "./DocList.tsx";
-import { ago, Avatar, ProgressBar, proposer } from "./GoalTile.tsx";
+import { useT } from "../i18n/index.ts";
+import { useAgo } from "../i18n/time.ts";
+import { Avatar, ProgressBar, proposer } from "./GoalTile.tsx";
 
 interface DigestProps {
   goals: Goal[];
@@ -22,30 +24,26 @@ interface DigestProps {
 }
 
 export function Digest(props: DigestProps) {
+  const t = useT();
   const d = digest(props.goals, props.now);
-  const plural = (n: number, one: string, many: string) =>
-    `${n} ${n === 1 ? one : many}`;
   return (
-    <section className="digest" aria-label="Today">
+    <section className="digest" aria-label={t("board.today")}>
       <p className="digest-summary">
         <strong>
-          {plural(d.cards.length + d.more, "goal waits", "goals wait")} for you.
+          {t("digest.waiting", { count: d.cards.length + d.more })}
         </strong>{" "}
         <span className="muted">
-          {plural(d.newToday, "new proposal", "new proposals")} in the last day
-          · {d.running} running
+          {t("digest.newProposals", { count: d.newToday })} ·{" "}
+          {t("digest.running", { count: d.running })}
           {d.withFailures > 0 && (
-            <>
-              {" "}
-              · {plural(d.withFailures, "goal has", "goals have")} failed tasks
-            </>
+            <> · {t("digest.failures", { count: d.withFailures })}</>
           )}
         </span>
       </p>
       {d.cards.length === 0 ? (
         <EmptyState
-          title="You're all caught up"
-          description="When an agent proposes a goal, it waits here for your yes or no."
+          title={t("digest.caughtUp")}
+          description={t("digest.caughtUpHint")}
         />
       ) : (
         <>
@@ -63,11 +61,7 @@ export function Digest(props: DigestProps) {
             ))}
           </ol>
           {d.more > 0 && (
-            <p className="muted small">
-              {plural(d.more, "more goal waits", "more goals wait")} after
-              these. They show here as you clear the list, or under Needs you on
-              the board.
-            </p>
+            <p className="muted small">{t("digest.more", { count: d.more })}</p>
           )}
         </>
       )}
@@ -77,6 +71,8 @@ export function Digest(props: DigestProps) {
 
 function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
   const { goal } = props;
+  const t = useT();
+  const ago = useAgo();
   const picked = props.selected.has(goal.id);
   const pick = (on: boolean) => {
     const next = new Set(props.selected);
@@ -95,7 +91,7 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
       <input
         type="checkbox"
         className="dc-check"
-        aria-label={`Select "${goal.title}"`}
+        aria-label={t("goal.select", { title: goal.title })}
         checked={picked}
         onChange={(e) => pick(e.target.checked)}
       />
@@ -104,21 +100,25 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
           type="button"
           className="dc-title"
           onClick={() => props.onOpen(goal.id)}
+          dir="auto"
         >
           {goal.title}
         </button>
         <span className="by">
           <Avatar goal={goal} />
-          {proposer(goal)} · {ago(goal.created_at, props.now)}
-          <Badge>{tasksLabel(taskTotal(goal.counts))}</Badge>
+          {proposer(goal, t)} · {ago(goal.created_at, props.now)}
+          <Badge>{t("goal.tasks", { count: taskTotal(goal.counts) })}</Badge>
         </span>
         {isHeld(goal) ? (
           <span className="why">
-            Held: looks like {goal.quarantined_because}. Open it and read it
-            before releasing.
+            {t("goal.heldRead", { why: goal.quarantined_because ?? "" })}
           </span>
         ) : (
-          goal.body && <p className="dc-body">{goal.body}</p>
+          goal.body && (
+            <p className="dc-body" dir="auto">
+              {goal.body}
+            </p>
+          )
         )}
         {(props.docs[goal.id] ?? []).map((d) => (
           <button
@@ -129,9 +129,12 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
           >
             {DOC_ICON}
             <span>
-              <strong>{d.title}</strong>
+              <strong dir="auto">{d.title}</strong>
               {d.trust !== "quarantined" && (
-                <span className="muted"> {d.summary}</span>
+                <span className="muted" dir="auto">
+                  {" "}
+                  {d.summary}
+                </span>
               )}
             </span>
           </button>
@@ -145,7 +148,7 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
             disabled={props.busy}
             onClick={() => props.onApprove([goal])}
           >
-            Approve
+            {t("goal.approve")}
           </Button>
         ) : (
           <Button
@@ -153,7 +156,7 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
             className="small-button"
             onClick={() => props.onOpen(goal.id)}
           >
-            Read
+            {t("goal.read")}
           </Button>
         )}
         <Button
@@ -162,13 +165,9 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
           disabled={props.busy}
           onClick={() => props.onReject([goal])}
         >
-          Reject
+          {t("goal.reject")}
         </Button>
       </div>
     </li>
   );
-}
-
-function tasksLabel(tasks: number): string {
-  return tasks === 1 ? "1 task" : `${tasks} tasks`;
 }

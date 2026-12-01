@@ -15,8 +15,8 @@
     display: block;
     position: absolute;
     top: 0;
-    left: 50%;
-    transform: translateX(-50%);
+    inset-inline: 0;
+    margin-inline: auto;
     width: 96px;
     height: 22px;
     border: 0;

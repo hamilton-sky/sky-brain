@@ -2,6 +2,7 @@
 // canvas.skyBrainOverlay): each part's name and count, a moving arc between two parts when an
 // item links them, and arrows for the flows carrying something now (D66), or every flow with
 // Connections on. Rings are Focus mode's only (D62).
+import type { Key } from "../i18n/index.ts";
 import type { Part } from "./brainData.ts";
 
 interface Centre {
@@ -26,6 +27,8 @@ export interface OverlayFrame {
 
 export interface OverlayState {
   labels: Record<Part, { name: string; count: string }>;
+  /** Each flow's label, by its place in FLOWS (`flow.<i>` in the person's language). */
+  flowLabels: string[];
   link: [Part, Part] | null;
   still: boolean;
   /** Draw every flow between the parts (the Connections button). */
@@ -34,13 +37,14 @@ export interface OverlayState {
   live: { i: number; count: number; text: string }[];
 }
 
-/** How things move between the parts: the brain model's processes, drawn as arrows. */
-export const FLOWS: { from: Part; to: Part; label: string }[] = [
-  { from: "core", to: "work", label: "every agent reads it first" },
-  { from: "long", to: "work", label: "context for each task" },
-  { from: "work", to: "short", label: "lessons when a task ends" },
-  { from: "short", to: "long", label: "kept, or Consolidator at night" },
-  { from: "short", to: "core", label: "you keep facts about you" },
+/** How things move between the parts: the brain model's processes, drawn as arrows, with the
+ * catalog keys for what each one is (`label`) and what it carries now (`live`). */
+export const FLOWS: { from: Part; to: Part; label: Key; live: Key }[] = [
+  { from: "core", to: "work", label: "flow.0", live: "flowLive.0" },
+  { from: "long", to: "work", label: "flow.1", live: "flowLive.1" },
+  { from: "work", to: "short", label: "flow.2", live: "flowLive.2" },
+  { from: "short", to: "long", label: "flow.3", live: "flowLive.3" },
+  { from: "short", to: "core", label: "flow.4", live: "flowLive.4" },
 ];
 
 function labels(
@@ -121,9 +125,9 @@ function link(ctx: CanvasRenderingContext2D, f: OverlayFrame, s: OverlayState) {
 /** Which flows to draw: all of them (Connections on, numbered) or only the live ones. */
 function shown(s: OverlayState, small: boolean) {
   if (s.flows) {
-    return FLOWS.map((fl, i) => ({
+    return FLOWS.map((_, i) => ({
       i,
-      text: small ? String(i + 1) : `${i + 1}  ${fl.label}`,
+      text: small ? String(i + 1) : `${i + 1}  ${s.flowLabels[i] ?? ""}`,
     }));
   }
   return s.live.map((l) => ({

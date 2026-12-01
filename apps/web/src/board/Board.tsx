@@ -12,6 +12,8 @@ import {
 } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Goal, type GoalDocument, type Project } from "../api.ts";
+import { useT } from "../i18n/index.ts";
+import { useErrorText } from "../i18n/errors.ts";
 import { navigate } from "../router.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { type BulkAction, describeBulk, runBulk } from "./bulk.ts";
@@ -57,7 +59,9 @@ export function Board({
       () => undefined,
     );
   }, []);
-  const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const errorText = useErrorText();
+  const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
@@ -79,7 +83,7 @@ export function Board({
         setNow(new Date());
         setError(null);
       },
-      (e: Error) => setError(e.message),
+      (e: unknown) => setError(e),
     );
   }, [project.id]);
 
@@ -114,7 +118,10 @@ export function Board({
     setNotice(null);
     void runBulk(list, (id) => api.goalAction(id, action)).then((r) => {
       setBusy(false);
-      setNotice({ ok: r.failed.length === 0, text: describeBulk(action, r) });
+      setNotice({
+        ok: r.failed.length === 0,
+        text: describeBulk(action, r, t, errorText),
+      });
       setSelected(new Set());
       load();
     });
@@ -138,20 +145,22 @@ export function Board({
     <section className="board">
       <div className="section-head">
         <ViewSwitch
-          label="View"
+          label={t("board.view")}
           value={view}
           onChange={pickView}
           views={[
             [
               "today",
-              `Today${needs.length ? ` (${Math.min(needs.length, 10)})` : ""}`,
+              needs.length
+                ? t("board.todayCount", { count: Math.min(needs.length, 10) })
+                : t("board.today"),
             ],
-            ["board", "All goals"],
+            ["board", t("board.allGoals")],
           ]}
         />
         {!adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
-            New goal
+            {t("board.newGoal")}
           </Button>
         )}
       </div>
@@ -164,7 +173,7 @@ export function Board({
           }}
         />
       )}
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {notice && (
         <Alert tone={notice.ok ? "success" : "warning"}>{notice.text}</Alert>
       )}
@@ -189,8 +198,8 @@ export function Board({
               />
             ) : visible.length === 0 ? (
               <EmptyState
-                title="No goals yet"
-                description="Ask Claude to propose one with the sky-brain connector, or add one here."
+                title={t("board.noGoals")}
+                description={t("board.noGoalsHint")}
               />
             ) : (
               <>
@@ -202,35 +211,39 @@ export function Board({
                   onApprove={(l) => bulk("approve", l)}
                   onReject={setRejecting}
                 />
-                <div className="tabs" role="tablist" aria-label="Columns">
+                <div
+                  className="tabs"
+                  role="tablist"
+                  aria-label={t("board.columns")}
+                >
                   {COLUMNS.map((c) => (
                     <button
-                      key={c.id}
+                      key={c}
                       type="button"
                       role="tab"
                       className="tab"
-                      aria-selected={tab === c.id}
-                      onClick={() => setTab(c.id)}
+                      aria-selected={tab === c}
+                      onClick={() => setTab(c)}
                     >
-                      {c.label}
+                      {t(`column.${c}`)}
                       <span className="c">
-                        {visible.filter((g) => colOf(g) === c.id).length}
+                        {visible.filter((g) => colOf(g) === c).length}
                       </span>
                     </button>
                   ))}
                 </div>
                 <div className="cols">
                   {COLUMNS.map((c) => {
-                    const list = visible.filter((g) => colOf(g) === c.id);
+                    const list = visible.filter((g) => colOf(g) === c);
                     return (
                       <section
-                        key={c.id}
-                        className={`col ${c.id}${tab === c.id ? " show" : ""}`}
-                        aria-label={c.label}
+                        key={c}
+                        className={`col ${c}${tab === c ? " show" : ""}`}
+                        aria-label={t(`column.${c}`)}
                       >
                         <div className="col-h">
                           <span className="dot" />
-                          <span>{c.label}</span>
+                          <span>{t(`column.${c}`)}</span>
                           <span className="count">{list.length}</span>
                         </div>
                         {list.map((g) => (
@@ -257,17 +270,17 @@ export function Board({
                           />
                         ))}
                         {list.length === 0 && (
-                          <div className="empty">Nothing here</div>
+                          <div className="empty">{t("board.nothingHere")}</div>
                         )}
-                        {c.id === "done" && archived > 0 && (
+                        {c === "done" && archived > 0 && (
                           <button
                             type="button"
                             className="show-archived"
                             onClick={() => setShowArchived(!showArchived)}
                           >
                             {showArchived
-                              ? "Hide archived"
-                              : `Show ${archived} archived`}
+                              ? t("board.hideArchived")
+                              : t("board.showArchived", { count: archived })}
                           </button>
                         )}
                       </section>
@@ -294,12 +307,12 @@ export function Board({
         onOpenChange={(o) => !o && setRejecting(null)}
         title={
           rejecting?.length === 1
-            ? `Reject "${rejecting[0]!.title}"?`
-            : `Reject ${rejecting?.length ?? 0} goals?`
+            ? t("board.rejectOne", { title: rejecting[0]!.title })
+            : t("board.rejectMany", { count: rejecting?.length ?? 0 })
         }
-        description="Rejected goals are cancelled: their tasks stop and agents will not pick them up again."
-        confirmLabel="Reject"
-        cancelLabel="Keep"
+        description={t("board.rejectBody")}
+        confirmLabel={t("goal.reject")}
+        cancelLabel={t("board.keep")}
         onConfirm={() => {
           const list = rejecting ?? [];
           setRejecting(null);

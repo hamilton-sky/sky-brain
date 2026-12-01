@@ -4,6 +4,7 @@
 // Every change is written back as one markdown text, so the page's undo covers it.
 import { Button, Select } from "panel-frame-ui";
 import { useRef, useState, type DragEvent } from "react";
+import { useT } from "../i18n/index.ts";
 import { Markdown } from "./Markdown.tsx";
 import { MdTextarea } from "./MdTextarea.tsx";
 import {
@@ -19,12 +20,7 @@ import {
   type Section,
 } from "./sections.ts";
 
-const LEVELS = [
-  { value: "1", label: "H1 large" },
-  { value: "2", label: "H2" },
-  { value: "3", label: "H3" },
-  { value: "4", label: "H4 small" },
-];
+const LEVELS = ["1", "2", "3", "4"];
 const levelOf = (heading: string) =>
   String(Math.min(/^#+/.exec(heading)?.[0].length ?? 2, 4));
 
@@ -45,6 +41,11 @@ export function SectionsView(props: {
   onRedo: () => void;
   onSelectText: (quote: string) => void;
 }) {
+  const t = useT();
+  const levels = LEVELS.map((value) => ({
+    value,
+    label: value === "1" ? t("sections.large") : value === "4" ? t("sections.small") : `H${value}`,
+  }));
   const [sections, setSections] = useState(() => splitSections(props.text));
   const [editing, setEditing] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(
@@ -88,7 +89,7 @@ export function SectionsView(props: {
     <div className="sections">
       {sections.length === 0 && (
         <Button variant="secondary" onClick={() => add(-1)}>
-          Add a section
+          {t("sections.add")}
         </Button>
       )}
       {sections.map((s, i) => {
@@ -111,7 +112,7 @@ export function SectionsView(props: {
                 <span
                   className="grip"
                   draggable
-                  title="Drag to move"
+                  title={t("sections.drag")}
                   aria-hidden="true"
                   onDragStart={(e) => {
                     e.dataTransfer.effectAllowed = "move";
@@ -123,15 +124,15 @@ export function SectionsView(props: {
                   ⋮⋮
                 </span>
                 <span className="section-name">
-                  {s.heading ? headingText(s.heading) : "Opening text"}
+                  {s.heading ? headingText(s.heading) : t("sections.opening")}
                 </span>
                 <span className="section-tools">
-                  <Tool label={open ? "Done" : "Edit"} text={open ? "Done" : "Edit"} onClick={() => setEditing(open ? null : s.id)} />
-                  <Tool label="Move up" text="↑" disabled={i === 0} onClick={() => change(moveSection(sections, i, i - 1))} />
-                  <Tool label="Move down" text="↓" disabled={last} onClick={() => change(moveSection(sections, i, i + 1))} />
-                  <Tool label="Duplicate" text="⧉" onClick={() => change(duplicateSection(sections, i))} />
-                  <Tool label="Merge with the next section" text="⤓" disabled={last} onClick={() => change(mergeWithNext(sections, i))} />
-                  <Tool label="Delete section" text="✕" onClick={() => change(removeSection(sections, i))} />
+                  <Tool label={t(open ? "sections.done" : "sections.edit")} text={t(open ? "sections.done" : "sections.edit")} onClick={() => setEditing(open ? null : s.id)} />
+                  <Tool label={t("sections.up")} text="↑" disabled={i === 0} onClick={() => change(moveSection(sections, i, i - 1))} />
+                  <Tool label={t("sections.down")} text="↓" disabled={last} onClick={() => change(moveSection(sections, i, i + 1))} />
+                  <Tool label={t("sections.duplicate")} text="⧉" onClick={() => change(duplicateSection(sections, i))} />
+                  <Tool label={t("sections.merge")} text="⤓" disabled={last} onClick={() => change(mergeWithNext(sections, i))} />
+                  <Tool label={t("sections.delete")} text="✕" onClick={() => change(removeSection(sections, i))} />
                 </span>
               </header>
               {open ? (
@@ -139,17 +140,17 @@ export function SectionsView(props: {
                   {s.heading && (
                     <div className="heading-row">
                       <Select
-                        aria-label="Heading size"
+                        aria-label={t("sections.headingSize")}
                         variant="compact"
                         value={levelOf(s.heading)}
-                        options={LEVELS}
+                        options={levels}
                         onValueChange={(v) =>
                           patch(i, { heading: `${"#".repeat(Number(v))} ${headingText(s.heading)}` }, false)
                         }
                       />
                       <input
                         className="pf-input heading-input"
-                        aria-label="Heading"
+                        aria-label={t("sections.heading")}
                         value={headingText(s.heading)}
                         onChange={(e) =>
                           patch(i, { heading: `${"#".repeat(Number(levelOf(s.heading)))} ${e.target.value}` })
@@ -158,7 +159,7 @@ export function SectionsView(props: {
                     </div>
                   )}
                   <MdTextarea
-                    label={`Text of ${s.heading ? headingText(s.heading) : "the opening"}`}
+                    label={t("sections.textOf", { name: s.heading ? headingText(s.heading) : t("sections.theOpening") })}
                     value={s.body}
                     autoFocus
                     taRef={ta}
@@ -170,7 +171,7 @@ export function SectionsView(props: {
                       <button
                         type="button"
                         className="fmt fmt-wide"
-                        title="Split this section at the cursor"
+                        title={t("sections.splitTip")}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => {
                           const at = ta.current?.selectionStart ?? s.body.length;
@@ -179,7 +180,7 @@ export function SectionsView(props: {
                           setEditing(next[i + 1]!.id);
                         }}
                       >
-                        Split here
+                        {t("sections.splitHere")}
                       </button>
                     }
                   />
@@ -198,7 +199,7 @@ export function SectionsView(props: {
               className="add-section"
               onClick={() => add(i)}
             >
-              + Add section
+              + {t("sections.add")}
             </button>
           </div>
         );

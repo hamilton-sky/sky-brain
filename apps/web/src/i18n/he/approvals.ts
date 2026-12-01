@@ -1,0 +1,92 @@
+import type { MessageCatalog } from "panel-frame-ui";
+import type { ApprovalsKey } from "../en/index.ts";
+
+export const approvals: MessageCatalog<ApprovalsKey> = {
+  "approval.backToChat": "אפשר לחזור לשיחה; הסוכן יראה את התשובה.",
+  "approval.pick": "יש לבחור משהו",
+  "approval.approveAll": {
+    one: "אישור הפריט",
+    two: "אישור שני הפריטים",
+    other: "אישור כל {count} הפריטים",
+  },
+  "approval.rejectItems": {
+    one: "דחיית פריט אחד",
+    two: "דחיית שני פריטים",
+    other: "דחיית {count} פריטים",
+  },
+  "approval.approveN": "אישור {count}",
+  "approval.rejectN": "דחיית {count}",
+  "approval.approveReject": "אישור {approve}, דחיית {reject}",
+  "approval.sendFailed":
+    "{failed} מתוך {total} לא נשלחו (פג תוקפם או שהשתנו). השאר בוצעו.",
+  "approval.allLabel": "אישור הכול",
+  "approval.waiting": {
+    one: "בקשה אחת ממתינה",
+    two: "שתי בקשות ממתינות",
+    other: "{count} בקשות ממתינות",
+  },
+  "approval.untick": "אפשר להסיר את הסימון ממה שלא רוצים; זה יישאר כפי שהוא.",
+  "approval.sending": "שולח…",
+  "approval.none": "אין שום דבר בהמתנה",
+  "approval.noneHint": "כשסוכן מבקש אישור למשהו, זה מופיע כאן.",
+  "approval.status.pending": "מחכה לך",
+  "approval.status.approved": "בוצע",
+  "approval.status.rejected": "נדחה",
+  "approval.status.expired": "פג תוקף: כדאי לבקש מהסוכן שוב",
+  "approval.status.superseded": "משהו השתנה מאז הבקשה: שום דבר לא הוחל",
+  "approval.outcome.approved": "אושר",
+  "approval.outcome.rejected": "נדחה",
+  "approval.outcome.skipped": "נשאר כפי שהיה",
+  "approval.outcome.archived": "הועבר לארכיון",
+  "approval.outcome.keptOnBoard": "נשאר בלוח",
+  "approval.already.approved": "כבר אושר",
+  "approval.already.rejected": "כבר נדחה",
+  "approval.already.skipped": "כבר נשאר כפי שהיה",
+  "approval.already.archived": "כבר בארכיון",
+  "approval.already.keptOnBoard": "כבר נשאר בלוח",
+  "approval.target.core": "עליך; רק לך יש הרשאת כתיבה כאן",
+  "approval.target.long": "זיכרון לטווח ארוך: מה שנשאר",
+  "approval.target.short": "תיבה נכנסת: נשאר כאן ודועך",
+  "approval.approveItem": 'אישור "{title}"',
+  "approval.kind.archive": "ארכיון",
+  "approval.kind.goal": "מטרה",
+  "approval.kind.memory": "זיכרון",
+  "approval.inPart": "ב{part}",
+  "approval.changed": "השתנה מאז הבקשה",
+  "approval.saveTo": "שמירה אל",
+  "approval.retype": "כבר נשמר: הבקשה היא רק לשנות את סוג הזיכרון.",
+  "approval.file": "כבר נשמר: הבקשה היא לשמור אותו גם בחלק שבוחרים.",
+  "approval.rejectArchive": "זה נשאר בלוח כפי שהוא.",
+  "approval.rejectGoal": "המטרה תבוטל.",
+  "approval.rejectKept": "זה נשאר במקומו, ועדיין שמור.",
+  "approval.rejectNote": "ההערה תידחה; הסוכנים יפסיקו לראות אותה.",
+  "approval.undoReject": "ביטול הדחייה",
+  "approval.askedBy": "ביקש: {who}",
+  "approval.expiresIn": {
+    one: "פג בעוד דקה",
+    two: "פג בעוד שתי דקות",
+    other: "פג בעוד {count} דקות",
+  },
+  "approval.archiveNote":
+    "המטרות האלה הושלמו ותויקו בזיכרון לטווח ארוך. אישור מוריד מהלוח כל מטרה מסומנת; הוצאה מהארכיון מחזירה אותה.",
+  "approval.elsewhere": "ההחלטה הזו כבר התקבלה בלוח, כך שאין כאן עוד מה לאשר.",
+  "approval.selectAll": "בחירת הכול",
+  "approval.rejectAll": "דחיית הכול",
+  "approval.leftAs": {
+    one: "אחד נשאר כפי שהוא",
+    other: "{count} נשארים כפי שהם",
+  },
+  "notify.title": "התראה כשסוכן מבקש",
+  "notify.on": "הפעלה",
+  "notify.off": "כיבוי",
+  "notify.onHint":
+    "פועל בדפדפן הזה. ההתראות אומרות רק שמשהו מחכה; במחשב אפשר לאשר ישירות מההתראה.",
+  "notify.offHint":
+    "קבלת התראה במכשיר הזה כשסוכן מבקש את אישורך. היא אף פעם לא מציגה את תוכן הפריט.",
+  "notify.blocked":
+    "הדפדפן הזה חוסם התראות מ-sky-brain. יש לאפשר אותן בהגדרות האתר, ואז לטעון מחדש.",
+  "notify.ios":
+    "ב-iPhone וב-iPad: יש להקיש על שיתוף, ואז על הוספה למסך הבית, ולפתוח את sky-brain משם כדי להפעיל התראות.",
+  "notify.unsupported":
+    "הדפדפן הזה לא יכול לקבל התראות. אפשר לנסות Chrome,‏ Edge,‏ Firefox או Safari.",
+};

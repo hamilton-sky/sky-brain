@@ -70,7 +70,7 @@
   background: var(--c);
 }
 .col-h .count {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--pf-muted);
 }
 .empty {
@@ -111,7 +111,7 @@
 .gc-check {
   position: absolute;
   top: 14px;
-  right: 14px;
+  inset-inline-end: 14px;
   z-index: 1;
 }
 .gc {
@@ -127,7 +127,7 @@
     border-color 0.15s ease;
 }
 .gc.pickable .t {
-  padding-right: 26px;
+  padding-inline-end: 26px;
 }
 .gc:hover {
   transform: translateY(-2px);
@@ -202,7 +202,7 @@
   align-items: center;
 }
 .meta .when {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 11px;
   color: var(--pf-muted);
 }
@@ -356,6 +356,9 @@
   color: var(--pf-muted);
   transition: transform 0.15s ease;
 }
+[dir="rtl"] .step-toggle .chev {
+  transform: scaleX(-1);
+}
 .step.open .step-toggle .chev {
   transform: rotate(90deg);
 }
@@ -392,7 +395,7 @@
   }
   .tab .c {
     opacity: 0.8;
-    margin-left: 5px;
+    margin-inline-start: 5px;
   }
   .cols {
     grid-template-columns: 1fr;
@@ -426,7 +429,7 @@
     grid-column: 2;
   }
   .bulk-acts {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
   .gc-peek {
     display: none;

@@ -10,10 +10,8 @@ import { navigate } from "../router.ts";
 import { BrainPanel } from "./BrainPanel.tsx";
 import {
   activeColours,
-  countText,
   linkOf,
   loadBrain,
-  PART_NAMES,
   PARTS,
   type BrainData,
   type Part,
@@ -21,6 +19,7 @@ import {
   type PartLink,
 } from "./brainData.ts";
 import { makeOverlay } from "./brainOverlay.ts";
+import { countText, partName } from "./brainText.ts";
 import { useOverlay } from "./useOverlay.ts";
 import { liveFlows } from "./liveFlows.ts";
 import { HatLens } from "./BrainChips.tsx";
@@ -30,7 +29,8 @@ import { sceneOf } from "./focusModel.ts";
 import { FocusPanel, type FocusTab } from "./FocusPanel.tsx";
 import { useFocus } from "./useFocus.ts";
 import { useSheet } from "./useSheet.ts";
-import { labelLanguage } from "../memoryType.ts";
+import { useT } from "../i18n/index.ts";
+import { useErrorText } from "../i18n/errors.ts";
 import "./brain.css";
 import "./focus.css";
 import "./sheet.css";
@@ -50,13 +50,15 @@ const REFRESH_MS = 20_000;
 export function BrainView({ onClose }: { onClose: () => void }) {
   const canvas = useRef<BrainCanvas>(null);
   const [data, setData] = useState<BrainData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const errorText = useErrorText();
   const [picked, setPicked] = useState<Part | null>(null);
   const [query, setQuery] = useState("");
   const [tip, setTip] = useState<{ part: Part; x: number; y: number } | null>(
     null,
   );
   const [split, setSplit] = useState(false);
+  const t = useT();
   const [focus, setFocus] = useState(false);
   const [lens, setLens] = useState<string | null>(null);
   const [agent, setAgent] = useState<string | null>(null);
@@ -73,10 +75,10 @@ export function BrainView({ onClose }: { onClose: () => void }) {
             focusData.agents,
             focusData.hats,
             { lens, picked: agent },
-            labelLanguage(),
+            t,
           )
         : null,
-    [data, picked, focusData, lens, agent],
+    [data, picked, focusData, lens, agent, t],
   );
   const pickAgent = (id: string) => {
     setAgent(id);
@@ -85,7 +87,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
   };
   const { overlay } = useOverlay();
   const results = useSearch(data, picked, query);
-  const live = useMemo(() => (data ? liveFlows(data) : []), [data]);
+  const live = useMemo(() => (data ? liveFlows(data, t) : []), [data, t]);
   // The part under the pointer, as brain.js last reported it.
   const hovered = useRef<Part | null>(null);
 
@@ -137,7 +139,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
     const read = () =>
       loadBrain().then(
         (d) => live && (setData(d), setError(null)),
-        (e: Error) => live && setError(e.message),
+        (e: unknown) => live && setError(e),
       );
     void read();
     const t = setInterval(() => void read(), REFRESH_MS);
@@ -149,10 +151,11 @@ export function BrainView({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!data) return;
-    for (const p of PARTS) overlay.current.labels[p].count = countText(data[p]);
+    for (const p of PARTS)
+      overlay.current.labels[p].count = countText(data[p], t);
     overlay.current.live = live;
     canvas.current?.skyBrain?.agents(activeColours(data));
-  }, [data, live]);
+  }, [data, live, t]);
 
   useEffect(() => {
     canvas.current?.skyBrain?.highlight(picked);
@@ -183,7 +186,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
       className={`${focused ? "bv bv-focused" : split ? "bv bv-split" : "bv"}${sheet.up ? " bv-sheet-up" : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Your brain"
+      aria-label={t("brain.title")}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           if (focused) setFocus(false);
@@ -215,7 +218,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           data-regions="on"
           data-pick=""
           role="img"
-          aria-label="Your brain made of stars, split into Self-memory in the middle, the Board in front, the Inbox below and the Long-term memory behind. Use the arrow keys to move between parts."
+          aria-label={t("brain.canvas")}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             const part = split ? hovered.current : null;
@@ -245,13 +248,19 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           />
         )}
         <div className="bv-title">
-          <h2>{focused ? `Focus: ${PART_NAMES[picked]}` : "Your brain"}</h2>
-          <p>
+          <h2>
             {focused
-              ? "Keepers circle the part; each identity is an arc with its Workers. Esc goes back."
-              : split
-                ? "Click a part, or use the arrow keys. Double-click to focus. Arrows show what is moving now; coloured sparks are agents working."
-                : "Opening…"}
+              ? t("brain.focusTitle", { part: partName(picked, t) })
+              : t("brain.title")}
+          </h2>
+          <p>
+            {t(
+              focused
+                ? "brain.focusHint"
+                : split
+                  ? "brain.splitHint"
+                  : "brain.opening",
+            )}
           </p>
         </div>
         {focused && focusData && focusData.hats.length > 0 && (
@@ -259,22 +268,22 @@ export function BrainView({ onClose }: { onClose: () => void }) {
         )}
         <div className="bv-actions">
           <Button variant="secondary" onClick={onClose}>
-            Close
+            {t("common.close")}
           </Button>
         </div>
         {tip && data && (
           <div className="bv-tip" style={{ left: tip.x + 14, top: tip.y + 14 }}>
             <strong className={`part-${tip.part}`}>
-              {PART_NAMES[tip.part]}
+              {partName(tip.part, t)}
             </strong>
             <span>
-              {countText(data[tip.part])}
+              {countText(data[tip.part], t)}
               {data[tip.part].waiting > 0 &&
-                ` · ${data[tip.part].waiting} waiting for you`}
+                ` · ${t("brain.waiting", { count: data[tip.part].waiting })}`}
             </span>
           </div>
         )}
-        <div className="bv-legend" aria-label="Parts of the brain">
+        <div className="bv-legend" aria-label={t("brain.parts")}>
           {PARTS.map((p) => (
             <button
               key={p}
@@ -284,7 +293,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
               onClick={() => (split ? pick(p) : splitTo(true, p))}
             >
               <i aria-hidden="true" />
-              <span>{PART_NAMES[p]}</span>
+              <span>{partName(p, t)}</span>
               {data && data[p].waiting > 0 && <em>{data[p].waiting}</em>}
             </button>
           ))}
@@ -292,7 +301,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
       </div>
       <aside className="bv-panel" aria-live="polite" onScroll={sheet.onScroll}>
         <button type="button" className="bv-grab" {...sheet.handle} />
-        {error && <Alert tone="error">{error}</Alert>}
+        {error != null && <Alert tone="error">{errorText(error)}</Alert>}
         {focused ? (
           scene ? (
             <FocusPanel
@@ -315,7 +324,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
               onLeave={() => setFocus(false)}
             />
           ) : (
-            <p className="bv-note">Reading your agents…</p>
+            <p className="bv-note">{t("brain.readingAgents")}</p>
           )
         ) : (
           <BrainPanel

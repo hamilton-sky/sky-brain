@@ -4,12 +4,8 @@ import type { Goal, TaskStatus } from "../api.ts";
 
 export type Column = "needs" | "run" | "wait" | "done";
 
-export const COLUMNS: { id: Column; label: string }[] = [
-  { id: "needs", label: "Needs you" },
-  { id: "wait", label: "To do" },
-  { id: "run", label: "In progress" },
-  { id: "done", label: "Done" },
-];
+/** The columns in board order; each is named in the catalog as `column.<id>`. */
+export const COLUMNS: Column[] = ["needs", "wait", "run", "done"];
 
 /** The digest shows at most this many cards, so a review fits in a minute or two. */
 export const DIGEST_SIZE = 10;

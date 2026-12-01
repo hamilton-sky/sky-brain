@@ -11,7 +11,10 @@ import { canReject, isDone, isHeld } from "./columns.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { goalText } from "./copyText.ts";
 import { DocList } from "./DocList.tsx";
-import { ago, proposer, stateBadge } from "./GoalTile.tsx";
+import { useT } from "../i18n/index.ts";
+import { useErrorText } from "../i18n/errors.ts";
+import { useAgo } from "../i18n/time.ts";
+import { proposer, stateBadge } from "./GoalTile.tsx";
 import { Step } from "./Step.tsx";
 import { TaskGraph } from "./TaskGraph.tsx";
 
@@ -42,8 +45,11 @@ export function GoalPanel(props: {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [docs, setDocs] = useState<GoalDocument[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [sent, setSent] = useState<"queued" | "already" | null>(null);
+  const t = useT();
+  const ago = useAgo();
+  const errorText = useErrorText();
   const [tasksView, setTasksView] = useState<TasksView>(rememberedTasksView);
   const pickTasksView = (v: TasksView) => {
     setTasksView(v);
@@ -60,7 +66,7 @@ export function GoalPanel(props: {
         setTasks(r.tasks);
         setDocs(r.documents);
       },
-      (e: Error) => setError(e.message),
+      (e: unknown) => setError(e),
     );
   }, [goal.id]);
   // The board polls; a fresh goal object means its tasks may have moved too.
@@ -75,29 +81,25 @@ export function GoalPanel(props: {
         props.onChanged();
         loadTasks();
       },
-      (e: Error) => {
+      (e: unknown) => {
         setBusy(false);
-        setError(e.message);
+        setError(e);
       },
     );
   };
 
   const held = isHeld(goal);
-  const unpinned = tasks?.some((t) => !t.pinned) ?? false;
+  const unpinned = tasks?.some((task) => !task.pinned) ?? false;
   const canApprove =
     !held &&
     (goal.status === "draft" || (goal.status === "approved" && unpinned));
-  const state = stateBadge(goal);
+  const state = stateBadge(goal, t);
   const keeper = props.keeper ?? false;
   const done = !keeper && isDone(goal);
   const sendToLongTerm = () =>
     act(async () => {
       const r = await api.goalAction(goal.id, "send-to-long-term");
-      setSent(
-        r.keeper_job?.queued === false
-          ? "The Librarian already has this goal waiting on the Keepers board."
-          : "The Librarian will file it: a job is on the Keepers board. When a connected Claude picks it up, you get one approval with the summary, type and notebook it proposes.",
-      );
+      setSent(r.keeper_job?.queued === false ? "already" : "queued");
     });
 
   return (
@@ -107,22 +109,25 @@ export function GoalPanel(props: {
       title={goal.title}
       className={`goal-dialog${tasksView === "diagram" ? " wide" : ""}`}
       showCloseButton
-      closeButtonLabel="Close"
+      closeButtonLabel={t("common.close")}
     >
       <p className="note">
         <Badge tone={state.tone}>{state.label}</Badge>{" "}
         {goal.author_kind === "agent"
-          ? `Proposed by ${proposer(goal)}`
-          : "Added by you"}{" "}
+          ? t("goal.proposedBy", { who: proposer(goal, t) })
+          : t("goal.addedByYou")}{" "}
         · {ago(goal.created_at, props.now)}
       </p>
       {held && (
         <Alert tone="warning">
-          Held because it looks like {goal.quarantined_because}. Read it before
-          releasing.
+          {t("goal.heldBecause", { why: goal.quarantined_because ?? "" })}
         </Alert>
       )}
-      {goal.body && <p className="body">{goal.body}</p>}
+      {goal.body && (
+        <p className="body" dir="auto">
+          {goal.body}
+        </p>
+      )}
       <DocList
         docs={docs}
         busy={busy}
@@ -130,23 +135,23 @@ export function GoalPanel(props: {
         onRemove={(entryId) => act(() => api.detachDocument(goal.id, entryId))}
       />
       {tasks === null ? (
-        <p className="muted small">Loading tasks…</p>
+        <p className="muted small">{t("goal.loadingTasks")}</p>
       ) : tasks.length === 0 ? (
-        <p className="muted small">No tasks yet.</p>
+        <p className="muted small">{t("goal.noTasks")}</p>
       ) : (
         <>
           <div className="tasks-head">
             <ViewSwitch
-              label="Tasks"
+              label={t("goal.tasksLabel")}
               value={tasksView}
               onChange={pickTasksView}
               views={[
-                ["list", `Tasks (${tasks.length})`],
-                ["diagram", "Diagram"],
+                ["list", t("goal.tasksCount", { count: tasks.length })],
+                ["diagram", t("goal.diagram")],
               ]}
             />
             <CopyButton
-              label="Copy goal and tasks"
+              label={t("goal.copyAll")}
               text={() => goalText(goal, tasks)}
               wide
             />
@@ -154,10 +159,10 @@ export function GoalPanel(props: {
           {tasksView === "diagram" ? (
             <TaskGraph
               tasks={tasks}
-              renderTask={(t, i) => (
+              renderTask={(task, i) => (
                 <ol className="steps">
                   <Step
-                    task={t}
+                    task={task}
                     index={i}
                     all={tasks}
                     busy={busy}
@@ -169,10 +174,10 @@ export function GoalPanel(props: {
             />
           ) : (
             <ol className="steps">
-              {tasks.map((t, i) => (
+              {tasks.map((task, i) => (
                 <Step
-                  key={t.id}
-                  task={t}
+                  key={task.id}
+                  task={task}
                   index={i}
                   all={tasks}
                   busy={busy}
@@ -184,17 +189,20 @@ export function GoalPanel(props: {
         </>
       )}
       {goal.status === "approved" && unpinned && (
-        <Alert tone="warning">
-          Some tasks changed or were added after approval. They wait until you
-          approve again.
+        <Alert tone="warning">{t("goal.changedAfterApproval")}</Alert>
+      )}
+      {sent && (
+        <Alert tone="success">
+          {t(
+            sent === "already" ? "goal.librarianQueued" : "goal.librarianFiles",
+          )}
         </Alert>
       )}
-      {sent && <Alert tone="success">{sent}</Alert>}
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <div className="acts">
         {done && (
           <Button disabled={busy} onClick={sendToLongTerm}>
-            Send to long-term memory
+            {t("goal.sendToLongTerm")}
           </Button>
         )}
         {done && (
@@ -210,7 +218,7 @@ export function GoalPanel(props: {
               )
             }
           >
-            {goal.archived_at ? "Unarchive" : "Archive"}
+            {t(goal.archived_at ? "goal.unarchive" : "goal.archive")}
           </Button>
         )}
         {canApprove && (
@@ -218,7 +226,7 @@ export function GoalPanel(props: {
             disabled={busy}
             onClick={() => act(() => api.goalAction(goal.id, "approve"))}
           >
-            Approve
+            {t("goal.approve")}
           </Button>
         )}
         {held && (
@@ -227,7 +235,7 @@ export function GoalPanel(props: {
             disabled={busy}
             onClick={() => act(() => api.goalAction(goal.id, "release"))}
           >
-            Release
+            {t("goal.release")}
           </Button>
         )}
         {goal.status !== "cancelled" &&
@@ -238,13 +246,13 @@ export function GoalPanel(props: {
               disabled={busy}
               onClick={() => props.onReject([goal])}
             >
-              {canReject(goal) ? "Reject" : "Cancel goal"}
+              {t(canReject(goal) ? "goal.reject" : "goal.cancel")}
             </Button>
           )}
       </div>
       {keeper && (
         <p className="note">
-          This Keeper's jobs. Turn it on or off, or change when it runs, on{" "}
+          {t("goal.keeperNote")}{" "}
           <a
             href="/schedules"
             onClick={(e) => {
@@ -252,17 +260,12 @@ export function GoalPanel(props: {
               navigate({ page: "schedules" });
             }}
           >
-            Schedules
+            {t("nav.keepers")}
           </a>
           .
         </p>
       )}
-      {goal.status === "draft" && (
-        <p className="note">
-          Approving lets your devices run these tasks. Agents can propose, never
-          approve.
-        </p>
-      )}
+      {goal.status === "draft" && <p className="note">{t("goal.draftNote")}</p>}
     </Dialog>
   );
 }

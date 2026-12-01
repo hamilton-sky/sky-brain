@@ -4,7 +4,7 @@
 // parts small in the corners. A Worker holding a task sends sparks into the part. Clicks on a
 // Keeper, a Worker or a corner part are reported up; reduced motion keeps the orbits still.
 import { useEffect, useRef } from "react";
-import { PART_NAMES, PARTS, type Part } from "./brainData.ts";
+import { PARTS, type Part } from "./brainData.ts";
 import { pill } from "./brainOverlay.ts";
 import { drawLabels, rgba, seeded } from "./canvasUtil.ts";
 import { isLive, type FocusScene } from "./focusModel.ts";
@@ -134,9 +134,9 @@ export function FocusCanvas(props: {
         }
         ctx.fillStyle = rgba(pc, 0.95);
         ctx.font = `600 12px ${font}`;
-        const half = ctx.measureText(PART_NAMES[p]).width / 2 + 4;
+        const half = ctx.measureText(s.words.parts[p]).width / 2 + 4;
         ctx.fillText(
-          PART_NAMES[p],
+          s.words.parts[p],
           Math.min(W - half, Math.max(half, x)),
           y + r + 16,
         );
@@ -203,10 +203,7 @@ export function FocusCanvas(props: {
           const at = centre(i);
           return {
             text: c.label,
-            sub:
-              s.part === "work"
-                ? `${c.count} ${c.count === 1 ? "task" : "tasks"}`
-                : `${c.count} ${s.part === "short" ? "new" : "kept"}`,
+            sub: s.words.clusterCount(c.count),
             x: at.x,
             y: at.y + (i === 0 ? -spread - 22 : spread + 14),
             up: i === 0,
@@ -221,7 +218,7 @@ export function FocusCanvas(props: {
       if (s.stars.length === 0) {
         ctx.fillStyle = muted;
         ctx.font = `400 13px ${font}`;
-        ctx.fillText(`${PART_NAMES[s.part]} is empty`, cx, cy);
+        ctx.fillText(s.words.empty, cx, cy);
       }
 
       const rot = t * 0.3;
@@ -237,15 +234,11 @@ export function FocusCanvas(props: {
       if (s.part === "core") {
         ctx.fillStyle = muted;
         ctx.font = `400 13px ${font}`;
-        ctx.fillText("Only you write here", cx, cy + r1 + 22);
+        ctx.fillText(s.words.onlyYou, cx, cy + r1 + 22);
       } else if (s.keepers.length === 0) {
         ctx.fillStyle = muted;
         ctx.font = `400 12px ${font}`;
-        ctx.fillText(
-          "No Keeper here yet: add one on the Agents page",
-          cx,
-          cy + r1 + 22,
-        );
+        ctx.fillText(s.words.noKeeper, cx, cy + r1 + 22);
       }
       s.keepers.forEach((kp, i) => {
         const a = rot + Math.PI * 0.75 + (i * Math.PI * 2) / s.keepers.length;
@@ -291,8 +284,7 @@ export function FocusCanvas(props: {
         ctx.fillStyle = rgba(h.hue, lit ? 1 : 0.35);
         ctx.font = `600 12px ${font}`;
         // Between the arc's start and its first Worker, kept inside the canvas.
-        const label =
-          phone || busy ? `${h.name}` : `${h.name} · no Workers here`;
+        const label = phone || busy ? h.name : s.words.noWorkers(h.name);
         const la = busy ? a0 + (a1 - a0) / (2 * (h.workers.length + 1)) : mid;
         const half = ctx.measureText(label).width / 2 + 6;
         const lx = cx + Math.cos(la) * (r2 + 26);
@@ -382,7 +374,7 @@ export function FocusCanvas(props: {
       ref={ref}
       className="bv-focus-canvas"
       role="img"
-      aria-label={`${PART_NAMES[props.scene.part]} in focus: its memory types as clusters, its Keepers on the inner orbit and each identity's Workers on the outer orbit. The panel lists the same.`}
+      aria-label={props.scene.words.canvas}
       onPointerMove={(e) => {
         e.currentTarget.style.cursor = hitAt(e.clientX, e.clientY)
           ? "pointer"

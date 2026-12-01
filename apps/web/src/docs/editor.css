@@ -25,8 +25,8 @@
   gap: 2px;
 }
 .fmt-group + .fmt-group {
-  padding-left: 10px;
-  border-left: 1px solid var(--pf-border);
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--pf-border);
 }
 .fmt {
   all: unset;
@@ -57,7 +57,7 @@
 }
 .fmt-wide {
   padding: 0 10px;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--pf-accent);
 }
 .md-source.pf-input {

@@ -1260,3 +1260,48 @@ Keeper on. So they leave the Board:
 **Web only:** no route, schema or permission changes. The Keeper is found from the standing
 goal's title ("Secretary: ...", server text from keeper-catalog.ts).
 **Keeps:** D60, D65, D72.
+
+### D78. The interface speaks five languages and runs right to left; the UI library is shammai's copy
+
+**Date:** 2026-12-01. **Decided by:** shammai: asked for a Hebrew interface with right-to-left
+layout, one string catalog and a language picker in a new Settings section ("go build the full
+plan"), then added Russian, Arabic and Spanish, asked for the library to be fixed so every app
+gets it ("we copied it ourselves, do the change in our repo"), and for the picker on the sign-in
+page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
+**Decision:**
+1. Only the interface is translated: titles, labels, buttons, tooltips, screen-reader names,
+   empty states, dates and counts. What people and agents write (entries, summaries, goals,
+   comments, documents), embeddings and search stay as written. Everything agents read (MCP tool
+   descriptions, the book, error codes, recipes) stays English.
+2. Languages: English (source), Hebrew, Arabic, Russian, Spanish. Hebrew and Arabic run right to
+   left: `<html lang dir>` flips the page, CSS uses logical properties, people's own text shows
+   with `dir="auto"` (and fields with `unicode-bidi: plaintext`), so a Hebrew title in the English
+   app reads as written and the other way round. Arrows and chevrons that point along the line
+   turn around (`.flip-rtl`), and the task diagram is mirrored: its first tasks sit on the right.
+   A test (`i18n/logical-css.test.ts`) fails on a physical side in CSS or inline styles, unless the
+   line says `/* physical */` (screen coordinates, like the diagram's pan and zoom).
+3. panel-frame-ui comes from shammai's copy, github.com/hamilton-sky/hamilton-sky-panel-frame-ui,
+   as a tarball in `vendor/panel-frame-ui/` built from a pinned commit by `pack.mjs` (as
+   seeded-codegen does), until its changes are on npm. The copy owns the right-to-left layout,
+   the language provider, the components' own words in all five languages, the picker and the
+   typed message catalogs, so every app on it switches the same way.
+4. The choice is kept in localStorage `sky-brain-lang`, mirrored to a cookie of the same name,
+   and on the account (`person_settings`, `PATCH /api/v1/me/settings`, a person only), so a
+   person's devices agree. The last pick wins: a pick goes to the account at once, or is marked
+   unsaved while signed out (the sign-in page's picker) and sent up at the next sign-in;
+   otherwise opening the app takes the account's language. Until the person picks, the
+   browser's language decides. The sign-in and consent pages are built per request in the
+   cookie's language, else the browser's `Accept-Language`, else English. The list of languages
+   lives in `packages/shared/src/languages.ts`. `public/lang-init.js` sets `lang` and `dir`
+   before paint, like `theme-init.js`.
+5. One catalog: `apps/web/src/i18n/`, a folder per language and a file per area of the app.
+   English holds every key; the others are typed against it, so a missing key fails the build.
+   Errors show by code (`error.<code>`), never the server's English, outside English. A test
+   (`i18n/hardcoded.test.ts`) fails when a .tsx file puts words straight into the page: JSX text,
+   or literals in labels, titles, placeholders and descriptions. The language folders' index
+   files list the same areas on purpose, so jscpd skips them (`.jscpd.json`).
+6. A **Settings** page (`/settings`, the gear at the foot of the side panel) holds Language and
+   Theme; the theme picker leaves the top bar. The sign-in and consent pages carry the same two
+   pickers in their top bar: a language pick reloads the page in it and is sent to the account
+   after sign-in.
+**Keeps:** D28 (panel-frame-ui shell), D53 (memory type labels, now from the catalog).

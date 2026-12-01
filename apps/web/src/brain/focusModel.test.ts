@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentProfile, Hat } from "../api.ts";
+import { translator } from "../i18n/index.ts";
 import type { PartData, PartItem } from "./brainData.ts";
 import {
   clustersOf,
@@ -14,7 +15,7 @@ const item = (over: Partial<PartItem>): PartItem => ({
   id: "e",
   kind: "entry",
   title: "t",
-  meta: "",
+  meta: { of: "entry", kind: "fact", trust: "proposed" },
   author: "alice",
   authorKind: "human",
   at: "2026-11-29T00:00:00Z",
@@ -55,7 +56,7 @@ describe("focus clusters", () => {
   it("count each memory type, and add Not sorted only when something is", () => {
     const sorted = clustersOf(
       part("long", [item({ type: "episodic" }), item({ type: "semantic" })]),
-      "en",
+      translator("en"),
     );
     expect(sorted.clusters.map((c) => [c.key, c.count])).toEqual([
       ["episodic", 1],
@@ -64,7 +65,7 @@ describe("focus clusters", () => {
     ]);
     const some = clustersOf(
       part("short", [item({}), item({ type: "procedural" })]),
-      "he",
+      translator("he"),
     );
     expect(some.clusters.at(-1)).toMatchObject({
       key: "unsorted",

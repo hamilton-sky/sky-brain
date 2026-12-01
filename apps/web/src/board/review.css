@@ -59,7 +59,7 @@
 .bulk-acts {
   display: flex;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .bulk input,
 .gc-check,

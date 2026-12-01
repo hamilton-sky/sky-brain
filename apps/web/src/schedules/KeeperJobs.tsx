@@ -5,6 +5,7 @@ import { Button } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import type { KeeperSlug } from "@sky-brain/shared/keeper-schedule";
 import { api, type Goal } from "../api.ts";
+import { useT, type T } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import { GoalPanel } from "../board/GoalPanel.tsx";
 import { isKeepersProject, keeperGoals } from "../board/keepers.ts";
@@ -34,15 +35,15 @@ export function useKeeperGoals(openGoal?: string): KeeperGoalsState {
   return { standing: keeperGoals(goals).standing, open, setOpen, reload };
 }
 
-function jobsLine(goal: Goal, k: KeeperWire): string {
+function jobsLine(goal: Goal, k: KeeperWire, t: T): string {
   const waiting = k.waiting.length;
   const c = goal.counts;
   return [
-    waiting > 0 && `${waiting} waiting for you`,
-    c.pending - waiting > 0 && `${c.pending - waiting} queued`,
-    c.in_progress > 0 && `${c.in_progress} running`,
-    `${c.done} done`,
-    c.failed > 0 && `${c.failed} failed`,
+    waiting > 0 && t("jobs.waiting", { count: waiting }),
+    c.pending - waiting > 0 && t("jobs.queued", { count: c.pending - waiting }),
+    c.in_progress > 0 && t("jobs.running", { count: c.in_progress }),
+    t("jobs.done", { count: c.done }),
+    c.failed > 0 && t("jobs.failed", { count: c.failed }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -55,14 +56,16 @@ export function KeeperJobsRow(props: {
   onOpen: (id: string) => void;
 }) {
   const { goal } = props;
+  const t = useT();
   if (!goal) return null;
   return (
     <div className="row keeper-jobs">
       <span className="small">
-        <span className="muted">Jobs</span> {jobsLine(goal, props.k)}
+        <span className="muted">{t("jobs.title")}</span>{" "}
+        {jobsLine(goal, props.k, t)}
       </span>
       <Button variant="secondary" onClick={() => props.onOpen(goal.id)}>
-        Jobs
+        {t("jobs.title")}
       </Button>
     </div>
   );

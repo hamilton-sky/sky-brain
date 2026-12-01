@@ -167,29 +167,11 @@ body::before {
   display: block;
 }
 
-/* panel-frame-ui 0.2.5 declares .pf-alert after its tones, so every alert looks neutral; the
-   doubled class puts the tone back. Drop this once the library orders them the other way. */
-.pf-alert.pf-alert-warning {
-  border-color: color-mix(in srgb, var(--pf-warning) 22%, var(--pf-border));
-  color: var(--pf-warning);
-  background: var(--pf-warning-surface);
-}
-.pf-alert.pf-alert-error {
-  border-color: color-mix(in srgb, var(--pf-danger) 24%, var(--pf-border));
-  color: var(--pf-danger);
-  background: var(--pf-danger-surface);
-}
-.pf-alert.pf-alert-success {
-  border-color: color-mix(in srgb, var(--pf-success) 22%, var(--pf-border));
-  color: var(--pf-success);
-  background: var(--pf-success-surface);
-}
-
 /* The sidebar's pages are buttons (the app has no router), so they drop the button look. */
 button.pf-sidebar-link {
   width: 100%;
   font: inherit;
-  text-align: left;
+  text-align: start;
   background: none;
 }
 button.pf-sidebar-link:focus-visible {
@@ -206,11 +188,14 @@ button.pf-sidebar-link:focus-visible {
 select.pf-input {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 38px;
+  padding-inline-end: 38px;
   background-image: var(--chevron);
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 14px 14px;
+}
+[dir="rtl"] select.pf-input {
+  background-position: left 12px center;
 }
 /* Sign out sits at the far right of the top bar. */
 .pf-dashboard-toolbar {

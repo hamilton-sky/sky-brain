@@ -2,7 +2,10 @@
 // it holds by memory type, its Keepers, its Workers by hat), every agent, and the agent picked on
 // the drawing, with what it is doing now and its instructions folded away.
 import { Badge, Button } from "panel-frame-ui";
-import { PART_ABOUT, PART_NAMES, type Part } from "./brainData.ts";
+import { useT } from "../i18n/index.ts";
+import { roleJob } from "../i18n/names.ts";
+import type { Part } from "./brainData.ts";
+import { openText, partName } from "./brainText.ts";
 import {
   isLive,
   type Cluster,
@@ -18,6 +21,7 @@ function AgentLine(props: {
   onPick: (id: string) => void;
 }) {
   const { a } = props;
+  const t = useT();
   return (
     <li className={isLive(a) ? "live" : undefined}>
       <button
@@ -33,11 +37,13 @@ function AgentLine(props: {
           {a.initials}
         </span>
         <span>
-          {a.name}
+          <bdi>{a.name}</bdi>
           <small>
             {isLive(a)
-              ? `Working on “${a.activity!.doing[0]!.title}”`
-              : (a.job ?? (a.kind === "keeper" ? "Keeper" : "Worker"))}
+              ? t("brain.workingOn", { task: a.activity!.doing[0]!.title })
+              : a.job
+                ? roleJob(a.template ?? "", a.job, t)
+                : t(a.kind === "keeper" ? "focus.keeper" : "focus.worker")}
           </small>
         </span>
       </button>
@@ -54,14 +60,15 @@ function PartTab(props: {
   onOpen: () => void;
 }) {
   const { part } = props;
+  const t = useT();
   return (
     <>
-      <p className="bv-about">{PART_ABOUT[part]}</p>
+      <p className="bv-about">{t(`partAbout.${part}`)}</p>
       <div className="bv-label">
-        {part === "work" ? "Newest goals" : "What it holds, by memory type"}
+        {t(part === "work" ? "focus.newestGoals" : "focus.byType")}
       </div>
       {props.clusters.length === 0 ? (
-        <p className="bv-note">Nothing here yet.</p>
+        <p className="bv-note">{t("focus.nothing")}</p>
       ) : (
         <ul className="fp-clusters">
           {props.clusters.map((c) => (
@@ -73,15 +80,11 @@ function PartTab(props: {
           ))}
         </ul>
       )}
-      <div className="bv-label">Keepers of this part</div>
+      <div className="bv-label">{t("focus.keepersHere")}</div>
       {part === "core" ? (
-        <p className="bv-note">
-          None: only you write Self-memory, and every agent reads it first.
-        </p>
+        <p className="bv-note">{t("focus.coreKeepers")}</p>
       ) : props.keepers.length === 0 ? (
-        <p className="bv-note">
-          No Keeper yet. Add one from a template on the Agents page.
-        </p>
+        <p className="bv-note">{t("focus.noKeeper")}</p>
       ) : (
         <ul className="bv-agents">
           {props.keepers.map((a) => (
@@ -89,23 +92,19 @@ function PartTab(props: {
           ))}
         </ul>
       )}
-      <div className="bv-label">Workers, by identity</div>
+      <div className="bv-label">{t("focus.workers")}</div>
       {props.hats.length === 0 ? (
-        <p className="bv-note">
-          No identities yet. Make one on the Agents page.
-        </p>
+        <p className="bv-note">{t("focus.noIdentities")}</p>
       ) : (
         props.hats.map((h) => (
           <div key={h.id} className="fp-hat">
             <strong>
               <i style={{ background: h.hue }} aria-hidden="true" />
-              {h.name}
+              <bdi>{h.name}</bdi>
             </strong>
             {h.workers.length === 0 ? (
               <p className="bv-note">
-                {part === "core"
-                  ? "Workers read Self-memory but never write it."
-                  : "No Workers under this identity."}
+                {t(part === "core" ? "focus.coreWorkers" : "focus.noWorkers")}
               </p>
             ) : (
               <ul className="bv-agents">
@@ -123,7 +122,7 @@ function PartTab(props: {
         ))
       )}
       <Button variant="secondary" onClick={props.onOpen}>
-        Open {part === "work" ? "the Board" : PART_NAMES[part]}
+        {openText(part, t)}
       </Button>
     </>
   );
@@ -131,13 +130,9 @@ function PartTab(props: {
 
 function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
   const a = props.a;
+  const t = useT();
   if (!a) {
-    return (
-      <p className="bv-note">
-        Click a Keeper on the inner orbit or a Worker on an identity to see it
-        here.
-      </p>
-    );
+    return <p className="bv-note">{t("focus.pickAgent")}</p>;
   }
   const act = a.activity;
   return (
@@ -147,33 +142,47 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
           {a.initials}
         </span>
         <span>
-          <strong>{a.name}</strong>
+          <strong dir="auto">{a.name}</strong>
           <small>
             {a.kind === "keeper"
-              ? `Keeper of ${a.part ? PART_NAMES[a.part] : "the brain"}, no identity`
-              : `Worker${props.hatName ? ` under ${props.hatName}` : ", no identity yet"}`}
+              ? a.part
+                ? t("focus.keeperOf", { part: partName(a.part, t) })
+                : t("focus.keeperOfBrain")
+              : props.hatName
+                ? t("focus.workerUnder", { identity: props.hatName })
+                : t("focus.workerNone")}
           </small>
         </span>
-        {isLive(a) && <Badge tone="warning">working now</Badge>}
+        {isLive(a) && <Badge tone="warning">{t("focus.workingNow")}</Badge>}
       </div>
-      {a.job && <p className="bv-about">{a.job}</p>}
-      <div className="bv-label">Doing now</div>
+      {a.job && (
+        <p className="bv-about">{roleJob(a.template ?? "", a.job, t)}</p>
+      )}
+      <div className="bv-label">{t("focus.doingNow")}</div>
       {act && act.doing.length > 0 ? (
         <ul className="fp-doing">
           {act.doing.map((d) => (
-            <li key={d.task_id}>{d.title}</li>
+            <li key={d.task_id} dir="auto">
+              {d.title}
+            </li>
           ))}
         </ul>
       ) : (
-        <p className="bv-note">Not holding a task.</p>
+        <p className="bv-note">{t("focus.idle")}</p>
       )}
       {act && act.waiting > 0 && (
-        <p className="bv-note">{act.waiting} of its proposals wait for you.</p>
+        <p className="bv-note">
+          {t("focus.proposalsWait", { count: act.waiting })}
+        </p>
       )}
       <details className="fp-instructions">
         <summary>
-          Instructions ({a.instructions.length}
-          {act && act.skills.length > 0 && ` + ${act.skills.length} skills`})
+          {act && act.skills.length > 0
+            ? t("focus.instructionsSkills", {
+                count: a.instructions.length,
+                skills: act.skills.length,
+              })
+            : t("focus.instructions", { count: a.instructions.length })}
         </summary>
         {a.instructions.length > 0 ? (
           <ol>
@@ -182,16 +191,16 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
             ))}
           </ol>
         ) : (
-          <p className="bv-note">
-            No template, so no fixed lines: only the skills you approve.
-          </p>
+          <p className="bv-note">{t("focus.noTemplate")}</p>
         )}
         {act && act.skills.length > 0 && (
           <>
-            <p className="bv-note">Skills you approved for it:</p>
+            <p className="bv-note">{t("roles.skills")}</p>
             <ul>
               {act.skills.map((s) => (
-                <li key={s.id}>{s.title}</li>
+                <li key={s.id} dir="auto">
+                  {s.title}
+                </li>
               ))}
             </ul>
           </>
@@ -214,32 +223,33 @@ export function FocusPanel(props: {
   onOpen: () => void;
   onLeave: () => void;
 }) {
+  const t = useT();
   const picked = props.agents.find((a) => a.id === props.picked) ?? null;
   const hatName = props.hats.find((h) => h.id === picked?.hatId)?.name ?? null;
   const tabs: [FocusTab, string][] = [
-    ["part", PART_NAMES[props.part]],
-    ["agents", "Agents"],
-    ["agent", picked ? picked.name : "Agent"],
+    ["part", partName(props.part, t)],
+    ["agents", t("focus.agents")],
+    ["agent", picked ? picked.name : t("focus.agent")],
   ];
   return (
     <div className="bv-panel-body">
       <div className="fp-head">
         <h3>
           <i className={`bv-dot part-${props.part}`} aria-hidden="true" />
-          {PART_NAMES[props.part]}
+          {partName(props.part, t)}
         </h3>
         <Button variant="secondary" onClick={props.onLeave}>
-          Whole brain
+          {t("brain.wholeBrain")}
         </Button>
       </div>
-      <div className="fp-tabs" role="tablist" aria-label="Focus panel">
-        {tabs.map(([t, label]) => (
+      <div className="fp-tabs" role="tablist" aria-label={t("focus.panel")}>
+        {tabs.map(([id, label]) => (
           <button
-            key={t}
+            key={id}
             type="button"
             role="tab"
-            aria-selected={props.tab === t}
-            onClick={() => props.onTab(t)}
+            aria-selected={props.tab === id}
+            onClick={() => props.onTab(id)}
           >
             {label}
           </button>
@@ -258,9 +268,7 @@ export function FocusPanel(props: {
         )}
         {props.tab === "agents" &&
           (props.agents.length === 0 ? (
-            <p className="bv-note">
-              No agents yet. Add Keepers and Workers on the Agents page.
-            </p>
+            <p className="bv-note">{t("focus.noAgents")}</p>
           ) : (
             <ul className="bv-agents">
               {props.agents.map((a) => (
