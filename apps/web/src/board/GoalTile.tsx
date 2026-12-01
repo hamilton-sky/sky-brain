@@ -141,7 +141,8 @@ export function GoalTile(props: {
             <p key={d.entry_id} className="peek-doc">
               {DOC_ICON}
               <span>
-                <strong>{d.title}</strong> {summaryOf(d.summary, 180)}
+                <strong dir="auto">{d.title}</strong>{" "}
+                <bdi>{summaryOf(d.summary, 180)}</bdi>
               </span>
             </p>
           ))}
@@ -159,7 +160,9 @@ export function GoalTile(props: {
         aria-pressed={props.open}
         onClick={props.onOpen}
       >
-        <span className="t">{goal.title}</span>
+        <span className="t" dir="auto">
+          {goal.title}
+        </span>
         <span className="by">
           <Avatar goal={goal} />
           {proposer(goal, t)}

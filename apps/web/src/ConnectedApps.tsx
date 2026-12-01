@@ -144,7 +144,7 @@ function AppRoles(props: {
               title={t(p.kind === "steward" ? "roles.keeper" : "roles.worker")}
             >
               {on.has(p.id) && <span aria-hidden="true">✓</span>}
-              {p.display_name}
+              <bdi>{p.display_name}</bdi>
             </button>
           ))}
         </div>

@@ -100,6 +100,7 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
           type="button"
           className="dc-title"
           onClick={() => props.onOpen(goal.id)}
+          dir="auto"
         >
           {goal.title}
         </button>
@@ -113,7 +114,11 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
             {t("goal.heldRead", { why: goal.quarantined_because ?? "" })}
           </span>
         ) : (
-          goal.body && <p className="dc-body">{goal.body}</p>
+          goal.body && (
+            <p className="dc-body" dir="auto">
+              {goal.body}
+            </p>
+          )
         )}
         {(props.docs[goal.id] ?? []).map((d) => (
           <button
@@ -124,9 +129,12 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
           >
             {DOC_ICON}
             <span>
-              <strong>{d.title}</strong>
+              <strong dir="auto">{d.title}</strong>
               {d.trust !== "quarantined" && (
-                <span className="muted"> {d.summary}</span>
+                <span className="muted" dir="auto">
+                  {" "}
+                  {d.summary}
+                </span>
               )}
             </span>
           </button>

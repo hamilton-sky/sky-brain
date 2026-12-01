@@ -16,7 +16,7 @@ import {
 import type { LiveFlow } from "./liveFlows.ts";
 
 const CHEVRON = (
-  <svg viewBox="0 0 16 16" aria-hidden="true" className="bv-chevron">
+  <svg viewBox="0 0 16 16" aria-hidden="true" className="bv-chevron flip-rtl">
     <path d="M6 3l5 5-5 5" />
   </svg>
 );
@@ -79,13 +79,14 @@ export function BrainPanel(props: {
         {props.live.length > 0 && (
           <div className="bv-flows">
             <h4>{t("brain.moving")}</h4>
-            <ol style={{ listStyle: "none", paddingLeft: 0 }}>
+            <ol style={{ listStyle: "none", paddingInlineStart: 0 }}>
               {props.live.map((l) => {
                 const fl = FLOWS[l.i]!;
                 return (
                   <li key={l.i} className={`part-${fl.to}`}>
                     <b>
-                      {partName(fl.from, t)} → {partName(fl.to, t)}
+                      {partName(fl.from, t)} <span className="flip-rtl">→</span>{" "}
+                      {partName(fl.to, t)}
                     </b>
                     <small>{l.text}</small>
                   </li>
@@ -153,7 +154,7 @@ export function BrainPanel(props: {
                   onFocus={() => props.onLink(link)}
                 >
                   <span>
-                    {it.title}
+                    <bdi>{it.title}</bdi>
                     <small>{metaText(it, t)}</small>
                     {link && (
                       <small

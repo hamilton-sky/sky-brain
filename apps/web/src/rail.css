@@ -6,7 +6,7 @@
   height: 34px;
   display: grid;
   place-items: center;
-  margin-right: 2px;
+  margin-inline-end: 2px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -32,7 +32,7 @@
 }
 .rail-tip {
   position: fixed;
-  left: calc(var(--pf-sidebar-collapsed-width) - 4px);
+  inset-inline-start: calc(var(--pf-sidebar-collapsed-width) - 4px);
   transform: translateY(-50%);
   white-space: nowrap;
 }
@@ -51,13 +51,13 @@
   [data-rail="on"] .pf-sidebar-link,
   [data-rail="on"] .brand-open {
     justify-content: center;
-    padding-left: 0;
-    padding-right: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
   }
   [data-rail="on"] .nav-layers {
     margin: 0 0 10px;
     padding: 0 0 10px;
-    border-left: 0;
+    border-inline-start: 0;
     border-bottom: 1px solid var(--pf-border);
   }
 }

@@ -107,7 +107,9 @@ export function CommentsPanel(props: {
       >
         {props.quote ? (
           <div className={`quote c-${color}`}>
-            <span>“{props.quote}”</span>
+            <span>
+              “<bdi>{props.quote}</bdi>”
+            </span>
             <button type="button" className="x" aria-label={t("comments.wholeDoc")} onClick={props.onClearQuote}>
               ✕
             </button>
@@ -162,13 +164,15 @@ export function CommentsPanel(props: {
           >
             {c.quote && (
               <button type="button" className="comment-quote" title={t("comments.showInDoc")} onClick={() => props.onActive(props.activeId === c.id ? null : c.id)}>
-                “{c.quote}”
+                “<bdi>{c.quote}</bdi>”
               </button>
             )}
             {c.quote && !passageIn(props.text, c.quote) && (
               <span className="muted small">{t("comments.changed")}</span>
             )}
-            <p className="comment-body">{c.body}</p>
+            <p className="comment-body" dir="auto">
+              {c.body}
+            </p>
             <span className="comment-meta">
               {c.author === props.meId ? t("common.you") : c.author} · {ago(c.created_at, new Date())}
               {c.resolved && ` · ${t("comments.resolved")}`}

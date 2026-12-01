@@ -115,7 +115,7 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
                 onClick={() => navigate({ page: "doc", entryId: e.id })}
               >
                 <span>
-                  {e.title}
+                  <bdi>{e.title}</bdi>
                   <small>
                     {[
                       isKey(`entryKind.${e.kind}`)
@@ -128,7 +128,9 @@ export function LayerPage({ layer }: { layer: EntryLayer }) {
                     ].join(" · ")}
                   </small>
                   {e.summary && e.summary !== e.title && (
-                    <small className="layer-summary">{e.summary}</small>
+                    <small className="layer-summary" dir="auto">
+                      {e.summary}
+                    </small>
                   )}
                 </span>
                 <MemoryTypeChip type={e.memory_type} />

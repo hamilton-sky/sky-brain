@@ -15,7 +15,7 @@
   margin: 4px 0 6px;
 }
 .keeper-card .pf-badge {
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 .keeper-times {
   display: grid;

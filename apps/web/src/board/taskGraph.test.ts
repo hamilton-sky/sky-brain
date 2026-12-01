@@ -5,6 +5,7 @@ import {
   edgePath,
   fitView,
   graphLayout,
+  mirrorLayout,
   NODE_H,
   NODE_W,
   neighbours,
@@ -116,5 +117,16 @@ describe("geometry", () => {
     const v = fitView({ width: 1600, height: 400 }, 800, 400);
     expect(v.scale).toBeLessThan(0.5);
     expect(v.tx).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("mirrorLayout", () => {
+  it("puts the first layer on the right when read right to left", () => {
+    const flat = graphLayout([task("a"), task("b", ["a"])], "horizontal");
+    const mirrored = mirrorLayout(flat);
+    const [a, b] = mirrored.nodes;
+    expect(a!.x).toBeGreaterThan(b!.x);
+    expect(a!.x + a!.w).toBe(flat.width - flat.nodes[0]!.x);
+    expect(mirrored.width).toBe(flat.width);
   });
 });

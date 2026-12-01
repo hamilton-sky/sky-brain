@@ -12,7 +12,7 @@
   gap: 2px;
 }
 .book-chapter {
-  text-align: left;
+  text-align: start;
   padding: 7px 10px;
   border: 0;
   border-radius: 8px;

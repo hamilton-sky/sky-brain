@@ -47,7 +47,7 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
       {props.hats.map((h) => (
         <div className="item-row" key={h.id}>
           <span className="row">
-            <strong>{h.name}</strong>
+            <strong dir="auto">{h.name}</strong>
             <span className="muted small">{h.description || h.slug}</span>
           </span>
           <Button

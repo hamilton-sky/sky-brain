@@ -123,7 +123,11 @@ export function GoalPanel(props: {
           {t("goal.heldBecause", { why: goal.quarantined_because ?? "" })}
         </Alert>
       )}
-      {goal.body && <p className="body">{goal.body}</p>}
+      {goal.body && (
+        <p className="body" dir="auto">
+          {goal.body}
+        </p>
+      )}
       <DocList
         docs={docs}
         busy={busy}

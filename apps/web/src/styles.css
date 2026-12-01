@@ -254,7 +254,7 @@ button.mt-chip[aria-pressed="true"] {
 }
 .mt-pick {
   appearance: none;
-  padding-right: 0.6rem;
+  padding-inline-end: 0.6rem;
   cursor: pointer;
 }
 .mt-filter {
@@ -346,8 +346,8 @@ button.mt-chip[aria-pressed="true"] {
   .approve-all-bar {
     position: fixed;
     top: auto;
-    left: 0.6rem;
-    right: 0.6rem;
+    inset-inline-start: 0.6rem;
+    inset-inline-end: 0.6rem;
     bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
     box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.25);
@@ -358,4 +358,22 @@ button.mt-chip[aria-pressed="true"] {
   .approvals-with-bar {
     padding-bottom: 9rem;
   }
+}
+
+/* Icons and arrows that point along the reading direction turn around right to left (D78). */
+.flip-rtl {
+  display: inline-block;
+}
+[dir="rtl"] .flip-rtl {
+  transform: scaleX(-1);
+}
+
+/* People's own words take the direction of their first letters (D78): a Hebrew title in the
+   English app, or an English one in the Hebrew app, reads and lines up as it was written. */
+textarea,
+input:not([type]),
+input[type="text"],
+input[type="search"],
+.doc-rendered :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th) {
+  unicode-bidi: plaintext;
 }

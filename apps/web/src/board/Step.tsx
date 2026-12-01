@@ -57,7 +57,7 @@ export function Step(props: {
             <span className="chev" aria-hidden="true">
               ▸
             </span>
-            {task.title}
+            <bdi>{task.title}</bdi>
           </button>
           {task.status !== "done" && (
             <Badge>{t(`status.${task.status}`)}</Badge>
@@ -68,7 +68,11 @@ export function Step(props: {
         </div>
         {open && (
           <div id={detailsId} className="step-details">
-            {task.body && <p className="body small">{task.body}</p>}
+            {task.body && (
+              <p className="body small" dir="auto">
+                {task.body}
+              </p>
+            )}
             <div className="sm">{detail.join(" · ")}</div>
           </div>
         )}

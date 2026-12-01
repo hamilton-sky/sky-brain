@@ -41,7 +41,9 @@ export function DocList(props: {
                 onClick={() => props.onOpen(d.entry_id)}
               >
                 {DOC_ICON}
-                <span className="doc-title">{d.title}</span>
+                <span className="doc-title" dir="auto">
+                  {d.title}
+                </span>
                 <Badge tone={TRUST_TONE[d.trust]}>
                   {t(`trust.${d.trust}`)}
                 </Badge>

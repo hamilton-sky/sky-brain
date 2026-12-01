@@ -171,7 +171,7 @@ body::before {
 button.pf-sidebar-link {
   width: 100%;
   font: inherit;
-  text-align: left;
+  text-align: start;
   background: none;
 }
 button.pf-sidebar-link:focus-visible {
@@ -188,11 +188,14 @@ button.pf-sidebar-link:focus-visible {
 select.pf-input {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 38px;
+  padding-inline-end: 38px;
   background-image: var(--chevron);
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 14px 14px;
+}
+[dir="rtl"] select.pf-input {
+  background-position: left 12px center;
 }
 /* Sign out sits at the far right of the top bar. */
 .pf-dashboard-toolbar {

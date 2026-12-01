@@ -37,7 +37,7 @@ function AgentLine(props: {
           {a.initials}
         </span>
         <span>
-          {a.name}
+          <bdi>{a.name}</bdi>
           <small>
             {isLive(a)
               ? t("brain.workingOn", { task: a.activity!.doing[0]!.title })
@@ -100,7 +100,7 @@ function PartTab(props: {
           <div key={h.id} className="fp-hat">
             <strong>
               <i style={{ background: h.hue }} aria-hidden="true" />
-              {h.name}
+              <bdi>{h.name}</bdi>
             </strong>
             {h.workers.length === 0 ? (
               <p className="bv-note">
@@ -142,7 +142,7 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
           {a.initials}
         </span>
         <span>
-          <strong>{a.name}</strong>
+          <strong dir="auto">{a.name}</strong>
           <small>
             {a.kind === "keeper"
               ? a.part
@@ -162,7 +162,9 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
       {act && act.doing.length > 0 ? (
         <ul className="fp-doing">
           {act.doing.map((d) => (
-            <li key={d.task_id}>{d.title}</li>
+            <li key={d.task_id} dir="auto">
+              {d.title}
+            </li>
           ))}
         </ul>
       ) : (
@@ -196,7 +198,9 @@ function AgentTab(props: { a: FocusAgent | null; hatName: string | null }) {
             <p className="bv-note">{t("roles.skills")}</p>
             <ul>
               {act.skills.map((s) => (
-                <li key={s.id}>{s.title}</li>
+                <li key={s.id} dir="auto">
+                  {s.title}
+                </li>
               ))}
             </ul>
           </>

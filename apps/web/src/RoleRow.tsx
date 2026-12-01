@@ -35,7 +35,7 @@ export function RoleRow(props: {
     <div className="role-row">
       <div className="role-row-head">
         <span className="row">
-          <strong>{p.display_name}</strong>
+          <strong dir="auto">{p.display_name}</strong>
           <span className="muted small">{p.slug}</span>
           <Badge tone={keeper ? "accent" : "neutral"}>
             {t(keeper ? "roles.keeper" : "roles.worker")}
@@ -108,7 +108,9 @@ export function RoleRow(props: {
               <p className="muted small">{t("roles.skills")}</p>
               <ul>
                 {activity.skills.map((s) => (
-                  <li key={s.id}>{s.title}</li>
+                  <li key={s.id} dir="auto">
+                    {s.title}
+                  </li>
                 ))}
               </ul>
             </>

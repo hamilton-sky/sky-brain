@@ -1,7 +1,8 @@
 // A goal's tasks as a diagram of nodes (ported from Pathly's TaskDagView, drawn as a constellation):
 // each task is a star with its title, each dependency a line. Drag the sky to pan, the wheel or the
 // buttons to zoom, a task to move it. Picking a task lights up what it waits on and what waits on
-// it, and opens the same task card the list shows, under the diagram.
+// it, and opens the same task card the list shows, under the diagram. Right to left, the layout
+// is mirrored so the first tasks sit on the right (D78).
 import {
   type PointerEvent as RPointerEvent,
   type ReactNode,
@@ -11,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLocale } from "panel-frame-ui";
 import type { Task } from "../api.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { useT, type Key } from "../i18n/index.ts";
@@ -21,6 +23,7 @@ import {
   type GraphNode,
   type GraphOrient,
   graphLayout,
+  mirrorLayout,
   neighbours,
   type Pt,
 } from "./taskGraph.ts";
@@ -65,10 +68,11 @@ export function TaskGraph(props: {
     null,
   );
 
-  const layout = useMemo(
-    () => graphLayout(props.tasks, orient),
-    [props.tasks, orient],
-  );
+  const { dir } = useLocale();
+  const layout = useMemo(() => {
+    const flat = graphLayout(props.tasks, orient);
+    return dir === "rtl" ? mirrorLayout(flat) : flat;
+  }, [props.tasks, orient, dir]);
   const nodes = useMemo(
     () => layout.nodes.map((n) => ({ ...n, ...(moved[n.id] ?? {}) })),
     [layout, moved],
@@ -84,7 +88,7 @@ export function TaskGraph(props: {
   useLayoutEffect(() => {
     setMoved({});
     fit();
-  }, [orient]);
+  }, [orient, dir]);
 
   // Wheel zoom towards the pointer. React's onWheel is passive, so the page would scroll too.
   useEffect(() => {
@@ -274,7 +278,9 @@ export function TaskGraph(props: {
               <span className="tg-star" aria-hidden="true">
                 {n.task.status === "done" ? "✓" : n.index}
               </span>
-              <span className="tg-title">{n.task.title}</span>
+              <span className="tg-title" dir="auto">
+                {n.task.title}
+              </span>
               {!n.task.pinned && (
                 <span className="tg-flag" aria-hidden="true" />
               )}

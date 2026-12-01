@@ -132,6 +132,14 @@ export function graphLayout(
   };
 }
 
+/** The layout read right to left (D78): first tasks on the right, "Across" flowing leftwards. */
+export function mirrorLayout(layout: GraphLayout): GraphLayout {
+  return {
+    ...layout,
+    nodes: layout.nodes.map((n) => ({ ...n, x: layout.width - n.x - n.w })),
+  };
+}
+
 /** Where the ray from `from` towards the rect's centre crosses its border. */
 export function borderPoint(from: Pt, r: Rect): Pt {
   const cx = r.x + r.w / 2;

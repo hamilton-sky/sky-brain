@@ -46,7 +46,7 @@ export function RailToggle(props: { rail: boolean; onToggle: () => void }) {
       title={label}
       onClick={props.onToggle}
     >
-      <svg viewBox="0 0 20 20" aria-hidden="true">
+      <svg viewBox="0 0 20 20" aria-hidden="true" className="flip-rtl">
         <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
         <path d="M7.5 3.5v13" />
         <path d={props.rail ? "M11 8l2 2-2 2" : "M13 8l-2 2 2 2"} />

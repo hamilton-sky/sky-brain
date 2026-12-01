@@ -36,6 +36,10 @@ html::after {
     height: 100dvh;
     padding-top: calc(20px + var(--safe-top));
     padding-bottom: calc(14px + var(--safe-bottom));
-    padding-left: calc(14px + var(--safe-left));
+    padding-inline-start: calc(14px + var(--safe-left));
+  }
+  /* Right to left, the drawer comes from the right edge, so that side's safe area pads it. */
+  [dir="rtl"] .pf-sidebar {
+    padding-inline-start: calc(14px + var(--safe-right));
   }
 }

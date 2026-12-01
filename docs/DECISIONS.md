@@ -1275,7 +1275,11 @@ page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
    descriptions, the book, error codes, recipes) stays English.
 2. Languages: English (source), Hebrew, Arabic, Russian, Spanish. Hebrew and Arabic run right to
    left: `<html lang dir>` flips the page, CSS uses logical properties, people's own text shows
-   with `dir="auto"`.
+   with `dir="auto"` (and fields with `unicode-bidi: plaintext`), so a Hebrew title in the English
+   app reads as written and the other way round. Arrows and chevrons that point along the line
+   turn around (`.flip-rtl`), and the task diagram is mirrored: its first tasks sit on the right.
+   A test (`i18n/logical-css.test.ts`) fails on a physical side in CSS or inline styles, unless the
+   line says `/* physical */` (screen coordinates, like the diagram's pan and zoom).
 3. panel-frame-ui comes from shammai's copy, github.com/hamilton-sky/hamilton-sky-panel-frame-ui,
    as a tarball in `vendor/panel-frame-ui/` built from a pinned commit by `pack.mjs` (as
    seeded-codegen does), until its changes are on npm. The copy owns the right-to-left layout,

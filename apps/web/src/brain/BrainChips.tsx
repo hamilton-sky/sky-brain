@@ -37,7 +37,8 @@ export function ConnectionList() {
       <ol>
         {FLOWS.map((f, i) => (
           <li key={i}>
-            <b className={`part-${f.from}`}>{partName(f.from, t)}</b> →{" "}
+            <b className={`part-${f.from}`}>{partName(f.from, t)}</b>{" "}
+            <span className="flip-rtl">→</span>{" "}
             <b className={`part-${f.to}`}>{partName(f.to, t)}</b>
             <small>{t(f.label)}</small>
           </li>

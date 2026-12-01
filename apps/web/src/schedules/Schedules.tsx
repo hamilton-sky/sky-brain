@@ -172,7 +172,7 @@ function KeeperCard(props: {
       <KeeperJobsRow goal={goal} k={k} onOpen={jobs.setOpen} />
       {k.waiting.map((job) => (
         <div key={job.task_id} className="row waiting-job">
-          <span>{job.title}</span>
+          <span dir="auto">{job.title}</span>
           <Button onClick={() => run(keepersApi.approve(job.task_id))}>
             {t("keepers.approve")}
           </Button>

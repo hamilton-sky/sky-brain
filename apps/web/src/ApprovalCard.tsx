@@ -95,7 +95,9 @@ function ItemRow(props: {
                   : "approval.kind.memory",
             )}
           </Badge>
-          <span className="t">{item.title}</span>
+          <span className="t" dir="auto">
+            {item.title}
+          </span>
           {item.kind === "entry" &&
             (props.pending && action === "approve" ? (
               <MemoryTypeChip
