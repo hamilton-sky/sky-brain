@@ -13,19 +13,28 @@ import {
 function task(id: string, depends_on: string[] = []): Task {
   return {
     id,
+    goal_id: "g",
+    workspace_id: "w",
+    project_id: "p",
     title: `Task ${id}`,
     body: "",
+    lane: null,
     files: null,
+    context_refs: [],
     depends_on,
     status: "pending",
     attempts: 0,
     max_attempts: 3,
     holder: null,
     identity_id: null,
+    claim_seq: 0,
     pinned: true,
     quarantined_because: null,
+    proof: null,
     fail_reason: null,
     position: 0,
+    created_at: "2026-11-24T08:00:00.000Z",
+    updated_at: "2026-11-24T08:00:00.000Z",
   };
 }
 

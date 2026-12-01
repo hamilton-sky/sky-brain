@@ -2,9 +2,22 @@
 // every write as JSON (the server refuses other bodies from a browser session).
 import type { CommentColor, EntryComment } from "@sky-brain/shared/comments";
 import type { Hat } from "@sky-brain/shared/hats";
-import type { MemoryType } from "@sky-brain/shared/memory";
-import type { AgentActivity, AgentProfile } from "@sky-brain/shared/agents";
-import type { ApprovalItem } from "@sky-brain/shared/approvals";
+import type {
+  Entry as SharedEntry,
+  MemoryType,
+} from "@sky-brain/shared/memory";
+import type {
+  AgentActivity,
+  AgentProfile,
+  ConnectedApp,
+} from "@sky-brain/shared/agents";
+import type {
+  ApprovalDecideRequest,
+  ApprovalRequest as Approval,
+} from "@sky-brain/shared/approvals";
+import type { Project } from "@sky-brain/shared/projects";
+import type { Goal, Task } from "@sky-brain/shared/tasks";
+import type { GoalDocument } from "@sky-brain/shared/goal-docs";
 
 export interface Me {
   kind: "human" | "agent";
@@ -13,103 +26,25 @@ export interface Me {
   workspaces: { id: string; name: string; role: string }[];
 }
 
-export interface Project {
-  id: string;
-  workspace_id: string;
-  slug: string;
-  name: string;
-}
-
-export type TaskStatus =
-  "pending" | "in_progress" | "done" | "failed" | "blocked";
-
-export interface Goal {
-  id: string;
-  project_id: string;
-  title: string;
-  body: string;
-  executor: string;
-  status: "draft" | "approved" | "cancelled";
-  approved_by: string | null;
-  quarantined_because: string | null;
-  /** Set when the person archived it; it leaves the board. */
-  archived_at: string | null;
-  /** The identity the goal belongs to (D75), else null. */
-  identity_id: string | null;
-  author_kind: "human" | "agent";
-  author: string;
-  counts: Record<TaskStatus, number>;
-  /** Tasks added or changed after the last approve; they wait until it is approved again. */
-  awaiting_approval: number;
-  created_at: string;
-}
-
-export interface Task {
-  id: string;
-  title: string;
-  body: string;
-  files: string[] | null;
-  depends_on: string[];
-  status: TaskStatus;
-  attempts: number;
-  max_attempts: number;
-  holder: { actor: string; lease_expires_at: string } | null;
-  /** The identity the task was last claimed under (D75), else null. */
-  identity_id: string | null;
-  pinned: boolean;
-  quarantined_because: string | null;
-  fail_reason: string | null;
-  position: number;
-}
-
-/** A document attached to a goal: the summary only (read the body with `api.entry`). */
-export interface GoalDocument {
-  entry_id: string;
-  kind: string;
-  trust: EntryTrust;
-  title: string;
-  summary: string;
-  version: number;
-  author_kind: "human" | "agent";
-  author: string;
-  quarantined_because: string | null;
-  updated_at: string;
-  attached_by: string;
-  attached_at: string;
-}
-
-export type EntryTrust = "proposed" | "approved" | "rejected" | "quarantined";
-
-/** One memory entry with its body (markdown). */
-export interface Entry {
-  id: string;
-  kind: string;
-  memory_type: MemoryType | null;
-  for_agent: string | null;
-  trust: EntryTrust;
-  title: string;
-  body: string;
-  summary: string;
-  version: number;
-  author_kind: "human" | "agent";
-  author: string;
-  quarantined_because: string | null;
-  updated_at: string;
-}
-
-// Comments on a document: the shared wire types (types only, so nothing of zod reaches the page).
+// The wire types are the server's own, from packages/shared (types only, so nothing of zod
+// reaches the page): the page reads exactly what the routes send.
+export type { Project } from "@sky-brain/shared/projects";
+export type { Goal, Task, TaskStatus } from "@sky-brain/shared/tasks";
+export type { GoalDocument } from "@sky-brain/shared/goal-docs";
+export type { TrustLevel as EntryTrust } from "@sky-brain/shared/memory";
 export type { CommentColor, EntryComment } from "@sky-brain/shared/comments";
-export type { AgentProfile, AgentActivity } from "@sky-brain/shared/agents";
-
-export interface ConnectedApp {
-  client_id: string;
-  name: string | null;
-  profile_id: string | null;
-  /** Every role the app may sign its writes with (D69). */
-  profile_ids: string[];
-  hat_id: string | null;
-}
+export type {
+  AgentActivity,
+  AgentProfile,
+  ConnectedApp,
+} from "@sky-brain/shared/agents";
 export type { Hat } from "@sky-brain/shared/hats";
+
+/** One memory entry with its body (markdown), as `GET /entries/:id` sends it. */
+export type Entry = SharedEntry & { body: string };
+
+/** An entry as a list or search sends it: no body. */
+export type EntrySummary = Omit<SharedEntry, "body">;
 
 export class ApiError extends Error {
   constructor(
@@ -299,37 +234,14 @@ export const api = {
     }),
 };
 
-export type { ApprovalItem } from "@sky-brain/shared/approvals";
+export type {
+  ApprovalItem,
+  ApprovalRequest as Approval,
+  ApprovalTarget,
+} from "@sky-brain/shared/approvals";
 
-/** A memory an approved entry can be kept in. */
-export interface ApprovalTarget {
-  id: string;
-  name: string;
-  layer: "core" | "long" | "short";
-}
-
-/** The person's choice for one item. */
-export interface ItemDecision {
-  id: string;
-  action: "approve" | "reject" | "skip";
-  save_to?: string;
-  memory_type?: MemoryType | null;
-}
-
-export interface Approval {
-  id: string;
-  workspace_id: string;
-  status: "pending" | "approved" | "rejected" | "expired" | "superseded";
-  reason: string;
-  requested_by: string;
-  items: ApprovalItem[];
-  targets: ApprovalTarget[];
-  path: string;
-  created_at: string;
-  expires_at: string;
-  decided_by: string | null;
-  decided_at: string | null;
-}
+/** The person's choice for one item (the server's own request schema). */
+export type ItemDecision = NonNullable<ApprovalDecideRequest["items"]>[number];
 
 export const approvalsApi = {
   pending: () =>
@@ -359,24 +271,6 @@ export const pushApi = {
   unsubscribe: (endpoint: string) =>
     request<unknown>("POST", "/api/v1/push/unsubscribe", { endpoint }),
 };
-
-/** An entry as a list or search returns it: no body, with where it lives and what it points to. */
-export interface EntrySummary {
-  id: string;
-  memory_id: string;
-  layer: "core" | "long" | "short";
-  kind: string;
-  memory_type: MemoryType | null;
-  for_agent: string | null;
-  trust: EntryTrust;
-  title: string;
-  summary: string;
-  refs: string[];
-  author_kind: "human" | "agent";
-  author: string;
-  created_at: string;
-  updated_at: string;
-}
 
 export const entriesApi = {
   /** A layer's newest entries, or those matching `q` (the server's word search). */

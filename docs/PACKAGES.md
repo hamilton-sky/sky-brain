@@ -88,7 +88,8 @@ Each arrow means "may import". Nothing imports upward.
 
 ## Border rules
 
-1. `apps/web` talks to `apps/server` over HTTP only. It may import `packages/shared`.
+1. `apps/web` talks to `apps/server` over HTTP only. It may import `packages/shared`, types only
+   (`import type`), and uses the server's wire types from there instead of copies (SOLID step 5).
 2. Only `apps/server` opens a database connection or reads environment variables.
 3. Packages never import from `apps/*`, and import each other only in the order above, through
    what a package exports in its `package.json`.
