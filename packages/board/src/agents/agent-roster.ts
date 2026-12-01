@@ -27,7 +27,7 @@ import {
 
 /**
  * The hats of the brains a person owns, oldest first, optionally narrowed (by id or slug). Hard
- * rule 4: never another person's hat. Also the hat lens's lookup (mcp/hat-lens.ts).
+ * rule 4: never another person's hat. Also the hat lens's lookup (apps/server mcp/hat-lens.ts).
  */
 export function hatsOwnedBy(db: DbOrTx, person: string, narrow?: SQL) {
   return db

@@ -9,7 +9,7 @@ import * as h from "../testing/harness.ts";
 import { seedGoal, seedTask } from "../testing/task-seeds.ts";
 import { whoami } from "../mcp/whoami.ts";
 import { renderRole } from "../mcp/role-tool.ts";
-import { roleCard } from "./agent-roster.ts";
+import { roleCard } from "@sky-brain/board/agents/agent-roster";
 
 let db: h.Db;
 let server: h.TestServer;

@@ -29,8 +29,8 @@ import {
   mcpPost,
   signInAndGetToken,
 } from "../mcp/test/flow.ts";
-import { bindHat, createHat } from "./hats.ts";
-import { bindApp, createProfile } from "./profiles.ts";
+import { bindHat, createHat } from "@sky-brain/board/agents/hats";
+import { bindApp, createProfile } from "@sky-brain/board/agents/profiles";
 
 let db: Db;
 let server: AuthTestServer;

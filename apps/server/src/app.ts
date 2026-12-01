@@ -18,7 +18,7 @@ import { mcpCore } from "./mcp/core.ts";
 import { bookRouter } from "./book/book-router.ts";
 import { entriesRouter, memoriesRouter } from "@sky-brain/memory/memory-router";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
-import { agentsRouter } from "./agents/agents-router.ts";
+import { agentsRouter } from "@sky-brain/board/agents/agents-router";
 import { approvalsRouter } from "@sky-brain/approvals/approvals/approvals-router";
 import { noPush, type Push } from "@sky-brain/approvals/push/push";
 import { pushRouter } from "@sky-brain/approvals/push/push-router";

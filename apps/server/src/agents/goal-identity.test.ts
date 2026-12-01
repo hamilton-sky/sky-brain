@@ -16,7 +16,7 @@ import {
   decodeJwt,
   signInAndGetToken,
 } from "../mcp/test/flow.ts";
-import { bindHat, createHat } from "./hats.ts";
+import { bindHat, createHat } from "@sky-brain/board/agents/hats";
 
 let db: Db;
 let server: AuthTestServer;

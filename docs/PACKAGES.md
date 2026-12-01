@@ -53,11 +53,11 @@ packages/kernel      actor, guards (incl. secret scan), scope, http helpers, run
       ▲
 packages/memory      entries, versions, comments, packet
       ▲
-packages/board       goals, tasks, projects, goal documents, devices
+packages/board       goals, tasks, projects, goal documents, devices, agents (Keepers, profiles, identities)
       ▲
 packages/approvals   approval requests and web push
       ▲
-apps/server          auth, agents, MCP, config, app wiring, Vercel entry, migrate CLI
+apps/server          auth, MCP, config, app wiring, Vercel entry, migrate CLI
 apps/web             React app; talks to the server over HTTP only
 ```
 
@@ -74,8 +74,13 @@ Each arrow means "may import". Nothing imports upward.
   its Express router. They receive a db handle and an actor; they never read environment
   variables or open a connection. Auth, MCP and sign-in stay out of them.
 - **`apps/server`.** Reads the environment, opens the database, signs people in, registers MCP
-  tools (and later the book's `defineTool` registry) and mounts the routers. Agents stay here
-  because they are about who is connected, which is auth's job.
+  tools (and later the book's `defineTool` registry) and mounts the routers. Its `agents/`
+  folder keeps only `/me` (it uses MCP's `whoami`) and the app tests for agents and Keepers.
+- **Agents live in one place** (SOLID review step 7). The Keepers (`board/keepers/`) and the
+  agents they work beside, profiles, identities (hats) and the roster (`board/agents/`), are one
+  feature in `packages/board`. They stay in board, not in a package of their own, because a
+  goal's archive queues a Keeper job, and the agent code reads only board and memory tables.
+  `board/agents/agents.test.ts` checks profiles and identities without the app.
 
 ## Tests
 
@@ -89,7 +94,8 @@ Each arrow means "may import". Nothing imports upward.
   (`seedWorkspace` with its default memories, `seedEntry`) and `@sky-brain/board/test-seeds`
   (`seedGoal`, `seedTask`). `testing/harness.ts` and `task-seeds.ts` re-export them for app tests.
   The audit, schema, scope and tasks-schema tests run in their packages; `board/tasks/use-cases.test.ts`
-  drives claim, renew and done without the app.
+  drives claim, renew and done without the app, and `board/agents/agents.test.ts` profiles and
+  identities.
 - CI runs every package; locally `pnpm --filter <package> test` runs one.
 
 ## Border rules

@@ -9,7 +9,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
-import { roleCard, type RoleCard } from "../agents/agent-roster.ts";
+import { roleCard, type RoleCard } from "@sky-brain/board/agents/agent-roster";
 import { READ } from "./tool-result.ts";
 import type { AppSigning } from "./role-signing.ts";
 

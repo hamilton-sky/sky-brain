@@ -8,7 +8,7 @@ import { HatSlugSchema } from "@sky-brain/shared/hats";
 import { eq } from "drizzle-orm";
 import type { Db } from "@sky-brain/db/client";
 import { hats } from "@sky-brain/db/schema";
-import { hatsOwnedBy } from "../agents/agent-roster.ts";
+import { hatsOwnedBy } from "@sky-brain/board/agents/agent-roster";
 import { refusing, type Run } from "./core.ts";
 
 /** The `identity` argument every memory tool takes (and `hat`, its old name). */

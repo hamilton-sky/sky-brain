@@ -3,7 +3,7 @@
 import type { Actor, AgentProfileRef, HatRef } from "@sky-brain/shared/actor";
 import type { AgentMenu } from "@sky-brain/shared/agents";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { agentMenu } from "../agents/agent-roster.ts";
+import { agentMenu } from "@sky-brain/board/agents/agent-roster";
 import { and, asc, eq } from "drizzle-orm";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
