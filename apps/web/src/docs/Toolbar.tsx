@@ -2,6 +2,7 @@
 // code, lists, quote and link, like Pathly's editor. Buttons keep the textarea's focus and
 // selection (mouse down is prevented), then hand a transform to the editor.
 import type { ReactNode } from "react";
+import { useT, type Key } from "../i18n/index.ts";
 import {
   insertLink,
   toggleInline,
@@ -15,7 +16,7 @@ export type Transform = (text: string, selStart: number, selEnd: number) => Edit
 
 interface Tool {
   key: string;
-  label: string;
+  label: Key;
   icon: ReactNode;
   run: Transform;
 }
@@ -28,21 +29,21 @@ const inline =
 
 const GROUPS: Tool[][] = [
   [
-    { key: "h1", label: "Large heading", icon: "H1", run: line("h1") },
-    { key: "h2", label: "Heading", icon: "H2", run: line("h2") },
-    { key: "h3", label: "Small heading", icon: "H3", run: line("h3") },
+    { key: "h1", label: "fmt.h1", icon: "H1", run: line("h1") },
+    { key: "h2", label: "fmt.h2", icon: "H2", run: line("h2") },
+    { key: "h3", label: "fmt.h3", icon: "H3", run: line("h3") },
   ],
   [
-    { key: "b", label: "Bold (Ctrl+B)", icon: <b>B</b>, run: inline("bold") },
-    { key: "i", label: "Italic (Ctrl+I)", icon: <i>I</i>, run: inline("italic") },
-    { key: "s", label: "Strikethrough", icon: <s>S</s>, run: inline("strike") },
-    { key: "c", label: "Code", icon: <code>{"</>"}</code>, run: inline("code") },
+    { key: "b", label: "fmt.bold", icon: <b>B</b>, run: inline("bold") },
+    { key: "i", label: "fmt.italic", icon: <i>I</i>, run: inline("italic") },
+    { key: "s", label: "fmt.strike", icon: <s>S</s>, run: inline("strike") },
+    { key: "c", label: "fmt.code", icon: <code>{"</>"}</code>, run: inline("code") },
   ],
   [
-    { key: "ul", label: "Bulleted list", icon: "•", run: line("ul") },
-    { key: "ol", label: "Numbered list", icon: "1.", run: line("ol") },
-    { key: "q", label: "Quote", icon: "❝", run: line("quote") },
-    { key: "a", label: "Link (Ctrl+K)", icon: "🔗", run: insertLink },
+    { key: "ul", label: "fmt.ul", icon: "•", run: line("ul") },
+    { key: "ol", label: "fmt.ol", icon: "1.", run: line("ol") },
+    { key: "q", label: "fmt.quote", icon: "❝", run: line("quote") },
+    { key: "a", label: "fmt.link", icon: "🔗", run: insertLink },
   ],
 ];
 
@@ -57,8 +58,9 @@ export function Toolbar(props: {
   onApply: (run: Transform) => void;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
-    <div className="fmt-bar" role="toolbar" aria-label="Formatting">
+    <div className="fmt-bar" role="toolbar" aria-label={t("fmt.label")}>
       {GROUPS.map((group, g) => (
         <span key={g} className="fmt-group">
           {group.map((tool) => (
@@ -66,8 +68,8 @@ export function Toolbar(props: {
               key={tool.key}
               type="button"
               className={`fmt fmt-${tool.key}`}
-              title={tool.label}
-              aria-label={tool.label}
+              title={t(tool.label)}
+              aria-label={t(tool.label)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => props.onApply(tool.run)}
             >

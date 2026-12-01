@@ -2,17 +2,19 @@
 // `wide` shows its label beside the icon; otherwise it is a small icon button named by its label.
 import { Button } from "panel-frame-ui";
 import { useEffect, useState } from "react";
+import { useT } from "../i18n/index.ts";
 
 export function CopyButton(props: {
   label: string;
   text: () => string;
   wide?: boolean;
 }) {
+  const t = useT();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => {
     if (state === "idle") return;
-    const t = setTimeout(() => setState("idle"), 1500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setState("idle"), 1500);
+    return () => clearTimeout(timer);
   }, [state]);
   const copy = () => {
     const clipboard = navigator.clipboard as Clipboard | undefined;
@@ -23,7 +25,11 @@ export function CopyButton(props: {
     );
   };
   const said =
-    state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : null;
+    state === "copied"
+      ? t("copy.copied")
+      : state === "failed"
+        ? t("copy.failed")
+        : null;
   return (
     <Button
       variant="quiet"
@@ -42,7 +48,7 @@ export function CopyButton(props: {
           </>
         )}
       </svg>
-      {props.wide && <span>{said ?? "Copy all"}</span>}
+      {props.wide && <span>{said ?? t("copy.all")}</span>}
     </Button>
   );
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n/index.ts";
 import { describeBulk, runBulk } from "./bulk.ts";
 import { summaryOf } from "./GoalTile.tsx";
 import {
@@ -129,8 +130,13 @@ describe("runBulk", () => {
     });
     expect(seen).toEqual([a.id, b.id, c.id]);
     expect(r.done).toBe(2);
-    expect(describeBulk("approve", r)).toBe(
+    const t = translator("en");
+    const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
+    expect(describeBulk("approve", r, t, text)).toBe(
       'Approved 2 goals. 1 could not be approved. "B": It is held.',
+    );
+    expect(describeBulk("cancel", r, translator("he"), text)).toBe(
+      'שתי מטרות נדחו. אחת לא נדחתה. "B": It is held.',
     );
   });
 });

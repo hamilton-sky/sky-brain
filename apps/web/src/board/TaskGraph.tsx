@@ -13,7 +13,7 @@ import {
 } from "react";
 import type { Task } from "../api.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
-import { STEP_LABEL } from "./stepLabel.ts";
+import { useT, type Key } from "../i18n/index.ts";
 import {
   clampScale,
   edgePath,
@@ -27,11 +27,11 @@ import {
 import "./task-graph.css";
 
 const ORIENT_KEY = "sky-brain.diagram-orient";
-const ORIENTS = [
-  ["vertical", "Down"],
-  ["horizontal", "Across"],
-  ["snake", "Compact"],
-] as const;
+const ORIENTS: [GraphOrient, Key][] = [
+  ["vertical", "graph.down"],
+  ["horizontal", "graph.across"],
+  ["snake", "graph.compact"],
+];
 
 function rememberedOrient(): GraphOrient {
   try {
@@ -46,6 +46,7 @@ export function TaskGraph(props: {
   tasks: Task[];
   renderTask: (task: Task, index: number) => ReactNode;
 }) {
+  const t = useT();
   const [orient, setOrient] = useState<GraphOrient>(rememberedOrient);
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState<Record<string, Pt>>({});
@@ -172,7 +173,7 @@ export function TaskGraph(props: {
     <div className="tg">
       <div className="tg-head">
         <ViewSwitch
-          label="Layout"
+          label={t("graph.layout")}
           value={orient}
           onChange={(v) => {
             setOrient(v);
@@ -182,7 +183,7 @@ export function TaskGraph(props: {
               // Storage may be refused; the layout still changes.
             }
           }}
-          views={ORIENTS}
+          views={ORIENTS.map(([v, key]) => [v, t(key)])}
         />
         <span className="tg-hint">Tap a task to open it</span>
       </div>
@@ -253,7 +254,11 @@ export function TaskGraph(props: {
               data-picked={picked === n.id}
               data-dim={lit !== null && !lit.has(n.id)}
               aria-pressed={picked === n.id}
-              aria-label={`Task ${n.index}: ${n.task.title}, ${STEP_LABEL[n.task.status]}`}
+              aria-label={t("graph.task", {
+                n: n.index,
+                title: n.task.title,
+                status: t(`status.${n.task.status}`),
+              })}
               title={n.task.title}
               style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
               onPointerDown={(e) => nodeDown(e, n)}
@@ -280,12 +285,16 @@ export function TaskGraph(props: {
           <button
             type="button"
             onClick={() => zoom(1 / 1.2)}
-            aria-label="Zoom out"
+            aria-label={t("graph.zoomOut")}
           >
             −
           </button>
           <span>{Math.round(view.scale * 100)}%</span>
-          <button type="button" onClick={() => zoom(1.2)} aria-label="Zoom in">
+          <button
+            type="button"
+            onClick={() => zoom(1.2)}
+            aria-label={t("graph.zoomIn")}
+          >
             +
           </button>
           <button
@@ -294,14 +303,16 @@ export function TaskGraph(props: {
               setMoved({});
               fit();
             }}
-            aria-label="Fit and tidy"
+            aria-label={t("graph.fitTidy")}
           >
-            Fit
+            {t("graph.fit")}
           </button>
         </div>
         <div className="tg-legend" aria-hidden="true">
-          <i className="done" /> done <i className="in_progress" /> running{" "}
-          <i className="pending" /> waiting <i className="failed" /> failed
+          <i className="done" /> {t("status.done")}{" "}
+          <i className="in_progress" /> {t("graph.running")}{" "}
+          <i className="pending" /> {t("graph.waiting")}{" "}
+          <i className="failed" /> {t("status.failed")}
         </div>
       </div>
       {pickedNode && props.renderTask(pickedNode.task, pickedNode.index - 1)}

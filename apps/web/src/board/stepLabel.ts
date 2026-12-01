@@ -1,4 +1,5 @@
-// What each task state is called on the Board (the goal dialog and the copied text).
+// What each task state is called in the copied text, which goes into agents' prompts and so stays
+// English (D78); the Board itself names states from the catalog (`status.<state>`).
 import type { TaskStatus } from "../api.ts";
 
 export const STEP_LABEL: Record<TaskStatus, string> = {

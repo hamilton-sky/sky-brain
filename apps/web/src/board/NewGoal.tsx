@@ -3,11 +3,13 @@ import { TextField } from "panel-frame-ui";
 import { useState } from "react";
 import { api } from "../api.ts";
 import { FormFooter, useFormSubmit } from "../FormFooter.tsx";
+import { useT } from "../i18n/index.ts";
 
 export function NewGoal(props: {
   projectId: string;
   onDone: (created: boolean) => void;
 }) {
+  const t = useT();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const { busy, error, submit } = useFormSubmit();
@@ -23,7 +25,7 @@ export function NewGoal(props: {
       }
     >
       <TextField
-        label="Title"
+        label={t("newGoal.title")}
         autoFocus
         required
         maxLength={200}
@@ -31,7 +33,7 @@ export function NewGoal(props: {
         onChange={(e) => setTitle(e.target.value)}
       />
       <label className="pf-field">
-        <span className="pf-field-label">What done looks like</span>
+        <span className="pf-field-label">{t("newGoal.done")}</span>
         <textarea
           className="pf-input"
           rows={4}
@@ -39,12 +41,10 @@ export function NewGoal(props: {
           onChange={(e) => setBody(e.target.value)}
         />
       </label>
-      <p className="muted small">
-        It starts as a draft. Add tasks with Claude, then approve it here.
-      </p>
+      <p className="muted small">{t("newGoal.note")}</p>
       <FormFooter
         error={error}
-        submitLabel="Create draft"
+        submitLabel={t("newGoal.create")}
         disabled={busy || !title.trim()}
         onCancel={() => props.onDone(false)}
       />

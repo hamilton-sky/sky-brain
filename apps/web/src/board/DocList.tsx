@@ -2,13 +2,15 @@
 // Open reads one full screen, Remove takes it off the goal (the document itself stays).
 import { Badge, Button } from "panel-frame-ui";
 import type { EntryTrust, GoalDocument } from "../api.ts";
+import { useT } from "../i18n/index.ts";
 
 type Tone = "neutral" | "success" | "warning" | "danger" | "accent";
-export const TRUST_BADGE: Record<EntryTrust, { tone: Tone; label: string }> = {
-  proposed: { tone: "warning", label: "proposed" },
-  approved: { tone: "success", label: "kept" },
-  rejected: { tone: "neutral", label: "rejected" },
-  quarantined: { tone: "danger", label: "held" },
+/** The badge tone of each trust; its name is `trust.<trust>` in the catalog. */
+export const TRUST_TONE: Record<EntryTrust, Tone> = {
+  proposed: "warning",
+  approved: "success",
+  rejected: "neutral",
+  quarantined: "danger",
 };
 
 export const DOC_ICON = (
@@ -24,13 +26,13 @@ export function DocList(props: {
   onOpen: (entryId: string) => void;
   onRemove: (entryId: string) => void;
 }) {
+  const t = useT();
   if (props.docs.length === 0) return null;
   return (
-    <section className="docs" aria-label="Documents">
-      <h3 className="docs-h">Documents</h3>
+    <section className="docs" aria-label={t("docs.title")}>
+      <h3 className="docs-h">{t("docs.title")}</h3>
       <ul className="doc-list">
         {props.docs.map((d) => {
-          const trust = TRUST_BADGE[d.trust];
           return (
             <li key={d.entry_id} className="doc">
               <button
@@ -40,12 +42,12 @@ export function DocList(props: {
               >
                 {DOC_ICON}
                 <span className="doc-title">{d.title}</span>
-                <Badge tone={trust.tone}>{trust.label}</Badge>
+                <Badge tone={TRUST_TONE[d.trust]}>
+                  {t(`trust.${d.trust}`)}
+                </Badge>
               </button>
               <p className="doc-sum">
-                {d.trust === "quarantined"
-                  ? "Held: open it and read it before trusting it."
-                  : d.summary}
+                {d.trust === "quarantined" ? t("docs.held") : d.summary}
               </p>
               <span className="doc-row">
                 <Button
@@ -53,7 +55,7 @@ export function DocList(props: {
                   className="small-button"
                   onClick={() => props.onOpen(d.entry_id)}
                 >
-                  Open
+                  {t("docs.open")}
                 </Button>
                 <Button
                   variant="secondary"
@@ -61,7 +63,7 @@ export function DocList(props: {
                   disabled={props.busy}
                   onClick={() => props.onRemove(d.entry_id)}
                 >
-                  Remove
+                  {t("docs.remove")}
                 </Button>
               </span>
             </li>

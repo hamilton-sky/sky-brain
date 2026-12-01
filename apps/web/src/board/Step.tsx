@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { api, type Task } from "../api.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { taskText } from "./copyText.ts";
-import { STEP_LABEL } from "./stepLabel.ts";
+import { useT } from "../i18n/index.ts";
 
 export function Step(props: {
   task: Task;
@@ -19,25 +19,26 @@ export function Step(props: {
   defaultOpen?: boolean;
 }) {
   const { task } = props;
+  const t = useT();
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const detailsId = useId();
   const deps = task.depends_on
-    .map((id) => props.all.findIndex((t) => t.id === id))
+    .map((id) => props.all.findIndex((other) => other.id === id))
     .filter((i) => i >= 0)
     .map((i) => `#${i + 1}`);
   const where =
     task.files === null
-      ? "any file"
+      ? t("step.anyFile")
       : task.files.length > 0
         ? task.files.join(", ")
-        : "no files";
+        : t("step.noFiles");
   const detail = [
-    deps.length > 0 ? `after ${deps.join(", ")}` : null,
+    deps.length > 0 ? t("step.after", { list: deps.join(", ") }) : null,
     where,
     task.attempts > 0
-      ? `attempt ${task.attempts} of ${task.max_attempts}`
+      ? t("step.attempt", { n: task.attempts, max: task.max_attempts })
       : null,
-    task.holder ? `held by ${task.holder.actor}` : null,
+    task.holder ? t("step.heldBy", { who: task.holder.actor }) : null,
   ].filter(Boolean);
   return (
     <li className={`step ${task.status}${open ? " open" : ""}`}>
@@ -58,8 +59,12 @@ export function Step(props: {
             </span>
             {task.title}
           </button>
-          {task.status !== "done" && <Badge>{STEP_LABEL[task.status]}</Badge>}
-          {!task.pinned && <Badge tone="warning">not approved</Badge>}
+          {task.status !== "done" && (
+            <Badge>{t(`status.${task.status}`)}</Badge>
+          )}
+          {!task.pinned && (
+            <Badge tone="warning">{t("step.notApproved")}</Badge>
+          )}
         </div>
         {open && (
           <div id={detailsId} className="step-details">
@@ -70,20 +75,20 @@ export function Step(props: {
         {task.fail_reason && <Alert tone="error">{task.fail_reason}</Alert>}
         {task.quarantined_because && (
           <Alert tone="warning" className="row">
-            <span>Held: {task.quarantined_because}.</span>
+            <span>{t("step.held", { why: task.quarantined_because })}</span>
             <Button
               variant="secondary"
               className="small-button"
               disabled={props.busy}
               onClick={() => props.act(() => api.releaseTaskText(task.id))}
             >
-              Release
+              {t("goal.release")}
             </Button>
           </Alert>
         )}
       </div>
       <CopyButton
-        label={`Copy task ${props.index + 1}`}
+        label={t("step.copy", { n: props.index + 1 })}
         text={() => taskText(task, props.index, props.all)}
       />
     </li>
