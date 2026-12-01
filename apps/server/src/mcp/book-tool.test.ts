@@ -1,4 +1,4 @@
-// The book of this brain over MCP (BOOK.md 11 step 1): server instructions in `initialize`, the
+// The book of this brain over MCP: server instructions in `initialize`, the
 // `book` and `context` tools listed, every description with "Use when", the contents with a live
 // "Your brain now", a chapter found by tool name, and the chapters in step with docs/vision/book.
 import { readdirSync, readFileSync } from "node:fs";

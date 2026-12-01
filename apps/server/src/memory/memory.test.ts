@@ -1,4 +1,4 @@
-// The memory core, step 1 (BUILD-PLAN step 1 exit test): every write path's allowed and refused
+// The memory core: every write path's allowed and refused
 // case. An agent cannot approve, change a kind, write About me or a Notebook, or edit in place;
 // an agent write without a summary is refused; another brain cannot read.
 import type { Actor } from "@sky-brain/shared/actor";

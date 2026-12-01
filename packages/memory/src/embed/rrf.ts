@@ -1,4 +1,4 @@
-// Reciprocal Rank Fusion (BUILD-PLAN step 4): merges ranked lists by position alone, so word
+// Reciprocal Rank Fusion: merges ranked lists by position alone, so word
 // scores and vector distances never have to be put on one scale. score = sum of 1 / (k + rank).
 
 /** The usual constant (Cormack et al. 2009); larger k flattens the head of each list. */

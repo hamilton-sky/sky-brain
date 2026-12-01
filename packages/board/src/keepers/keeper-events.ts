@@ -1,4 +1,4 @@
-// The Keepers' subscriptions to domain events (D60, D65; SOLID review step 4): a capture may wake
+// The Keepers' subscriptions to domain events (D60, D65): a capture may wake
 // the Secretary, entries kept in Long-term memory the Librarian, a goal's last done task the Coach
 // and the Librarian. A queued job that waits for the person's Approve answers `keeper_asked`,
 // which pushes to their phone through `notify` (approvals' web push, passed in by the app).

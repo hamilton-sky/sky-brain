@@ -1,7 +1,7 @@
-// Memory use cases behind `/api/v1/memories`, `/api/v1/entries` and the memory tools (BUILD-PLAN
-// step 1): list memories, capture, search, the context packet, read one entry, and comment; and the
-// person-only writes (create a memory, revise, approve, reject, resolve or delete a comment), each
-// of which asks the policy first (kernel/policy).
+// Memory use cases behind `/api/v1/memories`, `/api/v1/entries` and the memory tools: list
+// memories, capture, search, the context packet, read one entry, and comment; and the person-only
+// writes (create a memory, revise, approve, reject, resolve or delete a comment), each of which
+// asks the policy first (kernel/policy).
 import type { CommentCreateRequest } from "@sky-brain/shared/comments";
 import type {
   CaptureRequest,

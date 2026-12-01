@@ -1,4 +1,4 @@
-// Thin step 2 (BUILD-PLAN step 2, CLAUDE.md hard rule 7): the context packet `claim` returns and
+// The context packet (CLAUDE.md hard rule 7) that `claim` returns and
 // the lessons `done` proposes. The packet is fenced quoted data; only approved entries are
 // ground truth; quarantined, rejected and other-workspace text never appears. Lessons land in
 // the task's Inbox as proposed, in the done transaction.

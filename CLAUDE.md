@@ -31,6 +31,8 @@ These come from the security review behind the plan. Do not weaken them.
 - TypeScript, strict mode. One file, one concern. Keep files under 400 lines; split before
   adding to a big file.
 - Shared types and zod schemas live in `packages/shared`. Do not copy them.
+- A comment states the rule the code keeps. Cite a decision as `(D47)`; leave the history (which
+  plan step built it, what it replaced) to `docs/DECISIONS.md` and git.
 - Tests: Vitest, with PGlite for the database. A change to permissions or trust rules needs a
   test for the allowed case and for the refused case.
 

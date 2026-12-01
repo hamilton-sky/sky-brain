@@ -1,4 +1,4 @@
-// `/api/v1/memories` and `/api/v1/entries` (BUILD-PLAN step 1). Reads, capture and comments are
+// `/api/v1/memories` and `/api/v1/entries`. Reads, capture and comments are
 // use cases in entry-use-cases.ts; this router parses the request and sends the answer. Check order: actor, body and
 // verb (app; run tokens have no verb for these routes, so they are refused); humans only
 // (create memory, revise, approve, reject); the write rate limit; request shape and size caps;

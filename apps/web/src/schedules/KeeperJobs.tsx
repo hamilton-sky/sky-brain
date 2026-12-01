@@ -1,5 +1,5 @@
 // The Keepers' jobs on their own page (D77). Each Keeper's jobs are tasks under its standing goal
-// in the built-in Keepers project (D60), which the Board no longer lists. Here each Keeper card
+// in the built-in Keepers project (D60), which the Board does not list. Here each Keeper card
 // shows a jobs line and a "Jobs" button that opens the standing goal's job list.
 import { Button } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";

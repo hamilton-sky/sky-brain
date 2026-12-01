@@ -1,4 +1,4 @@
-// Who may do what, in one place (SOLID review step 3; CLAUDE.md hard rule 3). Use cases ask the
+// Who may do what, in one place (CLAUDE.md hard rule 3). Use cases ask the
 // policy instead of reading `actor.kind` or a member role themselves, so the list of what only a
 // person may do lives here and per-agent permissions (D25) have one home later.
 import type { Actor } from "@sky-brain/shared/actor";

@@ -178,7 +178,7 @@ async function newlyReady(
 }
 
 /**
- * The lessons a finished task proposes (BUILD-PLAN step 2): each a capture into the default
+ * The lessons a finished task proposes: each a capture into the default
  * Inbox of the task's workspace, topic `lesson`, pointing at the task. In the done
  * transaction, so a lesson that is refused (a secret, a missing summary) refuses the report.
  */

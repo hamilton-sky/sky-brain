@@ -1,4 +1,4 @@
-// "Use when" and "Pitfalls" for every tool (BOOK.md 11 step 1), written into each tool's
+// "Use when" and "Pitfalls" for every tool, written into each tool's
 // description at registration. The first bench run (25 Nov) showed these alone fix the traps
 // today's descriptions fall into: writing Self-memory, claiming an approval, offering a delete.
 import type { McpServer } from "@modelcontextprotocol/server";

@@ -1,4 +1,4 @@
-// The memory core, thin step 1 (docs/vision/schema/MEMORY-SCHEMA.md, BUILD-PLAN step 1): the
+// The memory core (docs/vision/schema/MEMORY-SCHEMA.md): the
 // enums, the strict request schemas and size caps of the entries and memories routes, and the
 // wire `Memory` and `Entry`.
 import { z } from "zod";
@@ -291,7 +291,7 @@ export const ContextQuerySchema = z.strictObject({
 });
 export type ContextQuery = z.infer<typeof ContextQuerySchema>;
 
-/** The context packet's budget (BUILD-PLAN step 2): a few chunks with pointers, never a dump. */
+/** The context packet's budget: a few chunks with pointers, never a dump. */
 export const PACKET_CAPS = {
   /** How you work here: the caller's approved procedural entries (D54). */
   skills: 5,
