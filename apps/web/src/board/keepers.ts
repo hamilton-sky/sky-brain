@@ -10,21 +10,12 @@ import type { Goal, Project } from "../api.ts";
 
 const KEEPERS_SLUG = "keepers";
 
+/** The server's English goal-title prefixes, matched as written whatever the page's language. */
 const KEEPER_LABEL: Record<KeeperSlug, string> = {
   secretary: "Secretary",
   librarian: "Librarian",
   coach: "Coach",
   consolidator: "Consolidator",
-};
-
-/** One line on what each Keeper does (the Board and the Schedules page). */
-export const JOB_LINE: Record<KeeperSlug, string> = {
-  secretary: "Types and routes new Inbox items, then sends you one approval.",
-  librarian: "Files what you keep, and done goals, into Long-term memory.",
-  coach:
-    "Debriefs finished goals and proposes better instructions for each agent.",
-  consolidator:
-    "Turns recent episodes into facts and habits: your nightly Digest.",
 };
 
 export const isKeepersProject = (p: Pick<Project, "slug">): boolean =>
@@ -82,13 +73,14 @@ export function keeperState(
   return mode === "auto" ? "on" : "ask";
 }
 
-export const STATE_BADGE: Record<
+/** The badge tone for each state; its words are `keeperState.<state>` in the catalog. */
+export const STATE_TONE: Record<
   KeeperState,
-  { tone: "success" | "accent" | "neutral" | "warning"; label: string }
+  "success" | "accent" | "neutral" | "warning"
 > = {
-  on: { tone: "success", label: "On" },
-  ask: { tone: "accent", label: "Asks you first" },
-  paused: { tone: "warning", label: "Paused" },
-  off: { tone: "neutral", label: "Off" },
-  "not-on": { tone: "warning", label: "Not turned on" },
+  on: "success",
+  ask: "accent",
+  paused: "warning",
+  off: "neutral",
+  "not-on": "warning",
 };

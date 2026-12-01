@@ -1,10 +1,22 @@
 // The Keepers page (D65, D77; once "Schedules"): the heartbeat's health, and one card per Keeper with its mode (Ask
 // me, On its own, Off), its schedule, its last and next run, and the jobs waiting for the
 // person's Approve. sky-brain never runs a Keeper: the person's routine picks jobs up, a few times a day.
-import { Alert, Badge, Button, Card, Dialog, Skeleton } from "panel-frame-ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Skeleton,
+  useLocale,
+} from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import type { KeeperMode, Schedule } from "@sky-brain/shared/keeper-schedule";
-import { JOB_LINE, keeperState, STATE_BADGE } from "../board/keepers.ts";
+import { keeperState, STATE_TONE } from "../board/keepers.ts";
+import { useErrorText } from "../i18n/errors.ts";
+import { useT } from "../i18n/index.ts";
+import { roleName } from "../i18n/names.ts";
+import { useDateTime } from "../i18n/time.ts";
 import {
   KeeperJobsDialog,
   KeeperJobsRow,
@@ -13,61 +25,62 @@ import {
 } from "./KeeperJobs.tsx";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { keepersApi, type KeepersView, type KeeperWire } from "./keepersApi.ts";
-import { formatWhen, ScheduleEditor } from "./ScheduleEditor.tsx";
+import { ScheduleEditor } from "./ScheduleEditor.tsx";
+import { formatWhen, scheduleText } from "./scheduleText.ts";
 import "./schedules.css";
 
-const MODES = [
-  ["ask", "Ask me"],
-  ["auto", "On its own"],
-  ["off", "Off"],
-] as const;
+const MODES: KeeperMode[] = ["ask", "auto", "off"];
 
-const MODE_HINT: Record<KeeperMode, string> = {
-  ask: "Each run waits for your Approve here. You get at most 3 alerts a day, none at night.",
-  auto: "Runs without asking. It still only proposes: every change comes to you as an approval.",
-  off: "Never runs, and nothing is queued for it.",
-};
-
+/** An agent reads this, so it stays English in every language. */
 const ROUTINE = `Four times a day (03:05, 08:05, 13:05, 18:05): call the sky-brain tool keeper_heartbeat. For each job in "ready", claim it with claim_task, follow the book recipe its body names, and report it with report_task. If nothing is ready, stop. Never approve anything: jobs waiting for me stay waiting.`;
 
 /** The routine runs about every 5 hours (9 overnight), so 10 hours without a check-in is stale. */
 const STALE_MS = 10 * 3_600_000;
 
 function Heartbeat({ at }: { at: string | null }) {
+  const t = useT();
+  const dateTime = useDateTime();
   const [open, setOpen] = useState(false);
   const stale = at !== null && Date.now() - +new Date(at) > STALE_MS;
   const tone = at === null ? "warning" : stale ? "danger" : "success";
-  const text =
+  const status =
     at === null
-      ? "Not set up yet"
+      ? t("keepers.notSetUp")
       : stale
-        ? `Last check-in ${new Date(at).toLocaleString()}: it may have stopped`
-        : `Checked in ${new Date(at).toLocaleTimeString()}`;
+        ? t("keepers.staleSince", { when: dateTime(at) })
+        : t("keepers.checkedIn", {
+            when: dateTime(at, { timeStyle: "short" }),
+          });
   return (
     <Card>
       <div className="section-head">
-        <h2>Heartbeat</h2>
+        <h2>{t("keepers.heartbeat")}</h2>
         <Badge tone={tone}>
-          {at === null ? "Never" : stale ? "Stale" : "Healthy"}
+          {t(
+            at === null
+              ? "keepers.never"
+              : stale
+                ? "keepers.stale"
+                : "keepers.healthy",
+          )}
         </Badge>
       </div>
-      <p className="muted">
-        {text}. A routine in Claude checks in four times a day, and runs the
-        jobs that are due.
-      </p>
+      <p className="muted">{t("keepers.heartbeatAbout", { status })}</p>
       <Button variant="secondary" onClick={() => setOpen(true)}>
-        Set up the heartbeat
+        {t("keepers.setUp")}
       </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
-        title="Set up the heartbeat"
-        description="Make a scheduled task in Claude (claude.ai or Claude Code) with the sky-brain connector that runs at 03:05, 08:05, 13:05 and 18:05, and paste this as its prompt."
+        title={t("keepers.setUp")}
+        description={t("keepers.setUpBody")}
       >
-        <pre className="routine">{ROUTINE}</pre>
+        <pre className="routine" dir="ltr">
+          {ROUTINE}
+        </pre>
         <div className="row">
           <Button onClick={() => void navigator.clipboard?.writeText(ROUTINE)}>
-            Copy
+            {t("keepers.copy")}
           </Button>
         </div>
       </Dialog>
@@ -82,8 +95,12 @@ function KeeperCard(props: {
   jobs: KeeperGoalsState;
 }) {
   const { k, timeZone, run, jobs } = props;
+  const t = useT();
+  const { language } = useLocale();
   const goal = jobs.standing[k.keeper];
-  const badge = STATE_BADGE[keeperState(goal, k.mode, k.paused)];
+  const state = keeperState(goal, k.mode, k.paused);
+  const name = roleName(k.keeper, k.name, t);
+  const when = (iso: string) => formatWhen(iso, timeZone, language);
   const [editing, setEditing] = useState(false);
   const save = (change: {
     mode?: KeeperMode;
@@ -93,17 +110,17 @@ function KeeperCard(props: {
   return (
     <Card className="keeper-card">
       <div className="section-head">
-        <h2>{k.name}</h2>
-        <Badge tone={badge.tone}>{badge.label}</Badge>
+        <h2>{name}</h2>
+        <Badge tone={STATE_TONE[state]}>{t(`keeperState.${state}`)}</Badge>
       </div>
-      <p className="muted">{JOB_LINE[k.keeper]}</p>
+      <p className="muted">{t(`keeper.${k.keeper}.job`)}</p>
       <ViewSwitch
-        label={`${k.name} mode`}
-        views={MODES}
+        label={t("keepers.modeLabel", { name })}
+        views={MODES.map((m) => [m, t(`keepers.mode.${m}`)])}
         value={k.mode}
         onChange={(mode) => save({ mode })}
       />
-      <p className="muted small">{MODE_HINT[k.mode]}</p>
+      <p className="muted small">{t(`keepers.modeHint.${k.mode}`)}</p>
       {editing ? (
         <ScheduleEditor
           schedule={k.schedule}
@@ -117,34 +134,38 @@ function KeeperCard(props: {
       ) : (
         <div className="row">
           <span>
-            {k.schedule_text}
-            {k.paused && <Badge tone="warning">Paused</Badge>}
+            {scheduleText(k.schedule, t, language)}
+            {k.paused && (
+              <Badge tone="warning">{t("keeperState.paused")}</Badge>
+            )}
           </span>
           <Button variant="quiet" onClick={() => setEditing(true)}>
-            Edit
+            {t("keepers.edit")}
           </Button>
           {k.mode !== "off" && (
             <Button variant="quiet" onClick={() => save({ paused: !k.paused })}>
-              {k.paused ? "Resume" : "Pause"}
+              {t(k.paused ? "keepers.resume" : "keepers.pause")}
             </Button>
           )}
         </div>
       )}
       <dl className="keeper-times small">
-        <dt>Last run</dt>
-        <dd>{k.last_run_at ? formatWhen(k.last_run_at, timeZone) : "Never"}</dd>
-        <dt>Next run</dt>
+        <dt>{t("keepers.lastRun")}</dt>
+        <dd>{k.last_run_at ? when(k.last_run_at) : t("keepers.never")}</dd>
+        <dt>{t("keepers.nextRun")}</dt>
         <dd>
           {k.next_run_at
-            ? formatWhen(k.next_run_at, timeZone)
-            : k.mode === "off" || k.paused
-              ? "Not planned"
-              : "When there is work"}
+            ? when(k.next_run_at)
+            : t(
+                k.mode === "off" || k.paused
+                  ? "keepers.notPlanned"
+                  : "keepers.whenWork",
+              )}
         </dd>
         {k.ready > 0 && (
           <>
-            <dt>Ready</dt>
-            <dd>{k.ready} approved, for the next check-in</dd>
+            <dt>{t("keepers.ready")}</dt>
+            <dd>{t("keepers.readyCount", { count: k.ready })}</dd>
           </>
         )}
       </dl>
@@ -153,13 +174,13 @@ function KeeperCard(props: {
         <div key={job.task_id} className="row waiting-job">
           <span>{job.title}</span>
           <Button onClick={() => run(keepersApi.approve(job.task_id))}>
-            Approve
+            {t("keepers.approve")}
           </Button>
           <Button
             variant="quiet"
             onClick={() => run(keepersApi.skip(job.task_id))}
           >
-            Skip
+            {t("keepers.skip")}
           </Button>
         </div>
       ))}
@@ -171,7 +192,8 @@ export function Schedules({ goal }: { goal?: string | undefined }) {
   const jobs = useKeeperGoals(goal);
   const { reload } = jobs;
   const [view, setView] = useState<KeepersView | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const errorText = useErrorText();
   const run = useCallback(
     (p: Promise<KeepersView>) => {
       p.then(
@@ -180,7 +202,7 @@ export function Schedules({ goal }: { goal?: string | undefined }) {
           setView(v);
           reload();
         },
-        (e: Error) => setError(e.message),
+        (e: unknown) => setError(e),
       );
     },
     [reload],
@@ -198,15 +220,15 @@ export function Schedules({ goal }: { goal?: string | undefined }) {
   }, [run]);
 
   if (!view) {
-    return error ? (
-      <Alert tone="error">{error}</Alert>
+    return error != null ? (
+      <Alert tone="error">{errorText(error)}</Alert>
     ) : (
       <Skeleton className="loading" />
     );
   }
   return (
     <div className="schedules">
-      {error && <Alert tone="error">{error}</Alert>}
+      {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <Heartbeat at={view.heartbeat_at} />
       {view.keepers.map((k) => (
         <KeeperCard

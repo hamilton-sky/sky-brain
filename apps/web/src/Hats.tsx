@@ -8,22 +8,10 @@ import { QuickAdd } from "./QuickAdd.tsx";
 import { api, type Hat } from "./api.ts";
 import { useT } from "./i18n/index.ts";
 import { useErrorText } from "./i18n/errors.ts";
+import { toSlug } from "./identitySlug.ts";
 
 /** Quick-add identities; their name and line are `identity.<slug>` in the catalog. */
 const EXAMPLES = ["family", "work", "friends", "health"] as const;
-
-/**
- * The identity's id from its name. A name with no Latin letters (Hebrew, Arabic, Russian) gets
- * a made-up id, since ids are lowercase Latin (hats_slug_format).
- */
-export function toSlug(name: string, made = Date.now()): string {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  return slug || (name.trim() ? `identity-${made.toString(36)}` : "");
-}
 
 export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
   const [adding, setAdding] = useState(false);

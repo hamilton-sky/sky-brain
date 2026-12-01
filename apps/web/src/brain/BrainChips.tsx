@@ -1,16 +1,18 @@
 // Two small pieces of the brain view: the hat lens chips over the Focus drawing, and the list
 // that names each connection when Connections is on (the drawing numbers its arrows to match).
 import type { FocusHat } from "./focusModel.ts";
+import { useT } from "../i18n/index.ts";
 import { FLOWS } from "./brainOverlay.ts";
-import { PART_NAMES } from "./brainData.ts";
+import { partName } from "./brainText.ts";
 
 export function HatLens(props: {
   hats: FocusHat[];
   lens: string | null;
   onLens: (id: string | null) => void;
 }) {
+  const t = useT();
   return (
-    <div className="fp-lens" aria-label="Identity lens">
+    <div className="fp-lens" aria-label={t("focus.lens")}>
       {[null, ...props.hats].map((h) => (
         <button
           key={h?.id ?? "all"}
@@ -20,7 +22,7 @@ export function HatLens(props: {
           onClick={() => props.onLens(h?.id ?? null)}
         >
           {h && <i aria-hidden="true" style={{ background: h.hue }} />}
-          {h ? h.name : "All identities"}
+          {h ? h.name : t("focus.allIdentities")}
         </button>
       ))}
     </div>
@@ -28,15 +30,16 @@ export function HatLens(props: {
 }
 
 export function ConnectionList() {
+  const t = useT();
   return (
     <div className="bv-panel-body bv-flows">
-      <h3>How the parts connect</h3>
+      <h3>{t("about.connect")}</h3>
       <ol>
         {FLOWS.map((f, i) => (
           <li key={i}>
-            <b className={`part-${f.from}`}>{PART_NAMES[f.from]}</b> →{" "}
-            <b className={`part-${f.to}`}>{PART_NAMES[f.to]}</b>
-            <small>{f.label}</small>
+            <b className={`part-${f.from}`}>{partName(f.from, t)}</b> →{" "}
+            <b className={`part-${f.to}`}>{partName(f.to, t)}</b>
+            <small>{t(f.label)}</small>
           </li>
         ))}
       </ol>

@@ -16,7 +16,7 @@ function errorKey(err: unknown): Key | null {
   return code && isKey(key) ? key : null;
 }
 
-export function errorText(err: unknown, language: string, t: T): string {
+function errorText(err: unknown, language: string, t: T): string {
   const message = err instanceof Error ? err.message : String(err);
   if (language.split("-")[0] === "en") return message;
   const key = errorKey(err);

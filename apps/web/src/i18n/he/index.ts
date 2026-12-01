@@ -6,8 +6,11 @@ import { agents } from "./agents.ts";
 import { app } from "./app.ts";
 import { approvals } from "./approvals.ts";
 import { board } from "./board.ts";
+import { brain } from "./brain.ts";
 import { common } from "./common.ts";
 import { docs } from "./docs.ts";
+import { guide } from "./guide.ts";
+import { keepers } from "./keepers.ts";
 import { memory } from "./memory.ts";
 import { settings } from "./settings.ts";
 import { shell } from "./shell.ts";
@@ -20,6 +23,9 @@ export const he: MessageCatalog<Key> = {
   ...approvals,
   ...agents,
   ...docs,
+  ...keepers,
+  ...brain,
+  ...guide,
   ...settings,
   ...memory,
 };

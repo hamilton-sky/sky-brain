@@ -145,6 +145,7 @@ export const board: MessageCatalog<BoardKey> = {
   "copy.copied": "הועתק",
   "copy.failed": "ההעתקה נכשלה",
   "copy.all": "העתקת הכול",
+  "graph.tapHint": "הקשה על משימה פותחת אותה",
   "graph.layout": "פריסה",
   "graph.down": "למטה",
   "graph.across": "לרוחב",

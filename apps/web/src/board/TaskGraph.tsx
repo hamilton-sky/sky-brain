@@ -185,7 +185,7 @@ export function TaskGraph(props: {
           }}
           views={ORIENTS.map(([v, key]) => [v, t(key)])}
         />
-        <span className="tg-hint">Tap a task to open it</span>
+        <span className="tg-hint">{t("graph.tapHint")}</span>
       </div>
       <div
         ref={wrap}

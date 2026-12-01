@@ -10,7 +10,6 @@ import {
   PageHeader,
   Select,
   Skeleton,
-  TextField,
   ThemeProvider,
 } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
@@ -20,7 +19,7 @@ import { Agents } from "./Agents.tsx";
 import { Schedules } from "./schedules/Schedules.tsx";
 import { ApprovalLink, Approvals } from "./Approvals.tsx";
 import { Notify } from "./Notify.tsx";
-import { RenameProject } from "./RenameProject.tsx";
+import { ProjectNameField, RenameProject } from "./RenameProject.tsx";
 import { AppShell, type Page } from "./AppShell.tsx";
 import { Board } from "./board/Board.tsx";
 import { isKeepersProject } from "./board/keepers.ts";
@@ -362,14 +361,7 @@ function NewProject(props: {
           }))}
         />
       )}
-      <TextField
-        label={t("common.name")}
-        autoFocus
-        required
-        maxLength={120}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <ProjectNameField value={name} onChange={setName} />
       <FormFooter
         error={error}
         submitLabel={t("common.create")}

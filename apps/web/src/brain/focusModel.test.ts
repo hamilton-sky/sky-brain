@@ -15,7 +15,7 @@ const item = (over: Partial<PartItem>): PartItem => ({
   id: "e",
   kind: "entry",
   title: "t",
-  meta: "",
+  meta: { of: "entry", kind: "fact", trust: "proposed" },
   author: "alice",
   authorKind: "human",
   at: "2026-11-29T00:00:00Z",

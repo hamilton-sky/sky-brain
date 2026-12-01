@@ -3,6 +3,7 @@
 // into the Inbox, and Inbox notes wait for the person to keep them in Long-term or Self-memory.
 // Pure helpers, so they test without the network.
 import type { Approval } from "../api.ts";
+import type { T } from "../i18n/index.ts";
 import type { BrainData, Part, PartItem } from "./brainData.ts";
 import { FLOWS } from "./brainOverlay.ts";
 
@@ -46,18 +47,6 @@ export function moving({ pending, tasks, inbox, now }: MovingInput): Moving {
   return out;
 }
 
-const many = (n: number, one: string, more: string) =>
-  `${n} ${n === 1 ? one : more}`;
-
-/** What a live arrow says, by its flow's place in FLOWS. */
-const SAYS: ((n: number) => string)[] = [
-  (n) => `read for ${many(n, "task", "tasks")}`,
-  (n) => `context for ${many(n, "task", "tasks")}`,
-  (n) => `${many(n, "new lesson", "new lessons")}`,
-  (n) => `${many(n, "note waits", "notes wait")} for you`,
-  (n) => `${many(n, "fact waits", "facts wait")} for you`,
-];
-
 export interface LiveFlow {
   /** Its place in FLOWS, so it bends the same way as in the full map. */
   i: number;
@@ -66,9 +55,9 @@ export interface LiveFlow {
 }
 
 /** The flows that carry something now, with what each one says. */
-export function liveFlows(data: BrainData): LiveFlow[] {
+export function liveFlows(data: BrainData, t: T): LiveFlow[] {
   return FLOWS.flatMap((fl, i) => {
     const count = data[fl.from].out[fl.to] ?? 0;
-    return count > 0 ? [{ i, count, text: SAYS[i]!(count) }] : [];
+    return count > 0 ? [{ i, count, text: t(fl.live, { count }) }] : [];
   });
 }

@@ -2,10 +2,12 @@
 // taps or drags its handle up, or starts scrolling it, and drops back with the handle. On a wide
 // screen the panel sits beside the drawing and none of this shows.
 import { useRef, useState, type TouchEvent, type UIEvent } from "react";
+import { useT } from "../i18n/index.ts";
 
 const DRAG_PX = 30;
 
 export function useSheet() {
+  const t = useT();
   const [up, setUp] = useState(false);
   const from = useRef<number | null>(null);
   return {
@@ -14,7 +16,7 @@ export function useSheet() {
     /** Props for the handle: tap toggles, a drag up or down sets it. */
     handle: {
       "aria-expanded": up,
-      "aria-label": up ? "Show the brain" : "Show more of the panel",
+      "aria-label": t(up ? "brain.sheetDown" : "brain.sheetUp"),
       onClick: () => setUp((v) => !v),
       onTouchStart: (e: TouchEvent) => {
         from.current = e.touches[0]?.clientY ?? null;

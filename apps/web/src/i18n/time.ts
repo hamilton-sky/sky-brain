@@ -4,7 +4,7 @@ import { useLocale } from "panel-frame-ui";
 import { useCallback } from "react";
 
 /** How long ago `iso` was: now, minutes, hours, days, then the date itself after a week. */
-export function ago(iso: string, now: Date | number, language: string): string {
+function ago(iso: string, now: Date | number, language: string): string {
   const at = Date.parse(iso);
   const ms = (typeof now === "number" ? now : now.getTime()) - at;
   const mins = Math.max(0, Math.round(ms / 60_000));

@@ -142,6 +142,7 @@ export const board = {
   "copy.copied": "Copied",
   "copy.failed": "Copy failed",
   "copy.all": "Copy all",
+  "graph.tapHint": "Tap a task to open it",
   "graph.layout": "Layout",
   "graph.down": "Down",
   "graph.across": "Across",

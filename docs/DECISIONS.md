@@ -1286,6 +1286,10 @@ page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
    `public/lang-init.js` sets `lang` and `dir` before paint, like `theme-init.js`.
 5. One catalog: `apps/web/src/i18n/`, a folder per language and a file per area of the app.
    English holds every key; the others are typed against it, so a missing key fails the build.
+   Errors show by code (`error.<code>`), never the server's English, outside English. A test
+   (`i18n/hardcoded.test.ts`) fails when a .tsx file puts words straight into the page: JSX text,
+   or literals in labels, titles, placeholders and descriptions. The language folders' index
+   files list the same areas on purpose, so jscpd skips them (`.jscpd.json`).
 6. A **Settings** page (`/settings`, the gear at the foot of the side panel) holds Language and
    Theme; the theme picker leaves the top bar.
 **Keeps:** D28 (panel-frame-ui shell), D53 (memory type labels, now from the catalog).

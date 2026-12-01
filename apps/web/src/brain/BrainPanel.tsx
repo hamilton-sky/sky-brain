@@ -2,15 +2,17 @@
 // the agents that work in it, and what it holds, with a search over that part only.
 import { Button } from "panel-frame-ui";
 import type { ReactNode } from "react";
-import {
-  PART_ABOUT,
-  PART_NAMES,
-  type Part,
-  type PartData,
-  type PartItem,
-  type PartLink,
-} from "./brainData.ts";
+import { useT } from "../i18n/index.ts";
+import { useAgo } from "../i18n/time.ts";
+import type { Part, PartData, PartItem, PartLink } from "./brainData.ts";
 import { FLOWS } from "./brainOverlay.ts";
+import {
+  doesText,
+  linkText,
+  metaText,
+  openText,
+  partName,
+} from "./brainText.ts";
 import type { LiveFlow } from "./liveFlows.ts";
 
 const CHEVRON = (
@@ -20,17 +22,15 @@ const CHEVRON = (
 );
 
 function Agents({ data }: { data: PartData }): ReactNode {
+  const t = useT();
+  const ago = useAgo();
   if (data.part === "core") {
-    return (
-      <p className="bv-note">
-        Every connected agent reads Self-memory first. None can write it: only
-        you.
-      </p>
-    );
+    return <p className="bv-note">{t("brain.coreAgents")}</p>;
   }
   if (data.agents.length === 0) {
-    return <p className="bv-note">No agent has written here yet.</p>;
+    return <p className="bv-note">{t("brain.noAgents")}</p>;
   }
+  const now = Date.now();
   return (
     <ul className="bv-agents">
       {data.agents.map((a) => (
@@ -40,8 +40,10 @@ function Agents({ data }: { data: PartData }): ReactNode {
           </span>
           <span>
             {a.label}
-            <small>{a.does}</small>
-            {a.activeNow && <em className="bv-live">working here now</em>}
+            <small>{doesText(a, t, (iso) => ago(iso, now))}</small>
+            {a.activeNow && (
+              <em className="bv-live">{t("brain.workingHere")}</em>
+            )}
           </span>
         </li>
       ))}
@@ -67,28 +69,23 @@ export function BrainPanel(props: {
   /** Zooms into this part: Focus mode. */
   onFocus: () => void;
 }) {
+  const t = useT();
   const d = props.data;
   if (!d) {
     return (
       <div className="bv-panel-body">
-        <h3>
-          {props.intro ? "Pick a part of the brain" : "Reading your brain…"}
-        </h3>
-        <p className="bv-about">
-          Each part is one layer of your memory. Click a part, or its name below
-          the brain, to see which agents work in it and what it holds. Click an
-          item to go there.
-        </p>
+        <h3>{t(props.intro ? "brain.pick" : "brain.reading")}</h3>
+        <p className="bv-about">{t("brain.intro")}</p>
         {props.live.length > 0 && (
           <div className="bv-flows">
-            <h4>Moving now</h4>
+            <h4>{t("brain.moving")}</h4>
             <ol style={{ listStyle: "none", paddingLeft: 0 }}>
               {props.live.map((l) => {
                 const fl = FLOWS[l.i]!;
                 return (
                   <li key={l.i} className={`part-${fl.to}`}>
                     <b>
-                      {PART_NAMES[fl.from]} → {PART_NAMES[fl.to]}
+                      {partName(fl.from, t)} → {partName(fl.to, t)}
                     </b>
                     <small>{l.text}</small>
                   </li>
@@ -101,7 +98,7 @@ export function BrainPanel(props: {
     );
   }
   const items = props.results ?? d.items.slice(0, 8);
-  const name = PART_NAMES[d.part];
+  const name = partName(d.part, t);
   return (
     <div className="bv-panel-body" onPointerLeave={() => props.onLink(null)}>
       <div className="fp-head">
@@ -109,29 +106,29 @@ export function BrainPanel(props: {
           <i className={`bv-dot part-${d.part}`} aria-hidden="true" />
           {name}
         </h3>
-        <Button onClick={props.onFocus} title="Zoom into this part">
-          Focus
+        <Button onClick={props.onFocus} title={t("brain.zoom")}>
+          {t("brain.focus")}
         </Button>
       </div>
-      <p className="bv-about">{PART_ABOUT[d.part]}</p>
+      <p className="bv-about">{t(`partAbout.${d.part}`)}</p>
       {d.waiting > 0 && (
         <div className="bv-needs">
           <span>
-            <strong>{d.waiting} waiting for you</strong>
-            <small>Agents asked you to approve these</small>
+            <strong>{t("brain.waiting", { count: d.waiting })}</strong>
+            <small>{t("brain.askedYou")}</small>
           </span>
-          <Button onClick={props.onReview}>Review</Button>
+          <Button onClick={props.onReview}>{t("brain.review")}</Button>
         </div>
       )}
-      <div className="bv-label">Agents in this part</div>
+      <div className="bv-label">{t("brain.agentsHere")}</div>
       <Agents data={d} />
-      <div className="bv-label">What it holds</div>
+      <div className="bv-label">{t("brain.holds")}</div>
       <label className="bv-search">
-        <span className="bv-sr">Search {name}</span>
+        <span className="bv-sr">{t("brain.search", { part: name })}</span>
         <input
           id="brain-search"
           type="search"
-          placeholder={`Search ${name}`}
+          placeholder={t("brain.search", { part: name })}
           value={props.query}
           onChange={(e) => props.onQuery(e.target.value)}
         />
@@ -139,8 +136,8 @@ export function BrainPanel(props: {
       {items.length === 0 ? (
         <p className="bv-note">
           {props.query
-            ? `Nothing in ${name} matches “${props.query}”.`
-            : `${name} is empty.`}
+            ? t("brain.noMatch", { part: name, query: props.query })
+            : t("brain.empty", { part: name })}
         </p>
       ) : (
         <ul className="bv-items">
@@ -157,12 +154,12 @@ export function BrainPanel(props: {
                 >
                   <span>
                     {it.title}
-                    <small>{it.meta}</small>
+                    <small>{metaText(it, t)}</small>
                     {link && (
                       <small
                         className={`bv-link part-${link.from === d.part ? link.to : link.from}`}
                       >
-                        ↔ {link.label}
+                        ↔ {linkText(link, t)}
                       </small>
                     )}
                   </span>
@@ -174,7 +171,7 @@ export function BrainPanel(props: {
         </ul>
       )}
       <Button variant="secondary" onClick={() => props.onOpen(d.part)}>
-        Open {d.part === "work" ? "the Board" : name}
+        {openText(d.part, t)}
       </Button>
     </div>
   );
