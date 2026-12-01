@@ -307,7 +307,9 @@ jobs and how many wait for the person. The recommended routine runs four times a
 08:05, 13:05 and 18:05 (D68); the Schedules page calls it stale after 10 hours. People
 only: `POST /api/v1/keepers/:slug` (`mode`, `schedule`, `paused`), `POST /time-zone`,
 `POST /jobs/:id/approve` (pins the job and approves the standing goal) and `POST /jobs/:id/skip`
-(deletes a waiting job). `GET /api/v1/keepers` is the page view. Every route answers 404 for a
+(deletes a waiting job). `GET /api/v1/keepers` is the page view. The Keepers project is not listed on the Board: the page (sidebar "Keepers",
+`/schedules`) shows each Keeper's jobs and opens their list, because a standing goal never
+finishes (D77). Every route answers 404 for a
 brain the caller's person is not a member of.
 
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the

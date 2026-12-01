@@ -9,6 +9,13 @@ describe("routes", () => {
     expect(parseRoute("/about")).toEqual({ page: "about" });
     expect(routePath({ page: "about" })).toBe("/about");
     expect(parseRoute("/schedules")).toEqual({ page: "schedules" });
+    expect(parseRoute("/keepers")).toEqual({ page: "schedules" });
+    const kid = "0b6c1f7e-2f4a-4c1e-9d55-0d5f2f2a9b11";
+    expect(parseRoute(`/keepers/${kid}`)).toEqual({
+      page: "schedules",
+      goal: kid,
+    });
+    expect(routePath({ page: "schedules", goal: kid })).toBe(`/keepers/${kid}`);
     expect(parseRoute("/book")).toEqual({ page: "book" });
     expect(parseRoute("/book/board")).toEqual({
       page: "book",

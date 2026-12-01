@@ -69,3 +69,9 @@
   background: var(--pf-surface);
   font-size: 13px;
 }
+.keeper-jobs {
+  margin-top: 12px;
+}
+.keeper-jobs > span {
+  flex: 1 1 200px;
+}

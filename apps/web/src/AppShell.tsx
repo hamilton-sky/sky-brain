@@ -71,7 +71,7 @@ const PAGES: { id: Page; label: string; icon: ReactNode }[] = [
   { id: "board", label: "Board", icon: BOARD_ICON },
   { id: "approvals", label: "Approvals", icon: APPROVALS_ICON },
   { id: "agents", label: "Agents", icon: AGENTS_ICON },
-  { id: "schedules", label: "Schedules", icon: SCHEDULES_ICON },
+  { id: "schedules", label: "Keepers", icon: SCHEDULES_ICON },
   { id: "book", label: "Book", icon: BOOK_ICON },
   { id: "about", label: "About your brain", icon: ABOUT_ICON },
 ];

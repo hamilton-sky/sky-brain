@@ -22,6 +22,7 @@ import { Notify } from "./Notify.tsx";
 import { RenameProject } from "./RenameProject.tsx";
 import { AppShell, type Page } from "./AppShell.tsx";
 import { Board } from "./board/Board.tsx";
+import { isKeepersProject } from "./board/keepers.ts";
 import { DocPage } from "./docs/DocPage.tsx";
 import { BrainView } from "./brain/BrainView.tsx";
 import { LayerPage } from "./brain/LayerPage.tsx";
@@ -173,10 +174,12 @@ function Root() {
       ) : page === "schedules" ? (
         <>
           <PageHeader
-            title="Schedules"
-            description="When each Keeper looks after your brain, and whether it asks you first."
+            title="Keepers"
+            description="The Keepers look after your brain: when each one runs, whether it asks you first, and its jobs."
           />
-          <Schedules />
+          <Schedules
+            goal={route.page === "schedules" ? route.goal : undefined}
+          />
         </>
       ) : page === "board" ? (
         <>
@@ -211,14 +214,25 @@ function Projects({ me, goal }: { me: Me; goal?: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    api.projects().then(setProjects, (e: Error) => setError(e.message));
+    // The Keepers project has its own page (D77): the Board lists only real work.
+    api.projects().then(
+      (ps) => setProjects(ps.filter((p) => !isKeepersProject(p))),
+      (e: Error) => setError(e.message),
+    );
   }, []);
   useEffect(load, [load]);
   useEffect(() => {
     if (!goal) return;
     let live = true;
-    api.goal(goal).then(
-      (r) => live && setSelected(r.goal.project_id),
+    Promise.all([api.goal(goal), api.projects()]).then(
+      ([r, ps]) => {
+        if (!live) return;
+        // A Keeper's standing goal opens on the Keepers page (D77).
+        const p = ps.find((x) => x.id === r.goal.project_id);
+        if (p && isKeepersProject(p))
+          navigate({ page: "schedules", goal }, true);
+        else setSelected(r.goal.project_id);
+      },
       () => undefined, // Gone or not yours: the board opens as usual.
     );
     return () => {

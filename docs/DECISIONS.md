@@ -1240,3 +1240,23 @@ Consolidator on the real brain (Digest approval 9c1ccaca, all 5 cards kept).
 **Keeps:** hard rule 3 (agents still only propose), hard rule 4 (the ref check and `since` stay
 inside the caller's workspace filter), D22, D70.
 
+
+### D77. The Keepers get their own page, off the Board
+
+**Date:** 2026-12-01. **Decided by:** shammai: asked why the Keepers board has open goals, said
+"Go", then picked "Own Keepers page, off the Board" so Keepers are not confused with the normal
+projects' working-memory Board.
+**Decision:** the four standing Keeper goals (D60) stay open on purpose: approving one turns that
+Keeper on. So they leave the Board:
+1. The Board's project picker no longer lists the built-in Keepers project (slug `keepers`).
+2. The sidebar's "Schedules" page is now **Keepers** (path `/schedules` stays, `/keepers` works
+   too). Each Keeper card shows its state (On, Asks you first, Paused, Off, Not turned on), its
+   mode and schedule as before, and a jobs line (waiting for you, queued, running, done, failed)
+   with a **Jobs** button that opens the standing goal's job list.
+3. That dialog has no Archive, Send to long-term memory or Cancel; modes change on the card.
+4. A link to a Keeper's goal (`/goals/<id>`) opens it on the Keepers page (`/keepers/<id>`).
+5. The brain view's Board part leaves the standing goals out of its list; a Keeper holding a job
+   still shows as working.
+**Web only:** no route, schema or permission changes. The Keeper is found from the standing
+goal's title ("Secretary: ...", server text from keeper-catalog.ts).
+**Keeps:** D60, D65, D72.
