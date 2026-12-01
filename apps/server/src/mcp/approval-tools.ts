@@ -5,12 +5,15 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import {
   APPROVAL_CAPS,
   APPROVAL_ITEM_KINDS,
+  ApprovalCreateRequestSchema,
+  ApprovalListQuerySchema,
 } from "@sky-brain/shared/approvals";
 import { MEMORY_TYPES } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
-import type { BoardCall, BoardResponse } from "./board-dispatch.ts";
-import { READ, toToolResult, WRITE } from "./board-tools.ts";
+import { parseRequest } from "@sky-brain/kernel/http/request-checks";
+import { asQuery, type BoardResponse, type Core, type Run } from "./core.ts";
+import { READ, toToolResult, WRITE } from "./tool-result.ts";
 
 /**
  * Adds the absolute approval link next to the request's `path`. A new request also carries
@@ -57,9 +60,11 @@ function withLinks(res: BoardResponse, publicUrl: string): BoardResponse {
 
 export function registerApprovalTools(
   server: McpServer,
-  call: BoardCall,
+  core: Core,
+  run: Run,
   publicUrl: string,
 ): void {
+  const { approvals, now } = core;
   server.registerTool(
     "request_approval",
     {
@@ -110,7 +115,19 @@ export function registerApprovalTools(
     },
     async (args) =>
       toToolResult(
-        withLink(await call("POST", "/approvals", args), publicUrl, true),
+        withLink(
+          await run(
+            (ctx) =>
+              approvals.request(
+                ctx,
+                parseRequest(ApprovalCreateRequestSchema, args),
+                now(),
+              ),
+            { write: true },
+          ),
+          publicUrl,
+          true,
+        ),
       ),
   );
 
@@ -128,7 +145,9 @@ export function registerApprovalTools(
       annotations: READ,
     },
     async ({ id }) =>
-      toToolResult(withLink(await call("GET", `/approvals/${id}`), publicUrl)),
+      toToolResult(
+        withLink(await run((ctx) => approvals.get(ctx, id, now())), publicUrl),
+      ),
   );
 
   server.registerTool(
@@ -153,7 +172,13 @@ export function registerApprovalTools(
     async ({ hours }) =>
       toToolResult(
         withLinks(
-          await call("GET", `/approvals?since_hours=${hours}`),
+          await run((ctx) => {
+            const query = parseRequest(
+              ApprovalListQuerySchema,
+              asQuery({ since_hours: hours }),
+            );
+            return approvals.list(ctx, query.since_hours, now());
+          }),
           publicUrl,
         ),
       ),

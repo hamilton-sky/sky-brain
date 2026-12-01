@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@sky-brain/db/client";
 import { hats } from "@sky-brain/db/schema";
 import { hatsOwnedBy } from "../agents/agent-roster.ts";
-import type { BoardCall } from "./board-dispatch.ts";
+import { refusing, type Run } from "./core.ts";
 
 /** The `identity` argument every memory tool takes (and `hat`, its old name). */
 export const identityArgs = {
@@ -26,17 +26,12 @@ export const identityOf = (args: { identity?: string; hat?: string }) =>
   args.identity ?? args.hat;
 
 /** The caller for one call, under the identity it names (or as it is, when it names none). */
-export type CallFor = (hat: string | undefined) => Promise<BoardCall>;
-
-const refuse =
-  (status: number, code: string, message: string): BoardCall =>
-  () =>
-    Promise.resolve({ status, body: { error: { code, message } } });
+export type CallFor = (hat: string | undefined) => Promise<Run>;
 
 export function hatLens(
   db: Db,
   actor: Actor,
-  forActor: (a: Actor) => BoardCall,
+  forActor: (a: Actor) => Run,
 ): CallFor {
   const plain = forActor(actor);
   return async (slug) => {
@@ -44,7 +39,7 @@ export function hatLens(
     if (actor.hat) {
       return slug === actor.hat.slug
         ? plain
-        : refuse(
+        : refusing(
             403,
             "identity_bound",
             `This app always works under the ${actor.hat.name} identity; the person set that on the Agents page.`,
@@ -57,7 +52,7 @@ export function hatLens(
       eq(hats.slug, slug),
     ).limit(1);
     if (!hat) {
-      return refuse(
+      return refusing(
         404,
         "no_such_identity",
         "No identity by that name; see whoami.",

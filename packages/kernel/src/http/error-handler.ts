@@ -1,4 +1,5 @@
-// The last middleware: renders every error as the JSON error shape of spec.md.
+// The last middleware: renders every error as the JSON error shape of spec.md. MCP tools use
+// `errorResponse` for the same shape.
 import type { ErrorRequestHandler } from "express";
 import { HttpError } from "./http-error.ts";
 
@@ -35,20 +36,29 @@ function toHttpError(err: unknown): HttpError | undefined {
   return undefined;
 }
 
+/** The status and JSON error body for any thrown error; an unknown one is a logged 500. */
+export function errorResponse(err: unknown): { status: number; body: unknown } {
+  const known = toHttpError(err);
+  if (!known) {
+    console.error("unhandled error", err);
+    return {
+      status: 500,
+      body: { error: { code: "internal", message: "Internal error." } },
+    };
+  }
+  return {
+    status: known.status,
+    body: {
+      error: { code: known.code, message: known.message, ...known.extra },
+    },
+  };
+}
+
 export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) {
     next(err);
     return;
   }
-  const known = toHttpError(err);
-  if (!known) {
-    console.error("unhandled error", err);
-    res
-      .status(500)
-      .json({ error: { code: "internal", message: "Internal error." } });
-    return;
-  }
-  res.status(known.status).json({
-    error: { code: known.code, message: known.message, ...known.extra },
-  });
+  const { status, body } = errorResponse(err);
+  res.status(status).json(body);
 };

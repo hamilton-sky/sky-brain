@@ -1,14 +1,24 @@
 // `context { q }` (BOOK.md 13): the fenced packet claim_task carries, for any question. Self-memory,
 // the rules in force and the best entries from the other layers, each quoted with its trust,
-// author and source (CLAUDE.md hard rule 7). A thin call to GET /entries/context.
+// author and source (CLAUDE.md hard rule 7). The use case behind GET /entries/context.
 import type { McpServer } from "@modelcontextprotocol/server";
-import { MEMORY_CAPS, MEMORY_TYPES } from "@sky-brain/shared/memory";
+import {
+  ContextQuerySchema,
+  MEMORY_CAPS,
+  MEMORY_TYPES,
+} from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
+import { validate } from "@sky-brain/kernel/http/validate";
+import { asQuery, type Core } from "./core.ts";
 import { identityArgs, identityOf, type CallFor } from "./hat-lens.ts";
-import { READ, toToolResult } from "./board-tools.ts";
+import { READ, toToolResult } from "./tool-result.ts";
 
-export function registerContextTool(server: McpServer, callFor: CallFor): void {
+export function registerContextTool(
+  server: McpServer,
+  core: Core,
+  runFor: CallFor,
+): void {
   server.registerTool(
     "context",
     {
@@ -42,12 +52,20 @@ export function registerContextTool(server: McpServer, callFor: CallFor): void {
       annotations: READ,
     },
     async (args) => {
-      const params = new URLSearchParams({ q: args.q });
-      if (args.workspace_id) params.set("workspace_id", args.workspace_id);
-      if (args.type) params.set("type", args.type);
-      const call = await callFor(identityOf(args));
+      const query = asQuery({
+        q: args.q,
+        workspace_id: args.workspace_id || undefined,
+        type: args.type || undefined,
+      });
+      const run = await runFor(identityOf(args));
       return toToolResult(
-        await call("GET", `/entries/context?${params.toString()}`),
+        await run((ctx) =>
+          core.entries.context(
+            ctx,
+            validate(ContextQuerySchema, query),
+            core.now(),
+          ),
+        ),
       );
     },
   );

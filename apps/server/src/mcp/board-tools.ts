@@ -1,59 +1,57 @@
 // The board's MCP tools (list projects and goals, propose a goal, add tasks, attach a document,
-// take the next task, claim, renew, release and report). Each one is a thin call to the REST
-// route through board-dispatch.ts, so the caller (an agent acting for the token's person) gets
-// exactly the REST checks: an agent proposes drafts only and can never approve (CLAUDE.md hard rule 3).
+// take the next task, claim, renew, release and report). Each one parses its arguments with the
+// REST request schema and calls the same use case the REST route calls (core.ts), so the caller
+// (an agent acting for the token's person) gets exactly the REST checks: an agent proposes drafts
+// only and can never approve (CLAUDE.md hard rule 3).
 import type { McpServer } from "@modelcontextprotocol/server";
 import { LESSONS_MAX, LessonSchema } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
+import { AttachDocumentRequestSchema } from "@sky-brain/shared/goal-docs";
 import {
   BranchSchema,
+  ClaimRequestSchema,
+  DoneRequestSchema,
+  FailRequestSchema,
   GOAL_EXECUTORS,
+  GoalCreateRequestSchema,
+  LeaseRequestSchema,
   ProofSchema,
+  ReadyQuerySchema,
   TaskInputSchema,
+  TasksAddRequestSchema,
   TASK_CAPS,
 } from "@sky-brain/shared/tasks";
 import { z } from "zod";
-import type { BoardCall, BoardResponse } from "./board-dispatch.ts";
+import { parseRequest } from "@sky-brain/kernel/http/request-checks";
+import { validate } from "@sky-brain/kernel/http/validate";
+import { addTasks } from "@sky-brain/board/tasks/add-tasks";
+import { claimTask } from "@sky-brain/board/tasks/claim";
+import {
+  attachGoalDocument,
+  getGoal,
+  listProjectGoals,
+  proposeGoal,
+} from "@sky-brain/board/tasks/goal-use-cases";
+import { listReady } from "@sky-brain/board/tasks/ready";
+import { listProjects } from "@sky-brain/board/projects/projects-use-cases";
+import { asQuery, type Core, type Run } from "./core.ts";
+import { missing, READ, toToolResult, WRITE } from "./tool-result.ts";
 import { identityArgs, identityOf, type CallFor } from "./hat-lens.ts";
 
-type ToolResult = {
-  content: { type: "text"; text: string }[];
-  structuredContent?: Record<string, unknown>;
-  isError?: boolean;
-};
-
-/** A 2xx answer as the tool's result; anything else as a tool error carrying the API error. */
-export function toToolResult(res: BoardResponse): ToolResult {
-  const ok = res.status >= 200 && res.status < 300;
-  const body =
-    res.body !== null && typeof res.body === "object"
-      ? (res.body as Record<string, unknown>)
-      : {};
-  if (ok) {
-    return {
-      content: [{ type: "text", text: JSON.stringify(body) }],
-      structuredContent: body,
-    };
-  }
-  const payload = { status: res.status, ...body };
-  return {
-    content: [{ type: "text", text: JSON.stringify(payload) }],
-    isError: true,
-  };
-}
-
-export const READ = { readOnlyHint: true, openWorldHint: false } as const;
-export const WRITE = { readOnlyHint: false, openWorldHint: false } as const;
 const claimSeq = z
   .int()
   .min(1)
   .describe("The claim_seq that claim_task returned.");
 
+const W = { write: true } as const;
+
 export function registerBoardTools(
   server: McpServer,
-  call: BoardCall,
-  callFor: CallFor,
+  core: Core,
+  run: Run,
+  runFor: CallFor,
 ): void {
+  const { db, now } = core;
   server.registerTool(
     "list_projects",
     {
@@ -65,12 +63,7 @@ export function registerBoardTools(
       annotations: READ,
     },
     async ({ workspace_id }) =>
-      toToolResult(
-        await call(
-          "GET",
-          `/projects${workspace_id ? `?workspace_id=${workspace_id}` : ""}`,
-        ),
-      ),
+      toToolResult(await run((ctx) => listProjects(db, ctx, workspace_id))),
   );
 
   server.registerTool(
@@ -84,7 +77,9 @@ export function registerBoardTools(
       annotations: READ,
     },
     async ({ project_id }) =>
-      toToolResult(await call("GET", `/goals?project_id=${project_id}`)),
+      toToolResult(
+        await run((ctx) => listProjectGoals(db, ctx, project_id, now())),
+      ),
   );
 
   server.registerTool(
@@ -97,7 +92,8 @@ export function registerBoardTools(
       inputSchema: z.object({ goal_id: IdSchema }),
       annotations: READ,
     },
-    async ({ goal_id }) => toToolResult(await call("GET", `/goals/${goal_id}`)),
+    async ({ goal_id }) =>
+      toToolResult(await run((ctx) => getGoal(db, ctx, goal_id, now()))),
   );
 
   server.registerTool(
@@ -120,8 +116,17 @@ export function registerBoardTools(
     async ({ identity, hat, ...args }) =>
       toToolResult(
         await (
-          await callFor(identityOf({ identity, hat }))
-        )("POST", "/goals", args),
+          await runFor(identityOf({ identity, hat }))
+        )(
+          (ctx) =>
+            proposeGoal(
+              db,
+              ctx,
+              parseRequest(GoalCreateRequestSchema, args),
+              now(),
+            ),
+          W,
+        ),
       ),
   );
 
@@ -141,7 +146,19 @@ export function registerBoardTools(
       annotations: WRITE,
     },
     async ({ goal_id, tasks }) =>
-      toToolResult(await call("POST", `/goals/${goal_id}/tasks`, { tasks })),
+      toToolResult(
+        await run(
+          (ctx) =>
+            addTasks(
+              db,
+              ctx,
+              goal_id,
+              parseRequest(TasksAddRequestSchema, { tasks }),
+              now(),
+            ),
+          W,
+        ),
+      ),
   );
 
   server.registerTool(
@@ -159,7 +176,10 @@ export function registerBoardTools(
     },
     async ({ goal_id, entry_id }) =>
       toToolResult(
-        await call("POST", `/goals/${goal_id}/documents`, { entry_id }),
+        await run((ctx) => {
+          const body = parseRequest(AttachDocumentRequestSchema, { entry_id });
+          return attachGoalDocument(db, ctx, goal_id, body.entry_id, now());
+        }, W),
       ),
   );
 
@@ -178,9 +198,16 @@ export function registerBoardTools(
       annotations: READ,
     },
     async ({ project_id, goal_id }) => {
-      const res = await call(
-        "GET",
-        `/tasks/ready?project_id=${project_id}&limit=1${goal_id ? `&goal_id=${goal_id}` : ""}`,
+      const res = await run((ctx) =>
+        listReady(
+          db,
+          ctx,
+          validate(
+            ReadyQuerySchema,
+            asQuery({ project_id, limit: 1, goal_id }),
+          ),
+          now(),
+        ),
       );
       if (res.status !== 200) return toToolResult(res);
       const tasks = (res.body as { tasks: unknown[] }).tasks;
@@ -210,8 +237,20 @@ export function registerBoardTools(
     async ({ task_id, branch, identity, hat }) =>
       toToolResult(
         await (
-          await callFor(identityOf({ identity, hat }))
-        )("POST", `/tasks/${task_id}/claim`, branch ? { branch } : {}),
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) => {
+          const body = parseRequest(
+            ClaimRequestSchema,
+            branch ? { branch } : {},
+          );
+          return claimTask(
+            db,
+            ctx,
+            { id: task_id, branch: body.branch ?? null },
+            now(),
+            core.semantic,
+          );
+        }, W),
       ),
   );
 
@@ -226,7 +265,16 @@ export function registerBoardTools(
     },
     async ({ task_id, claim_seq }) =>
       toToolResult(
-        await call("POST", `/tasks/${task_id}/renew`, { claim_seq }),
+        await run(
+          (ctx) =>
+            core.tasks.renew(
+              ctx,
+              task_id,
+              parseRequest(LeaseRequestSchema, { claim_seq }),
+              now(),
+            ),
+          W,
+        ),
       ),
   );
 
@@ -241,7 +289,16 @@ export function registerBoardTools(
     },
     async ({ task_id, claim_seq }) =>
       toToolResult(
-        await call("POST", `/tasks/${task_id}/release`, { claim_seq }),
+        await run(
+          (ctx) =>
+            core.tasks.release(
+              ctx,
+              task_id,
+              parseRequest(LeaseRequestSchema, { claim_seq }),
+              now(),
+            ),
+          W,
+        ),
       ),
   );
 
@@ -282,27 +339,35 @@ export function registerBoardTools(
         if (proof === undefined) {
           return missing("proof is required when outcome is done.");
         }
+        const body = { claim_seq, proof, ...(lessons ? { lessons } : {}) };
         return toToolResult(
-          await call("POST", `/tasks/${task_id}/done`, {
-            claim_seq,
-            proof,
-            ...(lessons ? { lessons } : {}),
-          }),
+          await run(
+            (ctx) =>
+              core.tasks.done(
+                ctx,
+                task_id,
+                parseRequest(DoneRequestSchema, body),
+                now(),
+              ),
+            W,
+          ),
         );
       }
       if (reason === undefined) {
         return missing("reason is required when outcome is failed.");
       }
       return toToolResult(
-        await call("POST", `/tasks/${task_id}/fail`, { claim_seq, reason }),
+        await run(
+          (ctx) =>
+            core.tasks.fail(
+              ctx,
+              task_id,
+              parseRequest(FailRequestSchema, { claim_seq, reason }),
+              now(),
+            ),
+          W,
+        ),
       );
     },
   );
-}
-
-function missing(message: string): ToolResult {
-  return toToolResult({
-    status: 400,
-    body: { error: { code: "invalid_request", message } },
-  });
 }
