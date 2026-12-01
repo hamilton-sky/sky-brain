@@ -139,4 +139,9 @@ export const he: PageWords = {
   signInOnly: "הכניסה בלבד",
   maybeSignedOut: "ייתכן שהחיבור לא פעיל. כדאי להתחיל מחדש מהאפליקציה.",
   consentFailed: "זה לא הצליח. כדאי להתחיל מחדש מהאפליקציה.",
+  language: "שפה",
+  theme: "ערכת נושא",
+  themeSystem: "לפי המערכת",
+  themeLight: "בהיר",
+  themeDark: "כהה",
 };

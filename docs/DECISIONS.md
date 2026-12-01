@@ -1301,5 +1301,7 @@ page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
    or literals in labels, titles, placeholders and descriptions. The language folders' index
    files list the same areas on purpose, so jscpd skips them (`.jscpd.json`).
 6. A **Settings** page (`/settings`, the gear at the foot of the side panel) holds Language and
-   Theme; the theme picker leaves the top bar.
+   Theme; the theme picker leaves the top bar. The sign-in and consent pages carry the same two
+   pickers in their top bar: a language pick reloads the page in it and is sent to the account
+   after sign-in.
 **Keeps:** D28 (panel-frame-ui shell), D53 (memory type labels, now from the catalog).

@@ -9,6 +9,7 @@ import { appHead } from "./app-head.ts";
 import { brainScript } from "./brain-script.ts";
 import { themeScript } from "./theme-script.ts";
 import { style } from "./consent-style.ts";
+import { prefsHtml, prefsScript } from "./prefs.ts";
 import { pageWords } from "./words/index.ts";
 
 export function html(language: Language): string {
@@ -25,13 +26,14 @@ export function html(language: Language): string {
   <body>
     <main class="wrap consent" data-an-app="${w("anApp")}" data-unknown-address="${w("unknownAddress")}"
       data-sign-in-only="${w("signInOnly")}" data-signed-out="${w("maybeSignedOut")}" data-failed="${w("consentFailed")}">
+      ${prefsHtml(w, language)}
       <span class="wordmark"><span class="wm-sky">sky</span><span class="wm-brain">brain</span></span>
       <canvas data-brain aria-hidden="true"></canvas>
       <section class="card" aria-labelledby="ask">
         <h1 id="ask">${w("consentAsk").replace("{app}", app)}</h1>
         <dl class="facts">
-          <div><dt>${w("signedInAs")}</dt><dd id="email" dir="auto">${w("you")}</dd></div>
-          <div><dt>${w("returnsTo")}</dt><dd id="redirect-host" dir="ltr"></dd></div>
+          <div><dt>${w("signedInAs")}</dt><dd id="email">${w("you")}</dd></div>
+          <div><dt>${w("returnsTo")}</dt><dd id="redirect-host"></dd></div>
           <div><dt>${w("access")}</dt><dd id="scopes"></dd></div>
         </dl>
         <div class="actions">
@@ -142,4 +144,9 @@ const consentScript = `"use strict";
 
 export { style };
 // The small star brain above the card comes first, so the page keeps a single script.
-export const script = [themeScript, brainScript, consentScript].join("\n");
+export const script = [
+  themeScript,
+  brainScript,
+  consentScript,
+  prefsScript,
+].join("\n");

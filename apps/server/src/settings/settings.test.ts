@@ -15,13 +15,15 @@ import {
 let db: Db;
 let server: TestServer;
 
-const ann: Actor = { kind: "human", user_id: "ann" };
+const person = (id: string): Actor => ({ kind: "human", user_id: id });
+const ann = person("ann");
+const ben = person("ben");
+// An app acting for Ann: it may read and propose, never change Ann's settings.
 const annAgent: Actor = {
   kind: "agent",
   agent_id: "mcp/claude.ai/po",
   on_behalf_of: "ann",
 };
-const ben: Actor = { kind: "human", user_id: "ben" };
 
 beforeAll(async () => {
   db = await createTestDb();

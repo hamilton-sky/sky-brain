@@ -142,4 +142,9 @@ export const es: PageWords = {
   maybeSignedOut:
     "Puede que no hayas iniciado sesión. Empieza de nuevo desde tu aplicación.",
   consentFailed: "No funcionó. Empieza de nuevo desde tu aplicación.",
+  language: "Idioma",
+  theme: "Tema",
+  themeSystem: "Sistema",
+  themeLight: "Claro",
+  themeDark: "Oscuro",
 };

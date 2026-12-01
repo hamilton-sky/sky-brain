@@ -10,6 +10,7 @@ import { brainScript } from "./brain-script.ts";
 import { themeScript } from "./theme-script.ts";
 import { entryScript } from "./entry-script.ts";
 import { style } from "./sign-in-style.ts";
+import { prefsHtml, prefsScript } from "./prefs.ts";
 import { pageWords } from "./words/index.ts";
 
 /** The chips, rings and parts in the order the page shows them. */
@@ -59,7 +60,10 @@ export function html(language: Language): string {
 <div class="wrap">
   <nav class="nav" aria-label="${w("nav")}">
     <a class="wordmark" href="#top"><span class="wm-sky">sky</span><span class="wm-brain">brain</span></a>
-    <a class="btn btn-ghost btn-sm" href="#top">${w("navSignIn")}</a>
+    <div class="prefs-row">
+      ${prefsHtml(w, language)}
+      <a class="btn btn-ghost btn-sm" href="#top">${w("navSignIn")}</a>
+    </div>
   </nav>
 
   <header class="hero" id="top">
@@ -239,4 +243,5 @@ export const script = [
   brainScript,
   entryScript,
   signInScript,
+  prefsScript,
 ].join("\n");

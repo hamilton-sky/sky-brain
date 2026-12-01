@@ -139,4 +139,9 @@ export const ar: PageWords = {
   signInOnly: "تسجيل الدخول فقط",
   maybeSignedOut: "ربما لم تسجّل الدخول. ابدأ من جديد من تطبيقك.",
   consentFailed: "لم ينجح ذلك. ابدأ من جديد من تطبيقك.",
+  language: "اللغة",
+  theme: "المظهر",
+  themeSystem: "حسب النظام",
+  themeLight: "فاتح",
+  themeDark: "داكن",
 };

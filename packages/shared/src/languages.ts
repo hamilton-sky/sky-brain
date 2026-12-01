@@ -9,6 +9,18 @@ export type Language = (typeof LANGUAGES)[number];
 /** The cookie (and localStorage key) that holds a person's pick in a browser. */
 export const LANGUAGE_COOKIE = "sky-brain-lang";
 
+/** Set while a pick is not on the account yet (made signed out, as on the sign-in page). */
+export const LANGUAGE_UNSAVED_KEY = "sky-brain-lang-unsaved";
+
+/** Each language's name in its own script, as the pickers list it. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  he: "עברית",
+  ar: "العربية",
+  ru: "Русский",
+  es: "Español",
+};
+
 const RIGHT_TO_LEFT: ReadonlySet<string> = new Set(["he", "ar"]);
 
 export function isLanguage(value: unknown): value is Language {

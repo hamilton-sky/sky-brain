@@ -2,6 +2,7 @@
 // The page runs under `default-src 'self'`, so every rule lives here, not inline. The shared
 // look (tokens, sky, buttons) is baseStyle; this file adds the entry page's own parts.
 import { baseStyle } from "./base-style.ts";
+import { prefsStyle } from "./prefs.ts";
 
 export const style =
   baseStyle +
@@ -151,4 +152,5 @@ section.block { padding: 56px 0; border-top: 1px solid var(--rule); }
   section.block { padding: 40px 0; }
   .nav .btn-sm { padding: 6px 10px; }
 }
-`;
+` +
+  prefsStyle;

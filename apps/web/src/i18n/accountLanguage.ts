@@ -4,11 +4,11 @@
 // account's language.
 import { useLocale } from "panel-frame-ui";
 import { useEffect } from "react";
-import { isLanguage } from "@sky-brain/shared/languages";
+import {
+  isLanguage,
+  LANGUAGE_UNSAVED_KEY as UNSAVED_KEY,
+} from "@sky-brain/shared/languages";
 import { api, type Me } from "../api.ts";
-
-/** Set while a pick is not on the account yet; the sign-in page's picker sets it too. */
-export const UNSAVED_KEY = "sky-brain-lang-unsaved";
 
 /** The account's language as last read or saved, so taking it does not save it again. */
 let onAccount: string | null = null;

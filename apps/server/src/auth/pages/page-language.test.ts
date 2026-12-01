@@ -59,6 +59,23 @@ describe("page language", () => {
     expect(other.text).toContain("wants to use your sky-brain");
   });
 
+  it("pages: both pages offer the language and theme pickers, set to the page's language", async () => {
+    const he = await page("/sign-in", { cookie: "sky-brain-lang=he" });
+    expect(he.text).toContain('<select id="pick-lang" aria-label="שפה">');
+    expect(he.text).toMatch(/<option value="he"[^>]* selected>עברית<\/option>/);
+    expect(he.text).toContain('<select id="pick-theme"');
+    for (const name of ["sign-in", "consent"]) {
+      const script = await server.browser().request(`/auth-pages/${name}.js`);
+      // A pick is kept where the app reads it, and sent to the account after sign-in.
+      expect(script.text).toContain(
+        'localStorage.setItem("sky-brain-lang", code)',
+      );
+      expect(script.text).toContain("sky-brain-lang-unsaved");
+      expect(script.text).toContain("location.reload()");
+      expect(consentHtml("ar")).toContain('id="pick-lang"');
+    }
+  });
+
   it("pages: every language fills every word, escaped, with no slot left over", () => {
     for (const language of LANGUAGES) {
       for (const html of [signInHtml(language), consentHtml(language)]) {

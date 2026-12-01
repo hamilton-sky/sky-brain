@@ -139,6 +139,11 @@ export const en = {
   signInOnly: "your sign-in only",
   maybeSignedOut: "You may not be signed in. Start again from your app.",
   consentFailed: "That did not work. Start again from your app.",
+  language: "Language",
+  theme: "Theme",
+  themeSystem: "System",
+  themeLight: "Light",
+  themeDark: "Dark",
 } as const;
 
 export type PageWords = { readonly [K in keyof typeof en]: string };

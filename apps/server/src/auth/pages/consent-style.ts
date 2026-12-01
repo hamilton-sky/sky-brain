@@ -2,6 +2,7 @@
 // entry page's look (baseStyle) around one card: who asks, as whom, where it returns, what it
 // may do, and Allow or Deny.
 import { baseStyle } from "./base-style.ts";
+import { prefsStyle } from "./prefs.ts";
 
 export const style =
   baseStyle +
@@ -31,4 +32,5 @@ export const style =
   .card { padding: 22px 18px; }
   .facts div { grid-template-columns: 1fr; gap: 2px; }
 }
-`;
+` +
+  prefsStyle;

@@ -140,4 +140,9 @@ export const ru: PageWords = {
   signInOnly: "только вход",
   maybeSignedOut: "Возможно, вы не вошли. Начните снова из своего приложения.",
   consentFailed: "Не получилось. Начните снова из своего приложения.",
+  language: "Язык",
+  theme: "Тема",
+  themeSystem: "Системная",
+  themeLight: "Светлая",
+  themeDark: "Тёмная",
 };

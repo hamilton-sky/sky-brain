@@ -104,6 +104,7 @@ sky-brain adds:
 | `tasks` | id, goal_id, title, body, lane, files, context_refs, position, status (`pending` \| `in_progress` \| `done` \| `failed` \| `blocked`), attempts, max_attempts, holder, lease_expires_at, claim_seq, text_hash, approved_hash, proof, fail_reason |
 | `task_deps` | task_id, depends_on_id (the DAG; no cycles, same goal) |
 | `task_events` | task_id, kind (`created` \| `claimed` \| `renewed` \| `released` \| `done` \| `failed` \| `reclaimed`), actor, device_id, claim_seq, at. Append-only. |
+| `person_settings` | user_id, language (one of the offered languages, or null), updated_at (D78) |
 
 ### `entries` (memory core, BUILD-PLAN step 1)
 
@@ -411,7 +412,8 @@ the same checks. REST routes:
 
 | Route | Who |
 |---|---|
-| `GET /api/v1/me` | anyone signed in (the web page) |
+| `GET /api/v1/me` | anyone signed in (the web page); a person also gets their `settings` (D78) |
+| `PATCH /api/v1/me/settings` | people only, their own row: the interface language (D78) |
 | `GET /api/v1/projects`, `POST /api/v1/projects`, `POST /api/v1/projects/:id/rename` | list: members; create and rename: owners and editors, and their agents (D45; a rename keeps the slug; audited as `project.create` / `project.rename` with the actor) |
 | `POST /api/v1/goals`, `GET /api/v1/goals?project_id=`, `GET /api/v1/goals/:id` | writers create drafts; members read |
 | `POST /api/v1/goals/:id/tasks` | writers |
@@ -575,6 +577,12 @@ All of this is in place before real project data goes in:
   0.8.1 is enabled on the database (`halfvec`, HNSW indexes) and not used yet.
 - **Web:** React and Vite, TanStack Query. Components from Pathly Studio are copied in where
   they fit, not imported.
+- **Languages (D78):** the interface speaks English, Hebrew, Arabic, Russian and Spanish; Hebrew
+  and Arabic run right to left. The words live in one catalog (`apps/web/src/i18n/`, the server
+  pages' in `apps/server/src/auth/pages/words/`), the list of languages in
+  `packages/shared/src/languages.ts`. What people and agents write, summaries, embeddings and
+  everything agents read (tools, the book, error codes) stay as written. The pick is kept in the
+  browser and on the account, and the sign-in and consent pages carry their own picker.
 - **Tests:** Vitest. PGlite (Postgres running inside the test process) so tests need no Docker.
   One smoke test against a real Postgres in CI.
 - **Layer 2 additions:** Yjs, BlockNote core packages (MPL-2.0; avoid `@blocknote/xl-*`, which
