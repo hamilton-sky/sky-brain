@@ -7,7 +7,7 @@ import {
   type GoalDocument,
 } from "@sky-brain/shared/goal-docs";
 import { and, asc, count, eq, inArray } from "drizzle-orm";
-import { personOf } from "@sky-brain/kernel/actor/keys";
+import { authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { entries, goalDocuments } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
@@ -105,7 +105,7 @@ export async function attachDocument(
       entryId,
       workspaceId: goal.workspaceId,
       authorKind: actor.kind,
-      author: actor.kind === "human" ? actor.user_id : actor.agent_id,
+      author: authorOf(actor),
       onBehalfOf: personOf(actor),
       createdAt: now,
     })

@@ -8,7 +8,7 @@ import {
   ApprovalListQuerySchema,
 } from "@sky-brain/shared/approvals";
 import express, { type Router } from "express";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import type { Db } from "@sky-brain/db/client";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
@@ -70,8 +70,18 @@ export function approvalsRouter({
           await uc.decide(callContextOf(req), pathId(req), to, body, now()),
         );
     };
-  router.post("/:id/approve", requireHuman, limit, decision("approved"));
-  router.post("/:id/reject", requireHuman, limit, decision("rejected"));
+  router.post(
+    "/:id/approve",
+    requirePerson("approve"),
+    limit,
+    decision("approved"),
+  );
+  router.post(
+    "/:id/reject",
+    requirePerson("reject"),
+    limit,
+    decision("rejected"),
+  );
 
   return router;
 }

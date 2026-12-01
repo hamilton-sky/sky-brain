@@ -1,11 +1,12 @@
-// Check order step 3: agents get 403 `humans_only` before any lookup, whatever the id.
+// Check order step 3: agents get 403 `humans_only` before any lookup, whatever the id. The use
+// case asks the policy again, so an MCP tool that calls it directly is refused the same way.
 import type { RequestHandler } from "express";
-import { HttpError } from "../http/http-error.ts";
+import { personFor, type PersonOnlyAction } from "../policy/policy.ts";
 import { actorOf } from "./middleware.ts";
 
-export const requireHuman: RequestHandler = (req, _res, next) => {
-  if (actorOf(req).kind !== "human") {
-    throw new HttpError(403, "humans_only", "Only a person can do this.");
-  }
-  next();
-};
+export const requirePerson =
+  (action: PersonOnlyAction): RequestHandler =>
+  (req, _res, next) => {
+    personFor(actorOf(req), action);
+    next();
+  };

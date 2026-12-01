@@ -3,6 +3,7 @@
 // memory they may write, at `approved`; About me is the owner's alone; web or instruction-like
 // text is `quarantined`; nothing is edited in place (a change is a new version). Only a person
 // approves, rejects or revises. Reads hide quarantined and rejected entries from agents.
+import { assertCanWrite, trustOfWrite } from "@sky-brain/kernel/policy/policy";
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
 import {
@@ -12,7 +13,7 @@ import {
   type TrustLevel,
 } from "@sky-brain/shared/memory";
 import { and, asc, eq } from "drizzle-orm";
-import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
+import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { entries, entryVersions, members } from "@sky-brain/db/schema";
@@ -38,19 +39,13 @@ export type VersionRow = typeof entryVersions.$inferSelect;
 /** Trust levels an agent may ever read. */
 export const AGENT_READABLE: TrustLevel[] = ["proposed", "approved"];
 
-function isWriter(role: Role): boolean {
-  return role === "owner" || role === "editor";
-}
-
 /** Owner and editor write; About me only the owner, in person. */
 export function assertMayWrite(
   actor: Actor,
   memory: MemoryRow,
   role: Role,
 ): void {
-  if (!isWriter(role)) {
-    throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
-  }
+  assertCanWrite(role);
   if (memory.layer === "core" && (actor.kind !== "human" || role !== "owner")) {
     throw new HttpError(
       403,
@@ -202,12 +197,8 @@ export async function captureInTx(
   const summary = body.summary ?? fallbackSummary(body.title, body.body);
   const reason = quarantineReason(source, { ...body, summary, questions });
   const trust: TrustLevel =
-    reason !== undefined
-      ? "quarantined"
-      : actor.kind === "agent"
-        ? "proposed"
-        : "approved";
-  const author = actor.kind === "human" ? actor.user_id : actor.agent_id;
+    reason !== undefined ? "quarantined" : trustOfWrite(actor);
+  const author = authorOf(actor);
   const expiresAt =
     memory.layer === "short"
       ? new Date(now.getTime() + INBOX_TTL_DAYS * 24 * 3600 * 1000)

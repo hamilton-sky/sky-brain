@@ -1,5 +1,5 @@
 // `/api/v1/memories` and `/api/v1/entries` (BUILD-PLAN step 1). Reads, capture and comments are
-// use cases in entry-use-cases.ts; the person-only writes stay here over their services. Check order: actor, body and
+// use cases in entry-use-cases.ts; this router parses the request and sends the answer. Check order: actor, body and
 // verb (app; run tokens have no verb for these routes, so they are refused); humans only
 // (create memory, revise, approve, reject); the write rate limit; request shape and size caps;
 // target and membership (404); role and layer (403); state (409); secrets (422); quarantine.
@@ -17,15 +17,10 @@ import {
   SearchQuerySchema,
 } from "@sky-brain/shared/memory";
 import express, { type Router } from "express";
-import { auditActor } from "@sky-brain/kernel/actor/keys";
-import { actorOf } from "@sky-brain/kernel/actor/middleware";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
-import { writeAudit } from "@sky-brain/db/audit";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import type { Db } from "@sky-brain/db/client";
-import { memories } from "@sky-brain/db/schema";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
-import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { validate } from "@sky-brain/kernel/http/validate";
 import { IdSchema } from "@sky-brain/shared/scope";
 import {
@@ -33,13 +28,9 @@ import {
   parseRequest,
   pathId,
 } from "@sky-brain/kernel/http/request-checks";
-import { type EntryRow, setTrust } from "./entries-service.ts";
+import type { EntryRow } from "./entries-service.ts";
 import { entryUseCases } from "./entry-use-cases.ts";
-import { reviseEntry } from "./revise.ts";
-import { refreshLater, type Semantic } from "./embed/semantic.ts";
-import { deleteComment, setResolved } from "./comments.ts";
-import { memoryWire, ownWorkspace, workspaceRoles } from "./memories.ts";
-import { entryWire } from "./wire.ts";
+import type { Semantic } from "./embed/semantic.ts";
 
 export interface MemoryRouterOptions {
   db: Db;
@@ -52,13 +43,6 @@ export interface MemoryRouterOptions {
    * the board (docs/PACKAGES.md), so the app passes it in; a failure here never fails the capture.
    */
   onCaptured?: (actor: Actor, entry: EntryRow) => Promise<void>;
-}
-
-function human(actor: Actor): Actor & { kind: "human" } {
-  if (actor.kind !== "human") {
-    throw new HttpError(403, "humans_only", "Only a person can do this.");
-  }
-  return actor;
 }
 
 export function memoriesRouter({
@@ -77,37 +61,11 @@ export function memoriesRouter({
       .json(await uc.listMemories(callContextOf(req), query.workspace_id));
   });
 
-  router.post("/", requireHuman, limit, async (req, res) => {
+  router.post("/", requirePerson("create_memory"), limit, async (req, res) => {
     const body = parseRequest(MemoryCreateRequestSchema, req.body);
-    const actor = actorOf(req);
-    const workspaceId = body.workspace_id ?? (await ownWorkspace(db, actor));
-    const role = (await workspaceRoles(db, actor, workspaceId)).get(
-      workspaceId,
-    )!;
-    if (role !== "owner" && role !== "editor") {
-      throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
-    }
-    const row = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(memories)
-        .values({
-          workspaceId,
-          layer: body.layer,
-          name: body.name,
-          createdAt: now(),
-        })
-        .returning();
-      const who = auditActor(actor);
-      await writeAudit(tx, {
-        workspaceId,
-        actor: who.actor,
-        action: "memory.create",
-        targetId: created!.id,
-        details: { layer: body.layer },
-      });
-      return created!;
-    });
-    res.status(201).json({ memory: memoryWire(row) });
+    res
+      .status(201)
+      .json(await uc.createMemory(callContextOf(req), body, now()));
   });
 
   return router;
@@ -157,52 +115,65 @@ export function entriesRouter({
 
   router.post(
     "/:id/comments/:commentId/resolve",
-    requireHuman,
+    requirePerson("resolve_comment"),
     limit,
     async (req, res) => {
       const id = pathId(req);
       const commentId = validate(IdSchema, req.params.commentId);
       const { resolved } = parseRequest(CommentResolveRequestSchema, req.body);
-      const comment = await setResolved(
-        db,
-        human(actorOf(req)),
-        id,
-        commentId,
-        resolved,
-        now(),
-      );
-      res.status(200).json({ comment });
+      res
+        .status(200)
+        .json(
+          await uc.resolveComment(
+            callContextOf(req),
+            id,
+            commentId,
+            resolved,
+            now(),
+          ),
+        );
     },
   );
 
   router.delete(
     "/:id/comments/:commentId",
-    requireHuman,
+    requirePerson("delete"),
     limit,
     async (req, res) => {
       const id = pathId(req);
       const commentId = validate(IdSchema, req.params.commentId);
-      await deleteComment(db, human(actorOf(req)), id, commentId);
+      await uc.deleteComment(callContextOf(req), id, commentId);
       res.status(204).end();
     },
   );
 
-  router.post("/:id/versions", requireHuman, limit, async (req, res) => {
-    const id = pathId(req);
-    const body = parseRequest(ReviseRequestSchema, req.body);
-    const row = await reviseEntry(db, human(actorOf(req)), id, body, now());
-    res.status(201).json({ entry: entryWire(row, true) });
-    refreshLater(semantic, db, row.workspaceId);
-  });
+  router.post(
+    "/:id/versions",
+    requirePerson("revise"),
+    limit,
+    async (req, res) => {
+      const id = pathId(req);
+      const body = parseRequest(ReviseRequestSchema, req.body);
+      res
+        .status(201)
+        .json(await uc.revise(callContextOf(req), id, body, now()));
+    },
+  );
 
   for (const [path, to] of [
     ["approve", "approved"],
     ["reject", "rejected"],
   ] as const) {
-    router.post(`/:id/${path}`, requireHuman, limit, async (req, res) => {
-      const row = await setTrust(db, human(actorOf(req)), pathId(req), to);
-      res.status(200).json({ entry: entryWire(row, false) });
-    });
+    router.post(
+      `/:id/${path}`,
+      requirePerson(path),
+      limit,
+      async (req, res) => {
+        res
+          .status(200)
+          .json(await uc.decide(callContextOf(req), pathId(req), to));
+      },
+    );
   }
 
   return router;

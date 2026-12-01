@@ -16,7 +16,7 @@ import { IdSchema } from "@sky-brain/shared/scope";
 import express, { type Router } from "express";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import type { Db } from "@sky-brain/db/client";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { validate } from "@sky-brain/kernel/http/validate";
@@ -34,7 +34,7 @@ import {
 export function agentsRouter(options: { db: Db }): Router {
   const { db } = options;
   const router = express.Router();
-  router.use(requireHuman);
+  router.use(requirePerson("agents"));
 
   router.get("/", async (req, res) => {
     const person = personOf(actorOf(req));

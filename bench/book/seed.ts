@@ -265,7 +265,7 @@ export async function seedBrain(): Promise<Fixture> {
   ).tasks;
   check(
     await asHuman((ctx) =>
-      changeGoal(db, ctx, dark, NOW, (tx, goal) =>
+      changeGoal(db, ctx, dark, NOW, "approve", (tx, goal) =>
         approveGoal(tx, HUMAN, goal, NOW),
       ),
     ),

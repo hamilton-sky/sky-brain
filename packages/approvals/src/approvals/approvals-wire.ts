@@ -1,5 +1,6 @@
 // An approval request as a reader sees it: each item as it is now, whether it changed since it
 // was asked, what was decided for it, and (for people) the memories an entry can be kept in.
+import { can, canWrite } from "@sky-brain/kernel/policy/policy";
 import type { Actor } from "@sky-brain/shared/actor";
 import type {
   ApprovalItem,
@@ -23,9 +24,8 @@ async function targetsFor(
   actor: Actor,
   workspaceId: string,
 ): Promise<ApprovalTarget[]> {
-  if (actor.kind !== "human") return [];
-  const role = await memberRole(db, workspaceId, actor);
-  if (role !== "owner" && role !== "editor") return [];
+  if (!can(actor, "approve")) return [];
+  if (!canWrite(await memberRole(db, workspaceId, actor))) return [];
   const rows = await listMemories(db, actor, workspaceId);
   const order = { core: 0, long: 1, short: 2 } as const;
   return rows

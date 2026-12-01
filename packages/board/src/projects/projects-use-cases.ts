@@ -2,6 +2,7 @@
 // caller's workspaces, and create or rename one. People and their agents may (D45); a rename keeps
 // the slug, which links and devices may use. Check order (after the router's rate limit and
 // request shape): workspace membership (404); role (403); a taken slug (409).
+import { assertCanWrite } from "@sky-brain/kernel/policy/policy";
 import {
   slugify,
   type Project,
@@ -56,12 +57,6 @@ export async function listProjects(
   return { projects: rows.map((r) => toWireProject(r.project)) };
 }
 
-const assertWriterRole = (role: string) => {
-  if (role !== "owner" && role !== "editor") {
-    throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
-  }
-};
-
 export async function createProject(
   db: Db,
   ctx: CallContext,
@@ -71,7 +66,7 @@ export async function createProject(
   const scope = await resolveScope(db, actor, {
     workspace_id: body.workspace_id,
   });
-  assertWriterRole(scope.role);
+  assertCanWrite(scope.role);
   const slug = body.slug ?? slugify(body.name);
   const row = await db.transaction(async (tx) => {
     const [created] = await tx
@@ -120,7 +115,7 @@ export async function renameProject(
   const scope = await resolveScope(db, actor, {
     workspace_id: found.workspaceId,
   });
-  assertWriterRole(scope.role);
+  assertCanWrite(scope.role);
   const row = await db.transaction(async (tx) => {
     const [renamed] = await tx
       .update(projects)

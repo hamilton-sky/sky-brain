@@ -102,6 +102,11 @@ Each arrow means "may import". Nothing imports upward.
    answer. A router only parses the request (`callContextOf(req)`, the zod schema, the path id)
    and sends what the use case returns. ESLint (`@typescript-eslint/no-restricted-imports`)
    refuses `express` outside routers and the kernel's HTTP adapters.
+7. Who may do what lives in one policy module, `kernel/policy/policy.ts` (SOLID review step 3).
+   `PERSON_ONLY` lists what only a person may do (approve, reject, delete, release held text,
+   settings, ...); a use case calls `personFor(actor, action)` before anything else, and a router
+   may put `requirePerson(action)` in front to keep the check order. Role checks use `canWrite` /
+   `assertCanWrite`. Each package tests that its person-only use cases refuse an agent.
 
 ## How we get there
 

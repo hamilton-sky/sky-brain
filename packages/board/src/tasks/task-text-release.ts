@@ -1,6 +1,6 @@
 // The human-only release-text use case (`POST /api/v1/tasks/:id/release-text`): a person lets a
 // held task's text through. 404 for an unknown or unseen task, 403 for a viewer, 409 when the
-// task is not held. The router puts `requireHuman` in front of it.
+// task is not held. Only a person (kernel/policy).
 import { eq } from "drizzle-orm";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
@@ -8,6 +8,7 @@ import { writeAudit } from "@sky-brain/db/audit";
 import type { Db } from "@sky-brain/db/client";
 import { tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
+import { personFor } from "@sky-brain/kernel/policy/policy";
 import {
   assertRunScope,
   assertWriter,
@@ -21,6 +22,7 @@ export async function releaseTaskText(
   id: string,
   t: Date,
 ) {
+  personFor(ctx.actor, "release_text");
   const row = await db.transaction(async (tx) => {
     const { task, role } = await findTask(tx, ctx.actor, id, true);
     assertRunScope(ctx, task);

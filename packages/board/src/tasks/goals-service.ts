@@ -1,6 +1,7 @@
 // The goals' database work (cloud-task-board spec.md Routes): load a goal the caller may see,
 // list and view goals, and create, approve, cancel and release one with its audit row. The
 // router (goals-router.ts) does the request checks around these, in the spec's Check order.
+import { canWrite } from "@sky-brain/kernel/policy/policy";
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
 import type {
@@ -21,7 +22,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
+import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { goals, members, taskDeps, tasks } from "@sky-brain/db/schema";
@@ -180,7 +181,7 @@ export async function assertAssignable(
     .where(
       and(eq(members.workspaceId, workspaceId), eq(members.userId, assignee)),
     );
-  if (row?.role !== "owner" && row?.role !== "editor") {
+  if (!canWrite(row?.role)) {
     throw new HttpError(
       400,
       "invalid_request",
@@ -221,7 +222,7 @@ export async function createGoal(
         hatId: actor.kind === "agent" ? (actor.hat?.id ?? null) : null,
         quarantinedBecause: goal.quarantinedBecause,
         authorKind: actor.kind,
-        author: actor.kind === "human" ? actor.user_id : actor.agent_id,
+        author: authorOf(actor),
         onBehalfOf: personOf(actor),
         createdAt: now,
         updatedAt: now,

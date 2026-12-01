@@ -10,7 +10,7 @@ import {
 } from "@sky-brain/shared/keepers";
 import { IdSchema } from "@sky-brain/shared/scope";
 import express, { type Router } from "express";
-import { requireHuman } from "@sky-brain/kernel/actor/require-human";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import type { Db } from "@sky-brain/db/client";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
@@ -50,20 +50,25 @@ export function keepersRouter(options: KeepersRouterOptions): Router {
     res.json(await heartbeat(db, callContextOf(req), body.workspace_id, now()));
   });
 
-  router.post("/time-zone", requireHuman, limit, async (req, res) => {
-    const body = parseRequest(TimeZoneRequestSchema, req.body);
-    res.json(
-      await changeTimeZone(
-        db,
-        callContextOf(req),
-        body.workspace_id,
-        body.time_zone,
-        now,
-      ),
-    );
-  });
+  router.post(
+    "/time-zone",
+    requirePerson("settings"),
+    limit,
+    async (req, res) => {
+      const body = parseRequest(TimeZoneRequestSchema, req.body);
+      res.json(
+        await changeTimeZone(
+          db,
+          callContextOf(req),
+          body.workspace_id,
+          body.time_zone,
+          now,
+        ),
+      );
+    },
+  );
 
-  router.post("/:slug", requireHuman, limit, async (req, res) => {
+  router.post("/:slug", requirePerson("settings"), limit, async (req, res) => {
     const keeper = keeperSlugOf(req.params.slug);
     const change = parseRequest(KeeperSettingsUpdateSchema, req.body);
     const q = parseRequest(KeepersQuerySchema, req.query);
@@ -79,15 +84,25 @@ export function keepersRouter(options: KeepersRouterOptions): Router {
     );
   });
 
-  router.post("/jobs/:id/approve", requireHuman, limit, async (req, res) => {
-    const id = validate(IdSchema, req.params.id);
-    res.json(await approveJob(db, callContextOf(req), id, now));
-  });
+  router.post(
+    "/jobs/:id/approve",
+    requirePerson("approve"),
+    limit,
+    async (req, res) => {
+      const id = validate(IdSchema, req.params.id);
+      res.json(await approveJob(db, callContextOf(req), id, now));
+    },
+  );
 
-  router.post("/jobs/:id/skip", requireHuman, limit, async (req, res) => {
-    const id = validate(IdSchema, req.params.id);
-    res.json(await skipJob(db, callContextOf(req), id, now));
-  });
+  router.post(
+    "/jobs/:id/skip",
+    requirePerson("reject"),
+    limit,
+    async (req, res) => {
+      const id = validate(IdSchema, req.params.id);
+      res.json(await skipJob(db, callContextOf(req), id, now));
+    },
+  );
 
   return router;
 }

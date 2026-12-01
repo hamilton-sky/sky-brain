@@ -1,29 +1,40 @@
 // Memory use cases behind `/api/v1/memories`, `/api/v1/entries` and the memory tools (BUILD-PLAN
-// step 1): list memories, capture, search, the context packet, read one entry, and comment. The
-// person-only writes (create a memory, revise, approve, reject, resolve or delete a comment) are
-// in the router behind `requireHuman`, over the services they call.
+// step 1): list memories, capture, search, the context packet, read one entry, and comment; and the
+// person-only writes (create a memory, revise, approve, reject, resolve or delete a comment), each
+// of which asks the policy first (kernel/policy).
 import type { Actor } from "@sky-brain/shared/actor";
 import type { CommentCreateRequest } from "@sky-brain/shared/comments";
 import type {
   CaptureRequest,
   ContextQuery,
+  MemoryCreateRequest,
+  ReviseRequest,
   SearchQuery,
 } from "@sky-brain/shared/memory";
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Db } from "@sky-brain/db/client";
+import { personFor } from "@sky-brain/kernel/policy/policy";
 import {
   captureEntry,
   entryVersionsOf,
   findEntry,
+  setTrust,
   type EntryRow,
 } from "./entries-service.ts";
+import { createMemory } from "./memory-create.ts";
+import { reviseEntry } from "./revise.ts";
 import { searchEntries } from "./search.ts";
 import {
   queryEmbedding,
   refreshLater,
   type Semantic,
 } from "./embed/semantic.ts";
-import { addComment, commentsOf } from "./comments.ts";
+import {
+  addComment,
+  commentsOf,
+  deleteComment,
+  setResolved,
+} from "./comments.ts";
 import { listMemories, memoryWire, ownWorkspace } from "./memories.ts";
 import { packetFor } from "./packet.ts";
 import { entryWire, versionWire } from "./wire.ts";
@@ -122,6 +133,44 @@ export function entryUseCases({
       t: Date,
     ) {
       return { comment: await addComment(db, ctx.actor, id, body, t) };
+    },
+
+    async createMemory(ctx: CallContext, body: MemoryCreateRequest, t: Date) {
+      const actor = personFor(ctx.actor, "create_memory");
+      return { memory: memoryWire(await createMemory(db, actor, body, t)) };
+    },
+
+    async revise(ctx: CallContext, id: string, body: ReviseRequest, t: Date) {
+      const actor = personFor(ctx.actor, "revise");
+      const row = await reviseEntry(db, actor, id, body, t);
+      refreshLater(semantic, db, row.workspaceId);
+      return { entry: entryWire(row, true) };
+    },
+
+    /** Approve or reject an entry. */
+    async decide(ctx: CallContext, id: string, to: "approved" | "rejected") {
+      const actor = personFor(
+        ctx.actor,
+        to === "approved" ? "approve" : "reject",
+      );
+      return { entry: entryWire(await setTrust(db, actor, id, to), false) };
+    },
+
+    async resolveComment(
+      ctx: CallContext,
+      id: string,
+      commentId: string,
+      resolved: boolean,
+      t: Date,
+    ) {
+      const actor = personFor(ctx.actor, "resolve_comment");
+      return {
+        comment: await setResolved(db, actor, id, commentId, resolved, t),
+      };
+    },
+
+    async deleteComment(ctx: CallContext, id: string, commentId: string) {
+      await deleteComment(db, personFor(ctx.actor, "delete"), id, commentId);
     },
   };
 }

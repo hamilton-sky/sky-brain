@@ -1,5 +1,6 @@
 // What a run token is bound to, for the goal and task use cases to check: Check order step 7
 // (a run token's project differs: 404) and step 8 (its role caps the member's role).
+import { assertCanWrite } from "../policy/policy.ts";
 import type { Role } from "@sky-brain/shared/enums";
 import type { CallContext } from "../actor/call-context.ts";
 import { HttpError } from "../http/http-error.ts";
@@ -34,8 +35,5 @@ export function effectiveRole(ctx: CallContext, memberRole: Role): Role {
 
 /** Check order step 8: owners and editors write; a run token's role caps the member's. */
 export function assertWriter(ctx: CallContext, memberRole: Role): void {
-  const role = effectiveRole(ctx, memberRole);
-  if (role !== "owner" && role !== "editor") {
-    throw new HttpError(403, "role_cannot_write", "A viewer cannot write.");
-  }
+  assertCanWrite(effectiveRole(ctx, memberRole));
 }
