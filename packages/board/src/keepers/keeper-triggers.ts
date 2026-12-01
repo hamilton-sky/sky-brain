@@ -15,7 +15,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
-import type { Db, DbOrTx } from "@sky-brain/db/client";
+import type { DbOrTx } from "@sky-brain/db/client";
 import {
   agentProfiles,
   entries,
@@ -152,16 +152,6 @@ export async function afterCapture(
   if (waiting.count < INBOX_BATCH) return null;
   if (!(await secretaryRested(tx, entry.workspaceId, now))) return null;
   return queueKeeperJob(tx, actor, entry.workspaceId, TRIAGE_INBOX, now);
-}
-
-/** The entries router's hook (REST and MCP alike): something new in an Inbox may wake the Secretary. */
-export function keeperOnCaptured(db: Db, now: () => Date) {
-  return async (
-    actor: Actor,
-    entry: { workspaceId: string; layer: string },
-  ) => {
-    await db.transaction((tx) => afterCapture(tx, actor, entry, now()));
-  };
 }
 
 /** After the person kept entries in memories: any Long-term one wakes the Librarian. */

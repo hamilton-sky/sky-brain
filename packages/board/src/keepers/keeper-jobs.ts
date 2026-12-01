@@ -13,7 +13,7 @@ import { goals, projects, taskEvents, tasks } from "@sky-brain/db/schema";
 import { taskTextHash } from "../tasks/task-text.ts";
 import type { GoalRow } from "../tasks/wire.ts";
 import { KEEPERS_PROJECT, STANDING, type KeeperJob } from "./keeper-catalog.ts";
-import { keeperState, pushAsk } from "./keeper-settings.ts";
+import { keeperState } from "./keeper-settings.ts";
 import type { KeeperSlug } from "@sky-brain/shared/keeper-schedule";
 
 /** The brain's Keepers project, made the first time it is needed. */
@@ -271,7 +271,6 @@ export async function queueKeeperJob(
     details: { ...who.details, goal_id: goal.id, keeper: job.keeper },
   });
   if (human) await approveStanding(tx, human, goal, now);
-  if (!pin) await pushAsk(tx, workspaceId, personOf(actor), now);
   return { queued: true, task_id: task!.id, goal_id: goal.id, asks: !pin };
 }
 

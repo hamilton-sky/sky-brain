@@ -14,7 +14,7 @@ import type { Push } from "@sky-brain/approvals/push/push";
 import { approvalUseCases } from "@sky-brain/approvals/approvals/approvals-use-cases";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { entryUseCases } from "@sky-brain/memory/entry-use-cases";
-import { keeperOnCaptured } from "@sky-brain/board/keepers/keeper-triggers";
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import { reportTasks } from "@sky-brain/board/tasks/report";
 
 /** What a use case answered: 200 and its result, or the error's status and JSON body. */
@@ -37,21 +37,19 @@ export interface CoreOptions {
   push?: Push | undefined;
   /** Hybrid search (D47): without it the tools search on words only. */
   semantic?: Semantic | undefined;
+  /** The app's domain events (the Keepers subscribe, D60). */
+  events?: DomainEvents | undefined;
 }
 
 /** The use cases, built once per server. */
 export function mcpCore(options: CoreOptions) {
-  const { db, now, push, semantic } = options;
+  const { db, push, semantic, events } = options;
   return {
     ...options,
-    tasks: reportTasks(db),
-    entries: entryUseCases({
-      db,
-      semantic,
-      // MCP captures wake the Secretary too (D60, D65).
-      onCaptured: keeperOnCaptured(db, now),
-    }),
-    approvals: approvalUseCases({ db, ...(push ? { push } : {}) }),
+    tasks: reportTasks(db, events),
+    // MCP captures wake the Secretary too (D60, D65).
+    entries: entryUseCases({ db, semantic, events }),
+    approvals: approvalUseCases({ db, push, events }),
   };
 }
 

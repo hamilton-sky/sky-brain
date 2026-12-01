@@ -2,6 +2,7 @@
 // live in approvals-use-cases.ts; this router parses the request and sends the answer. Check
 // order: actor; humans only (approve, reject); the board-write rate limit; request shape; then the
 // use case.
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   ApprovalCreateRequestSchema,
   ApprovalDecideRequestSchema,
@@ -26,6 +27,8 @@ export interface ApprovalsRouterOptions {
   limiter: RateLimiter;
   /** Alerts the person when an agent asks. Default: none. */
   push?: Push;
+  /** Kept entries are emitted here (the Keepers subscribe, D60). */
+  events?: DomainEvents;
 }
 
 export function approvalsRouter({
@@ -33,10 +36,11 @@ export function approvalsRouter({
   now,
   limiter,
   push,
+  events,
 }: ApprovalsRouterOptions): Router {
   const router = express.Router();
   const limit = boardWriteLimit(limiter);
-  const uc = approvalUseCases({ db, ...(push ? { push } : {}) });
+  const uc = approvalUseCases({ db, push, events });
 
   router.post("/", limit, async (req, res) => {
     const body = parseRequest(ApprovalCreateRequestSchema, req.body);

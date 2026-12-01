@@ -4,6 +4,7 @@
 // request and writes the answer. Check order: actor, body and verb (app); humans only
 // (release-text); the board-write rate limit (every POST); the path id and body shape; then the
 // use case.
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   ClaimRequestSchema,
   DoneRequestSchema,
@@ -38,13 +39,15 @@ export interface TasksRouterOptions {
   limiter: RateLimiter;
   /** The embedder for the claim's context packet (hybrid search, D47). */
   semantic?: Semantic;
+  /** Done tasks and lessons are emitted here (the Keepers subscribe, D60). */
+  events?: DomainEvents;
 }
 
 export function tasksRouter(options: TasksRouterOptions): Router {
   const { db, now } = options;
   const router = express.Router();
   const limit = boardWriteLimit(options.limiter);
-  const report = reportTasks(db);
+  const report = reportTasks(db, options.events);
 
   // Before `/:id`, which would read `ready` as a task id.
   router.get("/ready", async (req, res) => {

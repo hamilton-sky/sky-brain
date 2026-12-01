@@ -3,6 +3,7 @@
 // memory tools (memory-tools.ts), context (context-tool.ts) and the approval tools
 // (approval-tools.ts), bound to the caller's actor; each description carries its guide
 // (tool-guides.ts) and the server sends short instructions that point at the book.
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
   ActorSchema,
@@ -44,6 +45,8 @@ export interface McpServerOptions {
   push?: Push;
   /** Hybrid search (D47) for search, context and claim. Default: words only. */
   semantic?: Semantic;
+  /** The app's domain events (the Keepers subscribe, D60). Default: none subscribed. */
+  events?: DomainEvents;
   /**
    * The brain book's parts (BOOK.md 11 step 1), all on by default. The book bench turns them
    * off to compare arms; nothing else should.
@@ -61,6 +64,7 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     limiter,
     push: options.push,
     semantic: options.semantic,
+    events: options.events,
   });
   return (ctx: McpRequestContext): McpServer => {
     // route.ts only calls the handler with a verified actor; check it again rather than trust it.

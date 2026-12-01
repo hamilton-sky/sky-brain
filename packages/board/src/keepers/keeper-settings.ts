@@ -105,18 +105,12 @@ export async function setTimeZone(
     .where(eq(keeperHeartbeats.workspaceId, workspaceId));
 }
 
-/** A push to the person's phone, set once by the app (approvals owns web push; board cannot import it). */
+/** A push to the person's phone; the app passes approvals' web push (board cannot import it). */
 export type KeeperNotify = (
   db: DbOrTx,
   userId: string,
   message: { title: string; body: string; path: string; items: number },
 ) => Promise<void>;
-
-let notify: KeeperNotify | null = null;
-
-export function setKeeperNotify(fn: KeeperNotify | null): void {
-  notify = fn;
-}
 
 export const PUSHES_PER_DAY = 3;
 
@@ -130,8 +124,8 @@ export async function pushAsk(
   workspaceId: string,
   userId: string,
   now: Date,
+  notify: KeeperNotify,
 ): Promise<boolean> {
-  if (!notify) return false;
   const row = await heartbeatRow(db, workspaceId);
   if (isQuietHour(now, row.timeZone)) return false;
   const p = localParts(now, row.timeZone);

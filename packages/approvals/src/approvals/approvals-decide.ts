@@ -32,8 +32,7 @@ import {
   findGoal,
 } from "@sky-brain/board/tasks/goals-service";
 import { setArchived } from "@sky-brain/board/tasks/goal-archive";
-import { bestEffort } from "@sky-brain/board/keepers/keeper-jobs";
-import { afterKept } from "@sky-brain/board/keepers/keeper-triggers";
+import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   assertTarget,
   findApproval,
@@ -231,6 +230,7 @@ export async function decideApproval(
   body: ApprovalDecideRequest,
   assertWriter: (role: Role) => void,
   now: Date,
+  events = new DomainEvents(),
 ): Promise<ApprovalRow> {
   const outcome: Outcome = await db.transaction(async (tx) => {
     const { row, role } = await findApproval(tx, actor, id, true);
@@ -280,13 +280,22 @@ export async function decideApproval(
       items = [];
       for (const p of plan) items.push(await apply(tx, actor, p, now));
       if (!items.some((i) => i.outcome === "approved")) status = "rejected";
-      // Items the person kept in Long-term memory wake the Librarian (D60).
+      // Items the person kept in Long-term memory may wake the Librarian (D60).
       const keptIn = plan
         .filter((p, i) => p.saveTo !== undefined && items[i]!.savedAs)
         .map((p) => p.saveTo!);
-      await bestEffort(tx, (sp) =>
-        afterKept(sp, actor, row.workspaceId, keptIn, now),
-      );
+      if (keptIn.length > 0) {
+        await events.emit(
+          tx,
+          {
+            type: "entries_kept",
+            actor,
+            workspaceId: row.workspaceId,
+            memoryIds: keptIn,
+          },
+          now,
+        );
+      }
     }
     const [done] = await tx
       .update(approvalRequests)

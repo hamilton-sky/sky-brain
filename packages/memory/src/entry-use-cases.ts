@@ -2,7 +2,6 @@
 // step 1): list memories, capture, search, the context packet, read one entry, and comment; and the
 // person-only writes (create a memory, revise, approve, reject, resolve or delete a comment), each
 // of which asks the policy first (kernel/policy).
-import type { Actor } from "@sky-brain/shared/actor";
 import type { CommentCreateRequest } from "@sky-brain/shared/comments";
 import type {
   CaptureRequest,
@@ -14,12 +13,12 @@ import type {
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Db } from "@sky-brain/db/client";
 import { personFor } from "@sky-brain/kernel/policy/policy";
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   captureEntry,
   entryVersionsOf,
   findEntry,
   setTrust,
-  type EntryRow,
 } from "./entries-service.ts";
 import { createMemory } from "./memory-create.ts";
 import { reviseEntry } from "./revise.ts";
@@ -44,16 +43,16 @@ export interface EntryUseCaseOptions {
   /** The embedder and the after-response runner (D47); without them search is words only. */
   semantic?: Semantic | undefined;
   /**
-   * Called after each capture is stored (D60: the app queues the Secretary). Memory cannot import
-   * the board (docs/PACKAGES.md), so the app passes it in; a failure here never fails the capture.
+   * Each stored capture is emitted here as `entry_captured` (D60: the Keepers subscribe). Memory
+   * cannot import the board (docs/PACKAGES.md); a failing subscriber never fails the capture.
    */
-  onCaptured?: ((actor: Actor, entry: EntryRow) => Promise<void>) | undefined;
+  events?: DomainEvents | undefined;
 }
 
 export function entryUseCases({
   db,
   semantic = {},
-  onCaptured,
+  events,
 }: EntryUseCaseOptions) {
   return {
     async listMemories(ctx: CallContext, workspaceId: string | undefined) {
@@ -63,7 +62,17 @@ export function entryUseCases({
 
     async capture(ctx: CallContext, body: CaptureRequest, t: Date) {
       const row = await captureEntry(db, ctx.actor, body, t);
-      await onCaptured?.(ctx.actor, row).catch(() => undefined);
+      if (events) {
+        await db
+          .transaction((tx) =>
+            events.emit(
+              tx,
+              { type: "entry_captured", actor: ctx.actor, entry: row },
+              t,
+            ),
+          )
+          .catch(() => undefined);
+      }
       refreshLater(semantic, db, row.workspaceId);
       return { entry: entryWire(row, true) };
     },

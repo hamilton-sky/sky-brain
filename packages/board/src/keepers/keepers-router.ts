@@ -2,6 +2,7 @@
 // keepers-use-cases.ts; this router parses the request and sends the answer. Check order: actor
 // (app); humans only (all but the read and the heartbeat); the board-write rate limit; request
 // shape; then the use case.
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import { KeeperSettingsUpdateSchema } from "@sky-brain/shared/keeper-schedule";
 import {
   HeartbeatRequestSchema,
@@ -33,6 +34,8 @@ export interface KeepersRouterOptions {
   db: Db;
   now: () => Date;
   limiter: RateLimiter;
+  /** Jobs that ask the person are emitted here (the app pushes them, D65). */
+  events?: DomainEvents;
 }
 
 export function keepersRouter(options: KeepersRouterOptions): Router {
@@ -47,7 +50,15 @@ export function keepersRouter(options: KeepersRouterOptions): Router {
 
   router.post("/heartbeat", limit, async (req, res) => {
     const body = parseRequest(HeartbeatRequestSchema, req.body ?? {});
-    res.json(await heartbeat(db, callContextOf(req), body.workspace_id, now()));
+    res.json(
+      await heartbeat(
+        db,
+        callContextOf(req),
+        body.workspace_id,
+        now(),
+        options.events,
+      ),
+    );
   });
 
   router.post(
