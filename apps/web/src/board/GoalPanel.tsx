@@ -1,9 +1,11 @@
 // One goal opened as a dialog over the board: what it is for, its documents, its tasks in order,
 // and the person-only actions: approve, release a held text, reject (cancel), and for a done
 // goal archive or send to Long-term memory, where the Librarian proposes how to file it (D60).
+// A Keeper's standing goal shows its jobs only (D77).
 import { Alert, Badge, Button, Dialog } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Goal, type GoalDocument, type Task } from "../api.ts";
+import { navigate } from "../router.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { canReject, isDone, isHeld } from "./columns.ts";
 import { CopyButton } from "./CopyButton.tsx";
@@ -33,6 +35,8 @@ export function GoalPanel(props: {
   onChanged: () => void;
   onReject: (goals: Goal[]) => void;
   onOpenDoc: (entryId: string) => void;
+  /** A Keeper's standing goal (D77): it never finishes, so no archive, send or cancel here. */
+  keeper?: boolean;
 }) {
   const { goal } = props;
   const [tasks, setTasks] = useState<Task[] | null>(null);
@@ -84,7 +88,8 @@ export function GoalPanel(props: {
     !held &&
     (goal.status === "draft" || (goal.status === "approved" && unpinned));
   const state = stateBadge(goal);
-  const done = isDone(goal);
+  const keeper = props.keeper ?? false;
+  const done = !keeper && isDone(goal);
   const sendToLongTerm = () =>
     act(async () => {
       const r = await api.goalAction(goal.id, "send-to-long-term");
@@ -225,16 +230,33 @@ export function GoalPanel(props: {
             Release
           </Button>
         )}
-        {goal.status !== "cancelled" && !done && (
-          <Button
-            variant="danger"
-            disabled={busy}
-            onClick={() => props.onReject([goal])}
-          >
-            {canReject(goal) ? "Reject" : "Cancel goal"}
-          </Button>
-        )}
+        {goal.status !== "cancelled" &&
+          !done &&
+          !(keeper && goal.status === "approved") && (
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={() => props.onReject([goal])}
+            >
+              {canReject(goal) ? "Reject" : "Cancel goal"}
+            </Button>
+          )}
       </div>
+      {keeper && (
+        <p className="note">
+          This Keeper's jobs. Turn it on or off, or change when it runs, on{" "}
+          <a
+            href="/schedules"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate({ page: "schedules" });
+            }}
+          >
+            Schedules
+          </a>
+          .
+        </p>
+      )}
       {goal.status === "draft" && (
         <p className="note">
           Approving lets your devices run these tasks. Agents can propose, never

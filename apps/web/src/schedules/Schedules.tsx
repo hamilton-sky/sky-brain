@@ -1,9 +1,16 @@
-// The Schedules page (D65): the heartbeat's health, and one card per Keeper with its mode (Ask
+// The Keepers page (D65, D77; once "Schedules"): the heartbeat's health, and one card per Keeper with its mode (Ask
 // me, On its own, Off), its schedule, its last and next run, and the jobs waiting for the
 // person's Approve. sky-brain never runs a Keeper: the person's routine picks jobs up, a few times a day.
 import { Alert, Badge, Button, Card, Dialog, Skeleton } from "panel-frame-ui";
 import { useCallback, useEffect, useState } from "react";
 import type { KeeperMode, Schedule } from "@sky-brain/shared/keeper-schedule";
+import { JOB_LINE, keeperState, STATE_BADGE } from "../board/keepers.ts";
+import {
+  KeeperJobsDialog,
+  KeeperJobsRow,
+  type KeeperGoalsState,
+  useKeeperGoals,
+} from "./KeeperJobs.tsx";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { keepersApi, type KeepersView, type KeeperWire } from "./keepersApi.ts";
 import { formatWhen, ScheduleEditor } from "./ScheduleEditor.tsx";
@@ -19,15 +26,6 @@ const MODE_HINT: Record<KeeperMode, string> = {
   ask: "Each run waits for your Approve here. You get at most 3 alerts a day, none at night.",
   auto: "Runs without asking. It still only proposes: every change comes to you as an approval.",
   off: "Never runs, and nothing is queued for it.",
-};
-
-const JOB_LINE: Record<string, string> = {
-  secretary: "Types and routes new Inbox items, then sends you one approval.",
-  librarian: "Files what you keep, and done goals, into Long-term memory.",
-  coach:
-    "Debriefs finished goals and proposes better instructions for each agent.",
-  consolidator:
-    "Turns recent episodes into facts and habits: your nightly Digest.",
 };
 
 const ROUTINE = `Four times a day (03:05, 08:05, 13:05, 18:05): call the sky-brain tool keeper_heartbeat. For each job in "ready", claim it with claim_task, follow the book recipe its body names, and report it with report_task. If nothing is ready, stop. Never approve anything: jobs waiting for me stay waiting.`;
@@ -81,8 +79,11 @@ function KeeperCard(props: {
   k: KeeperWire;
   timeZone: string;
   run: (p: Promise<KeepersView>) => void;
+  jobs: KeeperGoalsState;
 }) {
-  const { k, timeZone, run } = props;
+  const { k, timeZone, run, jobs } = props;
+  const goal = jobs.standing[k.keeper];
+  const badge = STATE_BADGE[keeperState(goal, k.mode, k.paused)];
   const [editing, setEditing] = useState(false);
   const save = (change: {
     mode?: KeeperMode;
@@ -93,7 +94,7 @@ function KeeperCard(props: {
     <Card className="keeper-card">
       <div className="section-head">
         <h2>{k.name}</h2>
-        <Badge tone="accent">Keeper</Badge>
+        <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>
       <p className="muted">{JOB_LINE[k.keeper]}</p>
       <ViewSwitch
@@ -147,6 +148,7 @@ function KeeperCard(props: {
           </>
         )}
       </dl>
+      <KeeperJobsRow goal={goal} k={k} onOpen={jobs.setOpen} />
       {k.waiting.map((job) => (
         <div key={job.task_id} className="row waiting-job">
           <span>{job.title}</span>
@@ -165,18 +167,24 @@ function KeeperCard(props: {
   );
 }
 
-export function Schedules() {
+export function Schedules({ goal }: { goal?: string | undefined }) {
+  const jobs = useKeeperGoals(goal);
+  const { reload } = jobs;
   const [view, setView] = useState<KeepersView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const run = useCallback((p: Promise<KeepersView>) => {
-    p.then(
-      (v) => {
-        setError(null);
-        setView(v);
-      },
-      (e: Error) => setError(e.message),
-    );
-  }, []);
+  const run = useCallback(
+    (p: Promise<KeepersView>) => {
+      p.then(
+        (v) => {
+          setError(null);
+          setView(v);
+          reload();
+        },
+        (e: Error) => setError(e.message),
+      );
+    },
+    [reload],
+  );
 
   useEffect(() => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -201,8 +209,15 @@ export function Schedules() {
       {error && <Alert tone="error">{error}</Alert>}
       <Heartbeat at={view.heartbeat_at} />
       {view.keepers.map((k) => (
-        <KeeperCard key={k.keeper} k={k} timeZone={view.time_zone} run={run} />
+        <KeeperCard
+          key={k.keeper}
+          k={k}
+          timeZone={view.time_zone}
+          run={run}
+          jobs={jobs}
+        />
       ))}
+      <KeeperJobsDialog state={jobs} />
     </div>
   );
 }

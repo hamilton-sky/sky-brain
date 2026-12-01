@@ -13,6 +13,7 @@ import {
 import type { EntryLayer } from "../router.ts";
 import type { MemoryType } from "../memoryType.ts";
 import { moving } from "./liveFlows.ts";
+import { isKeepersProject } from "../board/keepers.ts";
 
 export type Part = EntryLayer | "work";
 export const PARTS: Part[] = ["core", "work", "short", "long"];
@@ -234,15 +235,23 @@ function partData(
   };
 }
 
-/** Goals of the person's projects that are not cancelled, newest first (five projects at most). */
-async function boardGoals(): Promise<Goal[]> {
+/**
+ * Goals of the person's projects that are not cancelled, newest first (five projects at most).
+ * `work` leaves out the Keepers' standing goals (D77): they are Keepers, not work to finish, but
+ * their running jobs still count in `all` so a Keeper at work shows up live.
+ */
+async function boardGoals(): Promise<{ all: Goal[]; work: Goal[] }> {
   const projects = (await api.projects()).slice(0, 5);
+  const keepers = new Set(projects.filter(isKeepersProject).map((p) => p.id));
   const lists = await Promise.all(projects.map((p) => api.goals(p.id)));
-  return lists
+  const all = lists
     .flatMap((l) => l.goals)
     .filter((g) => g.status !== "cancelled")
-    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-    .slice(0, LIST_LIMIT);
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  return {
+    all,
+    work: all.filter((g) => !keepers.has(g.project_id)).slice(0, LIST_LIMIT),
+  };
 }
 
 /**
@@ -277,14 +286,14 @@ export async function loadBrain(now = Date.now()): Promise<BrainData> {
     approvalsApi.pending().catch(() => [] as Approval[]),
   ]);
   const waiting = waitingByPart(pending);
-  const workers = await boardWorkers(goals, now);
+  const workers = await boardWorkers(goals.all, now);
   const inbox = short.map(entryItem);
   const out = moving({ pending, tasks: workers.size, inbox, now });
   return {
     core: partData("core", core.map(entryItem), waiting.core, now, out.core),
     work: partData(
       "work",
-      goals.map(goalItem),
+      goals.work.map(goalItem),
       waiting.work,
       now,
       out.work,

@@ -1,0 +1,94 @@
+// The Keepers' jobs on their own page (D77). Each Keeper's jobs are tasks under its standing goal
+// in the built-in Keepers project (D60), which the Board no longer lists. Here each Keeper card
+// shows a jobs line and a "Jobs" button that opens the standing goal's job list.
+import { Button } from "panel-frame-ui";
+import { useCallback, useEffect, useState } from "react";
+import type { KeeperSlug } from "@sky-brain/shared/keeper-schedule";
+import { api, type Goal } from "../api.ts";
+import { navigate } from "../router.ts";
+import { GoalPanel } from "../board/GoalPanel.tsx";
+import { isKeepersProject, keeperGoals } from "../board/keepers.ts";
+import type { KeeperWire } from "./keepersApi.ts";
+
+export interface KeeperGoalsState {
+  standing: Partial<Record<KeeperSlug, Goal>>;
+  open: string | null;
+  setOpen: (id: string | null) => void;
+  reload: () => void;
+}
+
+/** The Keepers project's standing goals, refreshed with the page. */
+export function useKeeperGoals(openGoal?: string): KeeperGoalsState {
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [open, setOpen] = useState<string | null>(openGoal ?? null);
+  const reload = useCallback(() => {
+    api
+      .projects()
+      .then((ps) => {
+        const p = ps.find(isKeepersProject);
+        return p ? api.goals(p.id).then((r) => r.goals) : [];
+      })
+      .then(setGoals, () => undefined); // The cards still work without the job counts.
+  }, []);
+  useEffect(reload, [reload]);
+  return { standing: keeperGoals(goals).standing, open, setOpen, reload };
+}
+
+function jobsLine(goal: Goal, k: KeeperWire): string {
+  const waiting = k.waiting.length;
+  const c = goal.counts;
+  return [
+    waiting > 0 && `${waiting} waiting for you`,
+    c.pending - waiting > 0 && `${c.pending - waiting} queued`,
+    c.in_progress > 0 && `${c.in_progress} running`,
+    `${c.done} done`,
+    c.failed > 0 && `${c.failed} failed`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** "Jobs  1 running · 12 done" and the button that opens the list. */
+export function KeeperJobsRow(props: {
+  goal: Goal | undefined;
+  k: KeeperWire;
+  onOpen: (id: string) => void;
+}) {
+  const { goal } = props;
+  if (!goal) return null;
+  return (
+    <div className="row keeper-jobs">
+      <span className="small">
+        <span className="muted">Jobs</span> {jobsLine(goal, props.k)}
+      </span>
+      <Button variant="secondary" onClick={() => props.onOpen(goal.id)}>
+        Jobs
+      </Button>
+    </div>
+  );
+}
+
+/** The opened Keeper's job list, as the Board's goal dialog without archive, send or cancel. */
+export function KeeperJobsDialog({ state }: { state: KeeperGoalsState }) {
+  const goal = Object.values(state.standing).find((g) => g?.id === state.open);
+  if (!goal) return null;
+  const close = () => {
+    state.setOpen(null);
+    navigate({ page: "schedules" }, true);
+  };
+  return (
+    <GoalPanel
+      goal={goal}
+      now={new Date()}
+      onClose={close}
+      onChanged={state.reload}
+      onReject={(gs) => {
+        void Promise.all(gs.map((g) => api.goalAction(g.id, "cancel"))).then(
+          state.reload,
+        );
+      }}
+      onOpenDoc={(entryId) => navigate({ page: "doc", entryId })}
+      keeper
+    />
+  );
+}
