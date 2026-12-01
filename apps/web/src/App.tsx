@@ -1,5 +1,5 @@
 // The app: panel-frame-ui's dashboard shell (sidebar with the pages and Settings, a toolbar with
-// sign out) in sky-brain's Constellation Night theme (theme.css), around the board (a project
+// sign out) in sky-brain's Constellation Night theme (theme.css) or a palette the person picked, around the board (a project
 // picker and the project's goals), a document's page, approvals, the agents page or Settings.
 // Addresses come from router.ts; the words come from the catalog in the person's language (D78).
 import {
@@ -32,6 +32,7 @@ import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
 import { saveLanguage, useAccountLanguage } from "./i18n/accountLanguage.ts";
 import { useErrorText } from "./i18n/errors.ts";
 import { navigate, parseRoute, useRoute } from "./router.ts";
+import { Palettes } from "./Palettes.tsx";
 import { Settings } from "./Settings.tsx";
 
 const PROJECT_KEY = "sky-brain.project";
@@ -86,7 +87,9 @@ export function App() {
       onLanguageChange={saveLanguage}
     >
       <ThemeProvider persistence={THEME} systemMode="resolved">
-        <Root />
+        <Palettes>
+          <Root />
+        </Palettes>
       </ThemeProvider>
     </LocaleProvider>
   );

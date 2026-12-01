@@ -1,0 +1,60 @@
+/* A picked colour palette (D79). panel-frame-ui sets data-palette on <html> only for its named
+   palettes, with their colours in --pf-palette-*; sky-brain's own looks (theme.css) leave it
+   unset. Here the sky, stars, brain, layer and memory-type colours follow the palette, after
+   theme.css so these win over its light and dark values. */
+:root[data-palette] {
+  --sky-top: var(--pf-palette-deep);
+  --sky-mid: var(--pf-palette-background);
+  --sky-low: color-mix(
+    in srgb,
+    var(--pf-palette-background) 82%,
+    var(--pf-palette-surface)
+  );
+  --glow: color-mix(in srgb, var(--pf-palette-accent) 14%, transparent);
+  --line: color-mix(in srgb, var(--pf-palette-text) 28%, transparent);
+  --node: var(--pf-palette-text);
+  --node-core: var(--pf-palette-text);
+  --node-halo: color-mix(in srgb, var(--pf-palette-accent) 18%, transparent);
+  --signal: var(--pf-palette-accent);
+  --star: color-mix(in srgb, var(--pf-palette-text) 70%, transparent);
+  --star-dim: color-mix(in srgb, var(--pf-palette-text) 32%, transparent);
+  --glass: color-mix(in srgb, var(--pf-palette-surface) 82%, transparent);
+  --glass-strong: var(--pf-palette-raised);
+  /* The memory layers: Self-memory, Board, Inbox, Long-term memory. */
+  --l-core: var(--pf-palette-yellow);
+  --l-work: var(--pf-palette-extra);
+  --l-short: var(--pf-palette-accent);
+  --l-long: var(--pf-palette-blue);
+  --t-episodic: var(--pf-palette-red);
+  --t-semantic: var(--pf-palette-blue);
+  --t-procedural: var(--pf-palette-green);
+
+  /* The sky shows through the shell, as in sky-brain's own looks. */
+  --pf-background: transparent;
+  --pf-surface: var(--glass);
+  --pf-surface-raised: var(--glass-strong);
+  --pf-text: var(--pf-palette-text);
+  --pf-muted: var(--pf-palette-muted);
+  --pf-border: var(--pf-palette-border);
+  --pf-accent: var(--pf-palette-accent);
+  --pf-accent-contrast: var(--pf-palette-on-accent);
+  --pf-focus: var(--pf-palette-accent);
+  --pf-danger: var(--pf-palette-red);
+  --pf-danger-surface: color-mix(
+    in srgb,
+    var(--pf-palette-red) 16%,
+    var(--pf-palette-surface)
+  );
+  --pf-success: var(--pf-palette-green);
+  --pf-success-surface: color-mix(
+    in srgb,
+    var(--pf-palette-green) 16%,
+    var(--pf-palette-surface)
+  );
+  --pf-warning: var(--pf-palette-yellow);
+  --pf-warning-surface: color-mix(
+    in srgb,
+    var(--pf-palette-yellow) 16%,
+    var(--pf-palette-surface)
+  );
+}

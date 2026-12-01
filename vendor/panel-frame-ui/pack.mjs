@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const COMMIT = "88c44c9";
+const COMMIT = "fc880ce";
 const NAME = `panel-frame-ui-0.2.5-${COMMIT}.tgz`;
 const here = dirname(fileURLToPath(import.meta.url));
 const pfuDir = process.env.PFU_DIR;
