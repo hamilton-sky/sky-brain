@@ -1,4 +1,5 @@
-// `/api/v1/memories` and `/api/v1/entries` (BUILD-PLAN step 1). Check order: actor, body and
+// `/api/v1/memories` and `/api/v1/entries` (BUILD-PLAN step 1). Reads, capture and comments are
+// use cases in entry-use-cases.ts; the person-only writes stay here over their services. Check order: actor, body and
 // verb (app; run tokens have no verb for these routes, so they are refused); humans only
 // (create memory, revise, approve, reject); the write rate limit; request shape and size caps;
 // target and membership (404); role and layer (403); state (409); secrets (422); quarantine.
@@ -18,6 +19,7 @@ import {
 import express, { type Router } from "express";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
 import { actorOf } from "@sky-brain/kernel/actor/middleware";
+import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import { requireHuman } from "@sky-brain/kernel/actor/require-human";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db } from "@sky-brain/db/client";
@@ -31,34 +33,13 @@ import {
   parseRequest,
   pathId,
 } from "@sky-brain/kernel/http/request-checks";
-import {
-  captureEntry,
-  type EntryRow,
-  entryVersionsOf,
-  findEntry,
-  setTrust,
-} from "./entries-service.ts";
+import { type EntryRow, setTrust } from "./entries-service.ts";
+import { entryUseCases } from "./entry-use-cases.ts";
 import { reviseEntry } from "./revise.ts";
-import { searchEntries } from "./search.ts";
-import {
-  queryEmbedding,
-  refreshLater,
-  type Semantic,
-} from "./embed/semantic.ts";
-import {
-  addComment,
-  commentsOf,
-  deleteComment,
-  setResolved,
-} from "./comments.ts";
-import {
-  listMemories,
-  memoryWire,
-  ownWorkspace,
-  workspaceRoles,
-} from "./memories.ts";
-import { packetFor } from "./packet.ts";
-import { entryWire, versionWire } from "./wire.ts";
+import { refreshLater, type Semantic } from "./embed/semantic.ts";
+import { deleteComment, setResolved } from "./comments.ts";
+import { memoryWire, ownWorkspace, workspaceRoles } from "./memories.ts";
+import { entryWire } from "./wire.ts";
 
 export interface MemoryRouterOptions {
   db: Db;
@@ -87,11 +68,13 @@ export function memoriesRouter({
 }: MemoryRouterOptions): Router {
   const limit = boardWriteLimit(limiter);
   const router = express.Router();
+  const uc = entryUseCases({ db });
 
   router.get("/", async (req, res) => {
     const query = validate(MemoriesListQuerySchema, req.query);
-    const rows = await listMemories(db, actorOf(req), query.workspace_id);
-    res.status(200).json({ memories: rows.map(memoryWire) });
+    res
+      .status(200)
+      .json(await uc.listMemories(callContextOf(req), query.workspace_id));
   });
 
   router.post("/", requireHuman, limit, async (req, res) => {
@@ -140,81 +123,36 @@ export function entriesRouter({
   const limit = boardWriteLimit(limiter);
   const router = express.Router();
 
+  const uc = entryUseCases({ db, semantic, onCaptured });
+
   router.post("/", limit, async (req, res) => {
     const body = parseRequest(CaptureRequestSchema, req.body);
-    const actor = actorOf(req);
-    const row = await captureEntry(db, actor, body, now());
-    await onCaptured?.(actor, row).catch(() => undefined);
-    res.status(201).json({ entry: entryWire(row, true) });
-    refreshLater(semantic, db, row.workspaceId);
+    res.status(201).json(await uc.capture(callContextOf(req), body, now()));
   });
 
   router.get("/", async (req, res) => {
     const query = validate(SearchQuerySchema, req.query);
-    const actor = actorOf(req);
-    const { vector, match } = await queryEmbedding(semantic, query.q);
-    const hits = await searchEntries(db, actor, query, now(), {
-      ...(vector ? { queryVector: vector } : {}),
-    });
-    // Entries written elsewhere (board reports, approvals) get their vectors here.
-    const refreshIn =
-      semantic.embedder && query.q !== undefined
-        ? (query.workspace_id ?? (await ownWorkspace(db, actor)))
-        : undefined;
-    res.status(200).json({
-      entries: hits.map((h) => ({
-        ...entryWire(h.entry, false),
-        rank: h.rank,
-      })),
-      match,
-    });
-    if (refreshIn) refreshLater(semantic, db, refreshIn);
+    res.status(200).json(await uc.search(callContextOf(req), query, now()));
   });
 
-  // The context packet for any question (BOOK.md 13), in the caller's own brain by default.
   // Before "/:id", which would take "context" as an id.
   router.get("/context", async (req, res) => {
     const query = validate(ContextQuerySchema, req.query);
-    const actor = actorOf(req);
-    const workspaceId = query.workspace_id ?? (await ownWorkspace(db, actor));
-    const { vector, match } = await queryEmbedding(semantic, query.q);
-    res.status(200).json({
-      context: await packetFor(
-        db,
-        actor,
-        workspaceId,
-        query.q,
-        now(),
-        vector,
-        query.type,
-      ),
-      match,
-    });
-    refreshLater(semantic, db, workspaceId);
+    res.status(200).json(await uc.context(callContextOf(req), query, now()));
   });
 
   router.get("/:id", async (req, res) => {
-    const { entry } = await findEntry(db, actorOf(req), pathId(req));
-    const versions = await entryVersionsOf(db, entry.id);
-    res.status(200).json({
-      entry: entryWire(entry, true),
-      versions: versions.map(versionWire),
-      // The person's notes on the text, so the model reading it with `get` sees them too.
-      comments: await commentsOf(db, entry),
-    });
+    res.status(200).json(await uc.get(callContextOf(req), pathId(req)));
   });
 
   router.get("/:id/comments", async (req, res) => {
-    const { entry } = await findEntry(db, actorOf(req), pathId(req));
-    res.status(200).json({ comments: await commentsOf(db, entry) });
+    res.status(200).json(await uc.comments(callContextOf(req), pathId(req)));
   });
 
-  // Agents comment too (D45); resolving and deleting stay with people (hard rule 3).
   router.post("/:id/comments", limit, async (req, res) => {
     const id = pathId(req);
     const body = parseRequest(CommentCreateRequestSchema, req.body);
-    const comment = await addComment(db, actorOf(req), id, body, now());
-    res.status(201).json({ comment });
+    res.status(201).json(await uc.comment(callContextOf(req), id, body, now()));
   });
 
   router.post(

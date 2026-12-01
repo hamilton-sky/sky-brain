@@ -96,6 +96,12 @@ Each arrow means "may import". Nothing imports upward.
    `pnpm health` runs it.
 5. Every table is owned by one package; another package reads it only through the owner's
    exported functions.
+6. Rules live in use cases, not in routers (SOLID review, 1 Dec). A use case is a plain function
+   (`claimTask`, `proposeGoal`, `entryUseCases(...).capture`, ...) that takes the database, a
+   `CallContext { actor, run }` (`kernel/actor/call-context.ts`) and typed input, and returns the
+   answer. A router only parses the request (`callContextOf(req)`, the zod schema, the path id)
+   and sends what the use case returns. ESLint (`@typescript-eslint/no-restricted-imports`)
+   refuses `express` outside routers and the kernel's HTTP adapters.
 
 ## How we get there
 
