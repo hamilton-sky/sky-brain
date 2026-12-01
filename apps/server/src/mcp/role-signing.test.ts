@@ -9,7 +9,7 @@ import {
   type AuthTestServer,
 } from "../testing/auth-harness.ts";
 import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
-import { createProfile, setAppRoles } from "../agents/profiles.ts";
+import { createProfile, setAppRoles } from "@sky-brain/board/agents/profiles";
 import {
   CIMD_DOCUMENTS,
   CLAUDE_AI_CLIENT,
