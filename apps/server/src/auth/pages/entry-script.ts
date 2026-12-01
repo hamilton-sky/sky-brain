@@ -2,7 +2,7 @@
 // it scrolls to that part's explanation. Part of /auth-pages/sign-in.js.
 export const entryScript = `"use strict";
 (function () {
-  var IDS = { core: "about-me", work: "board", short: "inbox", long: "notebooks" };
+  var IDS = { core: "about-me", work: "board", short: "inbox", long: "long-term" };
   var NAMES = { core: "Self-memory", work: "Board", short: "Inbox", long: "Long-term memory" };
   var ORDER = ["core", "work", "short", "long"];
   var brains = [document.getElementById("brain")];

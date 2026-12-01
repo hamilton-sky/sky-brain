@@ -1,6 +1,7 @@
 // Settings (D78): the person's own choices for how the app looks. Each applies the moment it is
 // picked and is kept in this browser; the language also goes in a cookie, so the server's pages
-// can render in it.
+// can render in it, and on the account, so the person's other devices follow
+// (i18n/accountLanguage.ts).
 import {
   Card,
   LanguageControl,

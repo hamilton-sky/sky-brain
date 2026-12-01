@@ -1285,9 +1285,15 @@ page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
    seeded-codegen does), until its changes are on npm. The copy owns the right-to-left layout,
    the language provider, the components' own words in all five languages, the picker and the
    typed message catalogs, so every app on it switches the same way.
-4. The choice is kept in localStorage `sky-brain-lang`, mirrored to a cookie of the same name so
-   the server's pages render in it; until the person picks, the browser's language decides.
-   `public/lang-init.js` sets `lang` and `dir` before paint, like `theme-init.js`.
+4. The choice is kept in localStorage `sky-brain-lang`, mirrored to a cookie of the same name,
+   and on the account (`person_settings`, `PATCH /api/v1/me/settings`, a person only), so a
+   person's devices agree. The last pick wins: a pick goes to the account at once, or is marked
+   unsaved while signed out (the sign-in page's picker) and sent up at the next sign-in;
+   otherwise opening the app takes the account's language. Until the person picks, the
+   browser's language decides. The sign-in and consent pages are built per request in the
+   cookie's language, else the browser's `Accept-Language`, else English. The list of languages
+   lives in `packages/shared/src/languages.ts`. `public/lang-init.js` sets `lang` and `dir`
+   before paint, like `theme-init.js`.
 5. One catalog: `apps/web/src/i18n/`, a folder per language and a file per area of the app.
    English holds every key; the others are typed against it, so a missing key fails the build.
    Errors show by code (`error.<code>`), never the server's English, outside English. A test

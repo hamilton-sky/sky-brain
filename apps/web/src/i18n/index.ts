@@ -5,8 +5,14 @@ import {
   createMessages,
   useMessages,
   type LanguagePersistence,
+  type MessageCatalog,
   type Translate,
 } from "panel-frame-ui";
+import {
+  LANGUAGE_COOKIE,
+  LANGUAGES as OFFERED,
+  type Language,
+} from "@sky-brain/shared/languages";
 import { en, type Key } from "./en/index.ts";
 import { he } from "./he/index.ts";
 
@@ -14,7 +20,7 @@ export type { Key };
 export type T = Translate<Key>;
 
 /** The languages the picker offers, in its order; the first is the default. */
-export const LANGUAGES: readonly string[] = ["en", "he"];
+export const LANGUAGES: readonly string[] = OFFERED;
 
 /**
  * Where the choice is kept: the key public/lang-init.js reads before paint, and a cookie of the
@@ -22,11 +28,13 @@ export const LANGUAGES: readonly string[] = ["en", "he"];
  */
 export const LANGUAGE_PERSISTENCE: LanguagePersistence = {
   type: "localStorage",
-  key: "sky-brain-lang",
-  cookie: "sky-brain-lang",
+  key: LANGUAGE_COOKIE,
+  cookie: LANGUAGE_COOKIE,
 };
 
-export const messages = createMessages<Key>({ en, he });
+// Every offered language has a catalog: adding one to the shared list without its words fails.
+const catalogs: Record<Language, MessageCatalog<Key>> = { en, he };
+export const messages = createMessages<Key>(catalogs);
 
 /** `t(key, values)` in the language the person picked. */
 export function useT(): T {

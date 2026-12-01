@@ -22,6 +22,8 @@ export const PERSON_ONLY = {
   resolve_comment: "resolve or reopen a comment",
   create_memory: "create a memory",
   settings: "change the Keepers' settings or the time zone",
+  preferences:
+    "change the person's own interface choices, such as the language",
   push: "turn web push alerts on or off for a device",
   devices: "sign in a device, mint its run tokens or remove it",
   agents: "allow an app, its roles and its identities",

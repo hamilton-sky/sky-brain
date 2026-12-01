@@ -29,6 +29,7 @@ import { LayerPage } from "./brain/LayerPage.tsx";
 import { BookPage } from "./book/BookPage.tsx";
 import { AboutPage } from "./brain/AboutPage.tsx";
 import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
+import { saveLanguage, useAccountLanguage } from "./i18n/accountLanguage.ts";
 import { useErrorText } from "./i18n/errors.ts";
 import { navigate, parseRoute, useRoute } from "./router.ts";
 import { Settings } from "./Settings.tsx";
@@ -79,7 +80,11 @@ function remember(id: string): void {
 
 export function App() {
   return (
-    <LocaleProvider languages={LANGUAGES} persistence={LANGUAGE_PERSISTENCE}>
+    <LocaleProvider
+      languages={LANGUAGES}
+      persistence={LANGUAGE_PERSISTENCE}
+      onLanguageChange={saveLanguage}
+    >
       <ThemeProvider persistence={THEME} systemMode="resolved">
         <Root />
       </ThemeProvider>
@@ -120,6 +125,7 @@ function Root() {
   }, []);
 
   const signedIn = me !== null && me !== "signed-out" ? me : undefined;
+  useAccountLanguage(signedIn);
   return (
     <AppShell
       me={signedIn}

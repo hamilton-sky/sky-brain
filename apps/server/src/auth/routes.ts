@@ -2,6 +2,7 @@
 // the /api 404, express.static and the web catch-all, which would otherwise shadow them.
 import { toNodeHandler } from "better-auth/node";
 import type express from "express";
+import { type Language, pageLanguage } from "@sky-brain/shared/languages";
 import type { Auth } from "./auth.ts";
 import { stripStateSuffix } from "./perminister-oidc.ts";
 import { brainScript } from "./pages/brain-script.ts";
@@ -18,7 +19,8 @@ import {
 } from "./pages/sign-in.ts";
 
 interface Page {
-  html: string;
+  /** The page in one language (D78). */
+  html: (language: Language) => string;
   script: string;
   /** The page's stylesheet, served as /auth-pages/<name>.css (no inline style under the CSP). */
   style?: string;
@@ -86,8 +88,14 @@ export function mountAuth(app: express.Express, auth: Auth): void {
     sendPage(res, brainScript, "text/javascript");
   });
   for (const [name, page] of Object.entries(pages)) {
-    app.get(`/${name}`, (_req, res) => {
-      sendPage(res, page.html, "html");
+    // The person's pick (the cookie the app writes), else the browser's languages (D78).
+    app.get(`/${name}`, (req, res) => {
+      const language = pageLanguage(
+        req.headers.cookie,
+        req.headers["accept-language"],
+      );
+      res.set("Vary", "Cookie, Accept-Language");
+      sendPage(res, page.html(language), "html");
     });
     app.get(`/auth-pages/${name}.js`, (_req, res) => {
       sendPage(res, page.script, "text/javascript");

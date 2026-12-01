@@ -270,7 +270,7 @@ describe("pages", () => {
     );
     expect(page.text).not.toMatch(/<style|\sstyle="/);
     // The four memory layers, each with its own explanation to scroll to.
-    for (const id of ["about-me", "board", "inbox", "notebooks"]) {
+    for (const id of ["about-me", "board", "inbox", "long-term"]) {
       expect(page.text).toContain(`id="${id}"`);
     }
     const css = await server.browser().request("/auth-pages/sign-in.css");

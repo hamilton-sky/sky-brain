@@ -14,8 +14,8 @@ describe("home screen app (D51)", () => {
   it("app: the sign-in, consent and app pages carry the same home screen tags", () => {
     const index = fold(readFileSync(web("index.html"), "utf8"));
     for (const tag of appHeadTags) {
-      expect(signInHtml).toContain(tag);
-      expect(consentHtml).toContain(tag);
+      expect(signInHtml("en")).toContain(tag);
+      expect(consentHtml("he")).toContain(tag);
       expect(index).toContain(fold(tag));
     }
   });

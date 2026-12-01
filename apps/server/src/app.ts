@@ -184,7 +184,7 @@ export function createApp(options: AppOptions): express.Express {
   app.use("/api/v1/devices", devicesRouter({ db, now }));
   app.use("/api/v1/run-tokens", mintRouter({ db, now }));
 
-  app.use("/api/v1/me", meRouter({ db }));
+  app.use("/api/v1/me", meRouter({ db, limiter: boardLimiter }));
   app.use("/api/v1/agents", agentsRouter({ db }));
   app.use("/api/v1/projects", projectsRouter({ db, limiter: boardLimiter }));
   app.use("/api/v1/goals", goalsRouter({ db, now, limiter: boardLimiter }));
