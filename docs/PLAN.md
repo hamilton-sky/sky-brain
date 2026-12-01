@@ -583,6 +583,9 @@ All of this is in place before real project data goes in:
   `packages/shared/src/languages.ts`. What people and agents write, summaries, embeddings and
   everything agents read (tools, the book, error codes) stay as written. The pick is kept in the
   browser and on the account, and the sign-in and consent pages carry their own picker.
+- **Colour palettes (D79):** Settings offers a preferred dark and light palette from
+  panel-frame-ui's ten named palettes, or sky-brain's own Constellation Night and Dawn Star Chart
+  (the default). The theme moves between the two; the pick is kept in the browser.
 - **Tests:** Vitest. PGlite (Postgres running inside the test process) so tests need no Docker.
   One smoke test against a real Postgres in CI.
 - **Layer 2 additions:** Yjs, BlockNote core packages (MPL-2.0; avoid `@blocknote/xl-*`, which

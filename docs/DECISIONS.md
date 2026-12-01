@@ -1305,3 +1305,23 @@ page too. Research: https://claude.ai/artifact/VEuPAdeCoz7fAo9unF35ZT.
    pickers in their top bar: a language pick reloads the page in it and is sent to the account
    after sign-in.
 **Keeps:** D28 (panel-frame-ui shell), D53 (memory type labels, now from the catalog).
+
+### D79. Settings offers colour palettes; sky-brain's own looks stay the default
+
+**Date:** 2026-12-01. **Decided by:** shammai: asked for a colour style picker in Settings, "the
+same concept" as Pathly Studio's palettes, after the languages (D78), and approved the goal.
+**Decision:**
+1. Settings gets a **Color palette** card: one preferred palette for dark and one for light, as
+   swatches. The theme (light, dark or the device's) moves between the two, as in Pathly.
+2. The palettes are panel-frame-ui's (shammai's copy, D78): Nord, Mocha, Solarized, Dracula and
+   Rosé Pine for dark; Solarized Light, Latte, Paper, Rosé Pine Dawn and Mint for light. They come
+   from Pathly Studio's set, tuned so text and muted text keep 4.5:1 on every background (a
+   library test checks). Pathly's own two brand looks are left out.
+3. sky-brain's own looks, Constellation Night (dark) and Dawn Star Chart (light, D28), are
+   offered first and stay the default. Choosing one leaves `<html>` without `data-palette`, so
+   `theme.css` applies as before. A named palette sets `data-palette`, and `palette.css` maps
+   the sky, stars, brain, layer and memory-type colours from its `--pf-palette-*` colours.
+4. The pick is kept in this browser only (localStorage `sky-brain-palette`, `dark,light`), like
+   the theme; `public/theme-init.js` applies it before paint. The sign-in and consent pages keep
+   sky-brain's own looks.
+**Keeps:** D27 and D28 (Constellation Night and its light look), D78 (Settings, the library).

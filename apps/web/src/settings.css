@@ -29,6 +29,17 @@
   font-size: 14px;
 }
 
+.setting-name {
+  margin: 0;
+  color: var(--pf-text);
+  font-size: 14px;
+  font-weight: 620;
+}
+
+.setting .pf-palette-picker {
+  margin-block-start: 6px;
+}
+
 .setting-hint {
   margin: 0;
   color: var(--pf-muted);

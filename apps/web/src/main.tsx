@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import "panel-frame-ui/styles.css";
 import "./theme.css";
+import "./palette.css";
 import "./styles.css";
 import "./safe-area.css";
 

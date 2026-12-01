@@ -9,7 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "panel-frame-ui": "file:../../vendor/panel-frame-ui/panel-frame-ui-0.2.5-88c44c9.tgz",
+    "panel-frame-ui": "file:../../vendor/panel-frame-ui/panel-frame-ui-0.2.5-fc880ce.tgz",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

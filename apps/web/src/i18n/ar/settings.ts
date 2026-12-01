@@ -9,4 +9,9 @@ export const settings: MessageCatalog<SettingsKey> = {
     "تتغيّر العناوين والأزرار والقوائم. ما تكتبه أنت ووكلاؤك يبقى كما كُتب. يُحفظ الاختيار في الحساب، فتتبعه أجهزتك الأخرى.",
   "settings.theme": "السمة",
   "settings.themeHint": "فاتحة أو داكنة أو حسب الجهاز.",
+  "settings.palette": "لوحة الألوان",
+  "settings.paletteHint":
+    "واحدة للوضع الداكن وأخرى للفاتح. تنتقل السمة بينهما. تُحفظ في هذا المتصفح.",
+  "settings.paletteNight": "ليل الكوكبات",
+  "settings.paletteDawn": "خريطة نجوم الفجر",
 };
