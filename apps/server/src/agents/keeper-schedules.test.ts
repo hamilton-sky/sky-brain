@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { goals, projects, tasks } from "@sky-brain/db/schema";
 import {
   pushAsk,
-  setKeeperNotify,
+  type KeeperNotify,
 } from "@sky-brain/board/keepers/keeper-settings";
 import { alice, aliceAgent, bob } from "../testing/two-brains.ts";
 import {
@@ -280,21 +280,17 @@ describe("the heartbeat", () => {
 describe("pushes when a Keeper asks", () => {
   it("at most 3 a day, and none in quiet hours", async () => {
     const sent: string[] = [];
-    setKeeperNotify((_db, userId) => {
+    const notify: KeeperNotify = (_db, userId) => {
       sent.push(userId);
       return Promise.resolve();
-    });
-    try {
-      const noon = new Date("2026-12-05T10:00:00Z"); // 12:00 in Jerusalem
-      const results = [];
-      for (let i = 0; i < 4; i++)
-        results.push(await pushAsk(db, wsA, "alice", noon));
-      expect(results).toEqual([true, true, true, false]);
-      const night = new Date("2026-12-06T21:00:00Z"); // 23:00 in Jerusalem
-      expect(await pushAsk(db, wsA, "alice", night)).toBe(false);
-      expect(sent).toEqual(["alice", "alice", "alice"]);
-    } finally {
-      setKeeperNotify(null);
-    }
+    };
+    const noon = new Date("2026-12-05T10:00:00Z"); // 12:00 in Jerusalem
+    const results = [];
+    for (let i = 0; i < 4; i++)
+      results.push(await pushAsk(db, wsA, "alice", noon, notify));
+    expect(results).toEqual([true, true, true, false]);
+    const night = new Date("2026-12-06T21:00:00Z"); // 23:00 in Jerusalem
+    expect(await pushAsk(db, wsA, "alice", night, notify)).toBe(false);
+    expect(sent).toEqual(["alice", "alice", "alice"]);
   });
 });

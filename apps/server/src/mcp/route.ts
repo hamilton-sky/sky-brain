@@ -2,6 +2,7 @@
 // the JWT's signature against our JWKS, its issuer, audience and expiry, reads it only from the
 // Authorization header (hard rule 5), and answers anything else with 401 and the RFC 9728
 // challenge. createApp mounts this before the /api 404 and the web catch-all.
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "better-auth/node";
@@ -27,6 +28,8 @@ export interface McpRouteOptions {
   publicUrl: string;
   push?: Push;
   semantic?: Semantic;
+  /** The app's domain events (the Keepers subscribe, D60). */
+  events?: DomainEvents;
 }
 
 export function mountMcp(app: express.Express, o: McpRouteOptions): void {
@@ -38,6 +41,7 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
       ...(o.limiter ? { limiter: o.limiter } : {}),
       publicUrl: o.publicUrl,
       ...(o.push ? { push: o.push } : {}),
+      ...(o.events ? { events: o.events } : {}),
       ...(o.semantic ? { semantic: o.semantic } : {}),
     }),
   );

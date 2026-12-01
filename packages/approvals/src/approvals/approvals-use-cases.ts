@@ -10,6 +10,7 @@ import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Db } from "@sky-brain/db/client";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { personFor } from "@sky-brain/kernel/policy/policy";
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import { assertWriter } from "@sky-brain/kernel/run-tokens/run-scope";
 import type { Push } from "../push/push.ts";
 import {
@@ -32,7 +33,16 @@ export function refuseRunTokens(ctx: CallContext): void {
   }
 }
 
-export function approvalUseCases({ db, push }: { db: Db; push?: Push }) {
+export function approvalUseCases({
+  db,
+  push,
+  events,
+}: {
+  db: Db;
+  push?: Push | undefined;
+  /** Kept entries are emitted here (the Keepers subscribe, D60). */
+  events?: DomainEvents | undefined;
+}) {
   return {
     async request(ctx: CallContext, body: ApprovalCreateRequest, t: Date) {
       refuseRunTokens(ctx);
@@ -103,6 +113,7 @@ export function approvalUseCases({ db, push }: { db: Db; push?: Push }) {
         body,
         (role) => assertWriter(ctx, role),
         t,
+        events,
       );
       return { approval: await approvalWire(db, actor, row, t) };
     },

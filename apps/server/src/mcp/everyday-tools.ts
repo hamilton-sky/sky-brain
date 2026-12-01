@@ -126,7 +126,7 @@ export function registerEverydayTools(
       toToolResult(
         await run((ctx) => {
           const body = parseRequest(HeartbeatRequestSchema, args);
-          return heartbeat(db, ctx, body.workspace_id, now());
+          return heartbeat(db, ctx, body.workspace_id, now(), core.events);
         }, W),
       ),
   );

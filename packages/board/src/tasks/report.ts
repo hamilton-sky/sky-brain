@@ -20,8 +20,7 @@ import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { goals, taskDeps, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { captureInTx } from "@sky-brain/memory/entries-service";
-import { bestEffort } from "../keepers/keeper-jobs.ts";
-import { afterCapture, afterGoalDone } from "../keepers/keeper-triggers.ts";
+import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   assertRunScope,
   assertWriter,
@@ -188,6 +187,7 @@ async function proposeLessons(
   f: Fence,
   task: TaskRow,
   lessons: Lesson[],
+  events: DomainEvents,
 ): Promise<string[]> {
   const ids: string[] = [];
   for (const lesson of lessons) {
@@ -206,8 +206,12 @@ async function proposeLessons(
     );
     ids.push(row.id);
     if (ids.length === 1) {
-      // New lessons in the Inbox wake the Secretary (D60).
-      await bestEffort(tx, (sp) => afterCapture(sp, f.ctx.actor, row, f.t));
+      // New lessons in the Inbox may wake the Secretary (D60).
+      await events.emit(
+        tx,
+        { type: "entry_captured", actor: f.ctx.actor, entry: row },
+        f.t,
+      );
     }
   }
   return ids;
@@ -230,8 +234,11 @@ function reportUseCase<B extends { claim_seq: number }, R, W>(
   };
 }
 
-/** Renew, release, done and fail: each `(ctx, taskId, body, now)`. */
-export function reportTasks(db: Db) {
+/**
+ * Renew, release, done and fail: each `(ctx, taskId, body, now)`. A done task and its lessons
+ * are emitted on `events` (the Keepers subscribe, D60).
+ */
+export function reportTasks(db: Db, events = new DomainEvents()) {
   const wire = async (row: TaskRow, t: Date) =>
     toWireTask(row, await dependsOn(db, row.id), t);
 
@@ -297,9 +304,13 @@ export function reportTasks(db: Db) {
           at: f.t,
         });
         await auditStatus(tx, f.ctx, row, "done", "done");
-        lessons = await proposeLessons(tx, f, task, body.lessons ?? []);
-        // The goal's last task done wakes the Coach and the Librarian (D65).
-        await bestEffort(tx, (sp) => afterGoalDone(sp, f.ctx.actor, row!, f.t));
+        lessons = await proposeLessons(tx, f, task, body.lessons ?? [], events);
+        // The goal's last task done may wake the Coach and the Librarian (D65).
+        await events.emit(
+          tx,
+          { type: "task_done", actor: f.ctx.actor, task: row },
+          f.t,
+        );
       }
       return { row, ready: await newlyReady(tx, f.ctx, row.id, f.t), lessons };
     },

@@ -3,6 +3,7 @@
 // waiting job (the router lets only people). The heartbeat is the one write an agent makes here:
 // the routine's check-in, which only queues jobs on the Board. Check order after the router's:
 // membership (404); role (403); state (409).
+import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   describeSchedule,
   KeeperSlugSchema,
@@ -24,6 +25,7 @@ import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { ownWorkspace } from "@sky-brain/memory/memories";
 import { liveTextHash } from "../tasks/eligibility.ts";
 import { KEEPER_NAMES } from "./keeper-catalog.ts";
+import { askedEvents } from "./keeper-events.ts";
 import { keeperHeartbeat, lastSeen } from "./keeper-heartbeat.ts";
 import {
   approveStanding,
@@ -148,16 +150,24 @@ export async function keepersView(
   return view(db, await brainOf(db, ctx, workspaceId, false), t);
 }
 
-/** The routine's check-in: queues what is due and returns the ready jobs. */
+/**
+ * The routine's check-in: queues what is due and returns the ready jobs. A job that waits for
+ * the person is emitted as `keeper_asked` on `events` (the app pushes it, D65).
+ */
 export async function heartbeat(
   db: Db,
   ctx: CallContext,
   workspaceId: string | undefined,
   t: Date,
+  events = new DomainEvents(),
 ) {
   return db.transaction(async (tx) => {
     const ws = await brainOf(tx, ctx, workspaceId, true);
-    return keeperHeartbeat(tx, ctx.actor, ws, t);
+    const beat = await keeperHeartbeat(tx, ctx.actor, ws, t);
+    for (const asked of askedEvents(ctx.actor, ws, beat.queued)) {
+      await events.emit(tx, asked, t);
+    }
+    return beat;
   });
 }
 

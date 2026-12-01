@@ -3,7 +3,7 @@
 // verb (app; run tokens have no verb for these routes, so they are refused); humans only
 // (create memory, revise, approve, reject); the write rate limit; request shape and size caps;
 // target and membership (404); role and layer (403); state (409); secrets (422); quarantine.
-import type { Actor } from "@sky-brain/shared/actor";
+import type { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   CommentCreateRequestSchema,
   CommentResolveRequestSchema,
@@ -28,7 +28,6 @@ import {
   parseRequest,
   pathId,
 } from "@sky-brain/kernel/http/request-checks";
-import type { EntryRow } from "./entries-service.ts";
 import { entryUseCases } from "./entry-use-cases.ts";
 import type { Semantic } from "./embed/semantic.ts";
 
@@ -38,11 +37,8 @@ export interface MemoryRouterOptions {
   limiter: RateLimiter;
   /** The embedder and the after-response runner (D47); without them search is words only. */
   semantic?: Semantic;
-  /**
-   * Called after each capture is stored (D60: the app queues the Secretary). Memory cannot import
-   * the board (docs/PACKAGES.md), so the app passes it in; a failure here never fails the capture.
-   */
-  onCaptured?: (actor: Actor, entry: EntryRow) => Promise<void>;
+  /** Each capture is emitted here (D60: the Keepers subscribe). */
+  events?: DomainEvents;
 }
 
 export function memoriesRouter({
@@ -76,12 +72,12 @@ export function entriesRouter({
   now,
   limiter,
   semantic = {},
-  onCaptured,
+  events,
 }: MemoryRouterOptions): Router {
   const limit = boardWriteLimit(limiter);
   const router = express.Router();
 
-  const uc = entryUseCases({ db, semantic, onCaptured });
+  const uc = entryUseCases({ db, semantic, events });
 
   router.post("/", limit, async (req, res) => {
     const body = parseRequest(CaptureRequestSchema, req.body);

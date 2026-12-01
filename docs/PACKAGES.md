@@ -107,6 +107,11 @@ Each arrow means "may import". Nothing imports upward.
    settings, ...); a use case calls `personFor(actor, action)` before anything else, and a router
    may put `requirePerson(action)` in front to keep the check order. Role checks use `canWrite` /
    `assertCanWrite`. Each package tests that its person-only use cases refuse an agent.
+8. A package reacts to another's writes through domain events, not imports or module globals
+   (SOLID review step 4). `kernel/events/domain-events.ts` has the bus and the event types
+   (`entry_captured`, `entries_kept`, `task_done`, `keeper_asked`). A write emits inside its own
+   transaction; each subscriber runs in a savepoint, so it can never refuse the write. The app
+   builds one bus and wires the subscribers (`subscribeKeepers` with approvals' web push).
 
 ## How we get there
 
