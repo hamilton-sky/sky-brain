@@ -7,6 +7,7 @@ import { AttachDocumentRequestSchema } from "@sky-brain/shared/goal-docs";
 import {
   GoalCreateRequestSchema,
   GoalsListQuerySchema,
+  TasksAddRequestSchema,
 } from "@sky-brain/shared/tasks";
 import { and, eq } from "drizzle-orm";
 import express, {
@@ -22,15 +23,18 @@ import { features } from "@sky-brain/db/schema";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import {
-  assertWriter,
   boardWriteLimit,
   parseRequest,
   pathId,
 } from "@sky-brain/kernel/http/request-checks";
+import { callContextOf } from "@sky-brain/kernel/actor/run-context";
+import {
+  assertRunScope,
+  assertWriter,
+} from "@sky-brain/kernel/run-tokens/run-scope";
 import { validate } from "@sky-brain/kernel/http/validate";
-import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
-import { addTasksHandler } from "./add-tasks.ts";
+import { addTasks } from "./add-tasks.ts";
 import { sendToLongTerm, setArchived } from "./goal-archive.ts";
 import type { QueueResult } from "../keepers/keeper-jobs.ts";
 import { attachDocument, detachDocument, documentsOf } from "./goal-docs.ts";
@@ -82,8 +86,11 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
         );
       if (!feature) throw new HttpError(404, "not_found", "No such scope.");
     }
-    assertRunScope(req, { workspaceId: scope.workspaceId, projectId });
-    assertWriter(req, scope.role);
+    assertRunScope(callContextOf(req), {
+      workspaceId: scope.workspaceId,
+      projectId,
+    });
+    assertWriter(callContextOf(req), scope.role);
     if (body.assignee !== undefined) {
       if (actor.kind !== "human") {
         throw new HttpError(
@@ -121,7 +128,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
     const scope = await resolveScope(db, actor, {
       project_id: query.project_id,
     });
-    assertRunScope(req, {
+    assertRunScope(callContextOf(req), {
       workspaceId: scope.workspaceId,
       projectId: query.project_id,
     });
@@ -142,7 +149,7 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
     const id = pathId(req);
     const actor = actorOf(req);
     const { goal } = await findGoal(db, actor, id);
-    assertRunScope(req, goal);
+    assertRunScope(callContextOf(req), goal);
     const t = now();
     res.status(200).json({
       goal: await goalWire(db, actor, goal, t),
@@ -168,8 +175,8 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
       const t = now();
       const done = await db.transaction(async (tx) => {
         const { goal, role } = await findGoal(tx, actor, id, true);
-        assertRunScope(req, goal);
-        assertWriter(req, role);
+        assertRunScope(callContextOf(req), goal);
+        assertWriter(callContextOf(req), role);
         return change(tx, req, goal, t);
       });
       res.status(200).json({
@@ -180,7 +187,13 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
     },
   ];
 
-  router.post("/:id/tasks", limit, addTasksHandler({ db, now }));
+  router.post("/:id/tasks", limit, async (req, res) => {
+    const id = pathId(req);
+    const body = parseRequest(TasksAddRequestSchema, req.body);
+    res
+      .status(201)
+      .json(await addTasks(db, callContextOf(req), id, body, now()));
+  });
 
   /** A writer's change to one goal's documents, with the goal row locked. */
   const writeGoal = (
@@ -190,8 +203,8 @@ export function goalsRouter(options: GoalsRouterOptions): Router {
   ) =>
     db.transaction(async (tx) => {
       const { goal, role } = await findGoal(tx, actorOf(req), id, true);
-      assertRunScope(req, goal);
-      assertWriter(req, role);
+      assertRunScope(callContextOf(req), goal);
+      assertWriter(callContextOf(req), role);
       await change(tx, goal);
     });
 

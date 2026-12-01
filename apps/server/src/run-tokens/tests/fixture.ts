@@ -8,7 +8,10 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect } from "vitest";
 import { actorMiddleware, actorOf } from "@sky-brain/kernel/actor/middleware";
-import { runContextOf } from "@sky-brain/kernel/actor/run-context";
+import {
+  callContextOf,
+  runContextOf,
+} from "@sky-brain/kernel/actor/run-context";
 import { projects } from "@sky-brain/db/schema";
 import { errorHandler } from "@sky-brain/kernel/http/error-handler";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
@@ -57,7 +60,8 @@ function probeRouter(db: Db): express.Router {
       .from(projects)
       .where(eq(projects.id, String(req.params.id)));
     if (!project) throw new Error("probe: no such project");
-    assertRunScope(req, {
+    const call = callContextOf(req);
+    assertRunScope(call, {
       workspaceId: project.workspaceId,
       projectId: project.id,
     });
@@ -65,7 +69,7 @@ function probeRouter(db: Db): express.Router {
     res.status(200).json({
       actor: actorOf(req),
       run: runContextOf(req) ?? null,
-      role: role ? effectiveRole(req, role) : null,
+      role: role ? effectiveRole(call, role) : null,
     });
   });
   router.post("/tasks/:id/claim", (_req, res) => {

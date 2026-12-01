@@ -1,23 +1,20 @@
-// `POST /api/v1/tasks/:id/renew`, `/release` (verb `claim`), `/done` and `/fail` (verb `report`)
-// (cloud-task-board spec.md Routes, Design). Each is one transaction around one conditional
+// The report use cases behind `POST /api/v1/tasks/:id/renew`, `/release` (verb `claim`), `/done`
+// and `/fail` (verb `report`) and their MCP tools (cloud-task-board spec.md Routes, Design). Each is one transaction around one conditional
 // update fenced by the lease: the task in progress, the `claim_seq` sent, the caller's actor,
 // person and device as the holder, and a lease that runs out after now. No row: 409
 // `lease_lost` (done again by the same holder with the same `claim_seq` is a 200 with no new
 // event), then, for renew and done only, 409 `goal_cancelled`. A refused report changes nothing
 // and writes no event or audit row.
-import {
-  DoneRequestSchema,
-  FailRequestSchema,
-  LeaseRequestSchema,
-  type Proof,
-} from "@sky-brain/shared/tasks";
+import type { DoneRequest, FailRequest, Proof } from "@sky-brain/shared/tasks";
 import type { Lesson } from "@sky-brain/shared/memory";
 import { and, eq, gt, inArray, sql, type SQL } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import type { Request, RequestHandler } from "express";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
-import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { runContextOf } from "@sky-brain/kernel/actor/run-context";
+import {
+  deviceIdOf,
+  runScopeOf,
+  type CallContext,
+} from "@sky-brain/kernel/actor/call-context";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { goals, taskDeps, tasks } from "@sky-brain/db/schema";
@@ -25,34 +22,31 @@ import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { captureInTx } from "@sky-brain/memory/entries-service";
 import { bestEffort } from "../keepers/keeper-jobs.ts";
 import { afterCapture, afterGoalDone } from "../keepers/keeper-triggers.ts";
-import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
-import { LEASE_SECONDS } from "./claim.ts";
-import { eligibleTask, runScopeOf } from "./eligibility.ts";
-import { blockDependents } from "./fail-cascade.ts";
 import {
+  assertRunScope,
   assertWriter,
-  parseRequest,
-  pathId,
-} from "@sky-brain/kernel/http/request-checks";
-import { dependsOnMany } from "./ready.ts";
+} from "@sky-brain/kernel/run-tokens/run-scope";
+import { LEASE_SECONDS } from "./claim.ts";
+import { eligibleTask } from "./eligibility.ts";
+import { blockDependents } from "./fail-cascade.ts";
 import { writeTaskEvent } from "./task-events.ts";
-import { findTask } from "./tasks-router.ts";
+import { dependsOn, findTask } from "./task-lookup.ts";
 import { withholdSecrets } from "@sky-brain/kernel/guards/write-guards";
 import { toWireTask, type TaskRow } from "./wire.ts";
 
 type Verb = "renew" | "release" | "done" | "fail";
 
 interface Fence {
-  req: Request;
+  ctx: CallContext;
   id: string;
   claimSeq: number;
   t: Date;
 }
 
 /** The caller is the holder of this `claim_seq`: actor, person and device from the token. */
-function heldBy({ req, id, claimSeq }: Fence): SQL {
-  const actor = actorOf(req);
-  const deviceId = runContextOf(req)?.deviceId ?? null;
+function heldBy({ ctx, id, claimSeq }: Fence): SQL {
+  const { actor } = ctx;
+  const deviceId = deviceIdOf(ctx);
   return and(
     eq(tasks.id, id),
     eq(tasks.claimSeq, claimSeq),
@@ -110,15 +104,15 @@ async function fencedUpdate(
   throw lost();
 }
 
-/** `task.status` audit for a change made by this request. */
+/** `task.status` audit for a change made by this call. */
 async function auditStatus(
   tx: DbOrTx,
-  req: Request,
+  ctx: CallContext,
   row: TaskRow,
   to: string,
   via: Verb,
 ) {
-  const who = auditActor(actorOf(req));
+  const who = auditActor(ctx.actor);
   await writeAudit(tx, {
     workspaceId: row.workspaceId,
     actor: who.actor,
@@ -131,7 +125,7 @@ async function auditStatus(
       to,
       via,
       claim_seq: row.claimSeq,
-      device_id: runContextOf(req)?.deviceId ?? null,
+      device_id: deviceIdOf(ctx),
     },
   });
 }
@@ -155,7 +149,12 @@ function withheldProof(proof: Proof): Proof {
 }
 
 /** Tasks that wait on `taskId` and the eligibility filter of ready and claim now passes. */
-async function newlyReady(tx: DbOrTx, req: Request, taskId: string, t: Date) {
+async function newlyReady(
+  tx: DbOrTx,
+  ctx: CallContext,
+  taskId: string,
+  t: Date,
+) {
   const rows = await tx
     .select({ id: tasks.id })
     .from(tasks)
@@ -169,9 +168,9 @@ async function newlyReady(tx: DbOrTx, req: Request, taskId: string, t: Date) {
             .where(eq(taskDeps.dependsOnId, taskId)),
         ),
         eligibleTask({
-          person: personOf(actorOf(req)),
+          person: personOf(ctx.actor),
           now: t,
-          runScope: runScopeOf(req),
+          runScope: runScopeOf(ctx),
         }),
       ),
     )
@@ -194,7 +193,7 @@ async function proposeLessons(
   for (const lesson of lessons) {
     const row = await captureInTx(
       tx,
-      actorOf(f.req),
+      f.ctx.actor,
       {
         ...lesson,
         // A lesson is know-how unless its writer says otherwise (D53).
@@ -208,50 +207,44 @@ async function proposeLessons(
     ids.push(row.id);
     if (ids.length === 1) {
       // New lessons in the Inbox wake the Secretary (D60).
-      await bestEffort(tx, (sp) => afterCapture(sp, actorOf(f.req), row, f.t));
+      await bestEffort(tx, (sp) => afterCapture(sp, f.ctx.actor, row, f.t));
     }
   }
   return ids;
 }
 
-/** Path id, body, transaction: 404 for an unknown or unseen task, 403 for a viewer. */
-function reportHandler<B extends { claim_seq: number }, R>(
-  options: { db: Db; now: () => Date },
-  parse: (body: unknown) => B,
+/** One transaction: 404 for an unknown or unseen task, 403 for a viewer, then `run`. */
+function reportUseCase<B extends { claim_seq: number }, R, W>(
+  db: Db,
   run: (tx: DbOrTx, f: Fence, body: B, task: TaskRow) => Promise<R>,
-  reply: (result: R, t: Date) => unknown,
-): RequestHandler {
-  const { db, now } = options;
-  return async (req, res) => {
-    const id = pathId(req);
-    const body = parse(req.body ?? {});
-    const t = now();
+  reply: (result: R, t: Date) => W | Promise<W>,
+) {
+  return async (ctx: CallContext, id: string, body: B, t: Date) => {
     const result = await db.transaction(async (tx) => {
-      const { task, role } = await findTask(tx, actorOf(req), id, true);
-      assertRunScope(req, task);
-      assertWriter(req, role);
-      return run(tx, { req, id, claimSeq: body.claim_seq, t }, body, task);
+      const { task, role } = await findTask(tx, ctx.actor, id, true);
+      assertRunScope(ctx, task);
+      assertWriter(ctx, role);
+      return run(tx, { ctx, id, claimSeq: body.claim_seq, t }, body, task);
     });
-    res.status(200).json(await reply(result, t));
+    return reply(result, t);
   };
 }
 
-export function reportHandlers(options: { db: Db; now: () => Date }) {
-  const { db } = options;
+/** Renew, release, done and fail: each `(ctx, taskId, body, now)`. */
+export function reportTasks(db: Db) {
   const wire = async (row: TaskRow, t: Date) =>
-    toWireTask(row, (await dependsOnMany(db, [row.id])).get(row.id)!, t);
+    toWireTask(row, await dependsOn(db, row.id), t);
 
-  const renew = reportHandler(
-    options,
-    (b) => parseRequest(LeaseRequestSchema, b),
-    async (tx, f) => {
+  const renew = reportUseCase(
+    db,
+    async (tx, f: Fence) => {
       const row = await fencedUpdate(tx, f, "renew", {
         leaseExpiresAt: new Date(f.t.getTime() + LEASE_SECONDS * 1000),
       });
       await writeTaskEvent(tx, {
         task: row,
         kind: "renewed",
-        req: f.req,
+        ctx: f.ctx,
         at: f.t,
       });
       return row;
@@ -264,10 +257,9 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
     }),
   );
 
-  const release = reportHandler(
-    options,
-    (b) => parseRequest(LeaseRequestSchema, b),
-    async (tx, f) => {
+  const release = reportUseCase(
+    db,
+    async (tx, f: Fence) => {
       const row = await fencedUpdate(tx, f, "release", {
         status: "pending",
         ...noHolder,
@@ -275,19 +267,18 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
       await writeTaskEvent(tx, {
         task: row,
         kind: "released",
-        req: f.req,
+        ctx: f.ctx,
         at: f.t,
       });
-      await auditStatus(tx, f.req, row, "pending", "release");
+      await auditStatus(tx, f.ctx, row, "pending", "release");
       return row;
     },
     async (row, t) => ({ task: await wire(row, t) }),
   );
 
-  const done = reportHandler(
-    options,
-    (b) => parseRequest(DoneRequestSchema, b),
-    async (tx, f, body, task) => {
+  const done = reportUseCase(
+    db,
+    async (tx, f: Fence, body: DoneRequest, task: TaskRow) => {
       const [again] = await tx
         .select()
         .from(tasks)
@@ -302,17 +293,15 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
         await writeTaskEvent(tx, {
           task: row,
           kind: "done",
-          req: f.req,
+          ctx: f.ctx,
           at: f.t,
         });
-        await auditStatus(tx, f.req, row, "done", "done");
+        await auditStatus(tx, f.ctx, row, "done", "done");
         lessons = await proposeLessons(tx, f, task, body.lessons ?? []);
         // The goal's last task done wakes the Coach and the Librarian (D65).
-        await bestEffort(tx, (sp) =>
-          afterGoalDone(sp, actorOf(f.req), row!, f.t),
-        );
+        await bestEffort(tx, (sp) => afterGoalDone(sp, f.ctx.actor, row!, f.t));
       }
-      return { row, ready: await newlyReady(tx, f.req, row.id, f.t), lessons };
+      return { row, ready: await newlyReady(tx, f.ctx, row.id, f.t), lessons };
     },
     async ({ row, ready, lessons }, t) => ({
       task: await wire(row, t),
@@ -321,10 +310,9 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
     }),
   );
 
-  const fail = reportHandler(
-    options,
-    (b) => parseRequest(FailRequestSchema, b),
-    async (tx, f, body, task) => {
+  const fail = reportUseCase(
+    db,
+    async (tx, f: Fence, body: FailRequest, task: TaskRow) => {
       // The row is locked (findTask), so its attempts are current.
       const final = task.attempts + 1 >= task.maxAttempts;
       const row = await fencedUpdate(tx, f, "fail", {
@@ -333,15 +321,15 @@ export function reportHandlers(options: { db: Db; now: () => Date }) {
         failReason: withholdSecrets(body.reason),
         ...noHolder,
       });
-      const blocked = final ? await blockDependents(tx, row, f.req, f.t) : [];
+      const blocked = final ? await blockDependents(tx, row, f.ctx, f.t) : [];
       await writeTaskEvent(tx, {
         task: row,
         kind: "failed",
-        req: f.req,
+        ctx: f.ctx,
         at: f.t,
         details: final ? { final, blocked } : { final },
       });
-      await auditStatus(tx, f.req, row, row.status, "fail");
+      await auditStatus(tx, f.ctx, row, row.status, "fail");
       return { row, blocked };
     },
     async ({ row, blocked }, t) => ({ task: await wire(row, t), blocked }),

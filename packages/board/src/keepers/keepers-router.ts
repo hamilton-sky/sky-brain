@@ -30,10 +30,11 @@ import { goals, tasks } from "@sky-brain/db/schema";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import {
-  assertWriter,
   boardWriteLimit,
   parseRequest,
 } from "@sky-brain/kernel/http/request-checks";
+import { callContextOf } from "@sky-brain/kernel/actor/run-context";
+import { assertWriter } from "@sky-brain/kernel/run-tokens/run-scope";
 import { validate } from "@sky-brain/kernel/http/validate";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { ownWorkspace } from "@sky-brain/memory/memories";
@@ -66,7 +67,7 @@ async function brainOf(
   const actor = actorOf(req);
   const id = workspaceId ?? (await ownWorkspace(db, actor));
   const scope = await resolveScope(db, actor, { workspace_id: id });
-  if (write) assertWriter(req, scope.role);
+  if (write) assertWriter(callContextOf(req), scope.role);
   return scope.workspaceId;
 }
 
@@ -145,7 +146,7 @@ async function findJob(tx: DbOrTx, req: Request, taskId: string) {
   });
   const projectId = await keepersProject(tx, scope.workspaceId);
   if (row.task.projectId !== projectId) throw notFound();
-  assertWriter(req, scope.role);
+  assertWriter(callContextOf(req), scope.role);
   if (row.task.status !== "pending") {
     throw new HttpError(409, "invalid_state", "This job is no longer waiting.");
   }

@@ -1,29 +1,24 @@
-// `POST /api/v1/goals/:id/tasks` (cloud-task-board spec.md Routes), routed from goals-router.ts
-// after the board-write rate limit. Check order: request shape and caps (a `depends_on` index
-// must name an earlier task of the request); the goal and membership (404, the goal row locked);
+// The add-tasks use case behind `POST /api/v1/goals/:id/tasks` and the `add_tasks` tool
+// (cloud-task-board spec.md Routes). Check order: request shape and caps (the caller parses the
+// body; a `depends_on` index must name an earlier task of the request); the goal and membership (404, the goal row locked);
 // role (403); state (409 on a cancelled goal); a `depends_on` id must be a task of this goal
 // (400); secrets in any task text (422); instruction-like text holds that task. Tasks, deps, a
 // `created` event and a `task.create` audit row per task go in one transaction.
-import {
-  TasksAddRequestSchema,
-  type Task,
-  type TaskInput,
-} from "@sky-brain/shared/tasks";
+import type { Task, TaskInput, TasksAddRequest } from "@sky-brain/shared/tasks";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { Request, RequestHandler } from "express";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
-import { actorOf } from "@sky-brain/kernel/actor/middleware";
-import { runContextOf } from "@sky-brain/kernel/actor/run-context";
+import {
+  deviceIdOf,
+  type CallContext,
+} from "@sky-brain/kernel/actor/call-context";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { taskDeps, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
-import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
 import {
+  assertRunScope,
   assertWriter,
-  parseRequest,
-  pathId,
-} from "@sky-brain/kernel/http/request-checks";
+} from "@sky-brain/kernel/run-tokens/run-scope";
 import { findGoal } from "./goals-service.ts";
 import { taskTextHash } from "./task-text.ts";
 import { writeTaskEvent } from "./task-events.ts";
@@ -53,7 +48,7 @@ function assertEarlierIndexes(list: TaskInput[]): void {
 /** Every id must be a task of this goal the caller can see (an agent never sees a held one). */
 async function assertGoalTaskIds(
   tx: DbOrTx,
-  req: Request,
+  ctx: CallContext,
   goal: GoalRow,
   list: TaskInput[],
 ): Promise<void> {
@@ -72,7 +67,7 @@ async function assertGoalTaskIds(
       and(
         eq(tasks.goalId, goal.id),
         inArray(tasks.id, ids),
-        actorOf(req).kind === "agent"
+        ctx.actor.kind === "agent"
           ? isNull(tasks.quarantinedBecause)
           : undefined,
       ),
@@ -109,12 +104,12 @@ function refuseTaskSecrets(list: TaskInput[]): void {
 /** Inside the caller's transaction, with the goal row locked: inserts the checked tasks. */
 async function insertTasks(
   tx: DbOrTx,
-  req: Request,
+  ctx: CallContext,
   goal: GoalRow,
   list: TaskInput[],
   now: Date,
 ): Promise<Task[]> {
-  const actor = actorOf(req);
+  const { actor } = ctx;
   const [last] = await tx
     .select({ max: sql<number>`coalesce(max(${tasks.position}), -1)::int` })
     .from(tasks)
@@ -168,9 +163,9 @@ async function insertTasks(
   );
   if (depRows.length > 0) await tx.insert(taskDeps).values(depRows);
   const who = auditActor(actor);
-  const deviceId = runContextOf(req)?.deviceId;
+  const deviceId = deviceIdOf(ctx);
   for (const row of rows) {
-    await writeTaskEvent(tx, { task: row, kind: "created", req, at: now });
+    await writeTaskEvent(tx, { task: row, kind: "created", ctx, at: now });
     await writeAudit(tx, {
       workspaceId: goal.workspaceId,
       actor: who.actor,
@@ -189,33 +184,29 @@ async function insertTasks(
   return rows.map((row, i) => toWireTask(row, dependsOn[i]!, now));
 }
 
-/** The handler; the router puts the board-write limit in front of it. */
-export function addTasksHandler(options: {
-  db: Db;
-  now: () => Date;
-}): RequestHandler {
-  const { db, now } = options;
-  return async (req, res) => {
-    const id = pathId(req);
-    const body = parseRequest(TasksAddRequestSchema, req.body);
-    assertEarlierIndexes(body.tasks);
-    const actor = actorOf(req);
-    const t = now();
-    const made = await db.transaction(async (tx) => {
-      const { goal, role } = await findGoal(tx, actor, id, true);
-      assertRunScope(req, goal);
-      assertWriter(req, role);
-      if (goal.status === "cancelled") {
-        throw new HttpError(
-          409,
-          "invalid_state",
-          "Tasks cannot be added to a cancelled goal.",
-        );
-      }
-      await assertGoalTaskIds(tx, req, goal, body.tasks);
-      refuseTaskSecrets(body.tasks);
-      return insertTasks(tx, req, goal, body.tasks, t);
-    });
-    res.status(201).json({ tasks: made });
-  };
+/** Adds `body.tasks` to goal `goalId` in one transaction; returns them as on the wire. */
+export async function addTasks(
+  db: Db,
+  ctx: CallContext,
+  goalId: string,
+  body: TasksAddRequest,
+  t: Date,
+): Promise<{ tasks: Task[] }> {
+  assertEarlierIndexes(body.tasks);
+  const made = await db.transaction(async (tx) => {
+    const { goal, role } = await findGoal(tx, ctx.actor, goalId, true);
+    assertRunScope(ctx, goal);
+    assertWriter(ctx, role);
+    if (goal.status === "cancelled") {
+      throw new HttpError(
+        409,
+        "invalid_state",
+        "Tasks cannot be added to a cancelled goal.",
+      );
+    }
+    await assertGoalTaskIds(tx, ctx, goal, body.tasks);
+    refuseTaskSecrets(body.tasks);
+    return insertTasks(tx, ctx, goal, body.tasks, t);
+  });
+  return { tasks: made };
 }
