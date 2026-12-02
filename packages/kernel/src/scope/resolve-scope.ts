@@ -1,5 +1,6 @@
 // Check order step 6 for a scope: derive the chain from the one id given and check membership
-// in the same query. Unknown and not-a-member both answer 404, so existence is not revealed.
+// in the same query. Unknown and not-a-member both answer 404, so existence is not revealed; so
+// does a project behind the agent's identity wall (D80).
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
 import type { ScopeRef } from "@sky-brain/shared/scope";
@@ -8,6 +9,7 @@ import { personOf } from "../actor/keys.ts";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { features, members, projects, workspaces } from "@sky-brain/db/schema";
 import { HttpError } from "../http/http-error.ts";
+import { behindWall } from "./identity-wall.ts";
 
 export interface ResolvedScope {
   workspaceId: string;
@@ -42,6 +44,7 @@ export async function resolveScope(
         workspaceId: projects.workspaceId,
         projectId: projects.id,
         role: members.role,
+        hatId: projects.hatId,
       })
       .from(projects)
       .innerJoin(
@@ -52,7 +55,15 @@ export async function resolveScope(
         ),
       )
       .where(eq(projects.id, ref.project_id));
-    if (row) found = { ...row, featureId: null, level: "project" };
+    if (row && !behindWall(actor, row.hatId)) {
+      found = {
+        workspaceId: row.workspaceId,
+        projectId: row.projectId,
+        role: row.role,
+        featureId: null,
+        level: "project",
+      };
+    }
   } else {
     const [row] = await db
       .select({
@@ -60,6 +71,7 @@ export async function resolveScope(
         projectId: projects.id,
         featureId: features.id,
         role: members.role,
+        hatId: projects.hatId,
       })
       .from(features)
       .innerJoin(projects, eq(projects.id, features.projectId))
@@ -71,7 +83,15 @@ export async function resolveScope(
         ),
       )
       .where(eq(features.id, ref.feature_id));
-    if (row) found = { ...row, level: "feature" };
+    if (row && !behindWall(actor, row.hatId)) {
+      found = {
+        workspaceId: row.workspaceId,
+        projectId: row.projectId,
+        featureId: row.featureId,
+        role: row.role,
+        level: "feature",
+      };
+    }
   }
   if (!found) throw new HttpError(404, "not_found", "No such scope.");
   return found;

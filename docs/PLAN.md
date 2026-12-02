@@ -398,9 +398,9 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
 
 | MCP tool | Does |
 |---|---|
-| `list_projects` | the projects of the person's workspaces |
+| `list_projects` | the projects of the person's workspaces; under an `identity?`, only its projects and shared ones (D80) |
 | `create_project` / `rename_project` | a new project, or a new name for one (D45; the slug stays) |
-| `list_goals` / `get_goal` | a project's goals with task counts; one goal with its tasks |
+| `list_goals` / `get_goal` | a project's goals with task counts; one goal with its tasks. An agent under an identity sees only that identity's projects and goals and shared ones; others are 404 (D80) |
 | `propose_goal` | a draft goal (only a person approves it); `identity?` records the identity it belongs to (D75) |
 | `add_tasks` | tasks with `depends_on` and `files`; a task added to an approved goal waits for approval |
 | `next_task` | the next task the person may take now in a project, or null |
@@ -415,6 +415,7 @@ the same checks. REST routes:
 | `GET /api/v1/me` | anyone signed in (the web page); a person also gets their `settings` (D78) |
 | `PATCH /api/v1/me/settings` | people only, their own row: the interface language (D78) |
 | `GET /api/v1/projects`, `POST /api/v1/projects`, `POST /api/v1/projects/:id/rename` | list: members; create and rename: owners and editors, and their agents (D45; a rename keeps the slug; audited as `project.create` / `project.rename` with the actor) |
+| `POST /api/v1/projects/:id/identity` | people only (owners and editors): move a project to an identity or to none (D80; audited as `project.identity`). `POST /api/v1/projects` takes `identity_id?`; an agent may name only its own |
 | `POST /api/v1/goals`, `GET /api/v1/goals?project_id=`, `GET /api/v1/goals/:id` | writers create drafts; members read |
 | `POST /api/v1/goals/:id/tasks` | writers |
 | `POST /api/v1/goals/:id/documents` | writers (people and agents); the entry must be one the caller may read, in the goal's workspace |

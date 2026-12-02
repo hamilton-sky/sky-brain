@@ -20,13 +20,13 @@ import {
 } from "@sky-brain/board/projects/projects-use-cases";
 import type { Core, Run } from "./core.ts";
 import { toToolResult, WRITE } from "./tool-result.ts";
-import { identityArgs, type CallFor } from "./hat-lens.ts";
+import { identityArgs, identityOf, type CallFor } from "./hat-lens.ts";
 
 const name = ProjectRenameRequestSchema.shape.name;
 
 const W = { write: true } as const;
 
-/** Projects are not identity-scoped (`run`); a comment reaches an entry through the identity lens (D44, D64). */
+/** Projects and comments go through the identity lens (D44, D64, D80). */
 export function registerEverydayTools(
   server: McpServer,
   core: Core,
@@ -40,13 +40,16 @@ export function registerEverydayTools(
       title: "Create a project",
       description:
         "Creates a project in one of the person's workspaces, where they are an owner or " +
-        "editor. The slug comes from the name. Returns the project with its id.",
-      inputSchema: z.object({ workspace_id: IdSchema, name }),
+        "editor. The slug comes from the name. Returns the project with its id. Under an " +
+        "identity, the project belongs to it (D80).",
+      inputSchema: z.object({ workspace_id: IdSchema, name, ...identityArgs }),
       annotations: WRITE,
     },
-    async (args) =>
+    async ({ identity, hat, ...args }) =>
       toToolResult(
-        await run(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )(
           (ctx) =>
             createProject(db, ctx, validate(ProjectCreateRequestSchema, args)),
           W,
@@ -60,12 +63,14 @@ export function registerEverydayTools(
       title: "Rename a project",
       description:
         "Changes a project's display name. The slug and everything in the project stay.",
-      inputSchema: z.object({ project_id: IdSchema, name }),
+      inputSchema: z.object({ project_id: IdSchema, name, ...identityArgs }),
       annotations: WRITE,
     },
-    async ({ project_id, ...body }) =>
+    async ({ project_id, identity, hat, ...body }) =>
       toToolResult(
-        await run(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )(
           (ctx) =>
             renameProject(
               db,

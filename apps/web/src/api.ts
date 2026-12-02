@@ -110,11 +110,23 @@ export const api = {
     request<{ projects: Project[] }>("GET", "/api/v1/projects").then(
       (r) => r.projects,
     ),
-  createProject: (workspace_id: string, name: string) =>
+  createProject: (
+    workspace_id: string,
+    name: string,
+    identity_id: string | null = null,
+  ) =>
     request<{ project: Project }>("POST", "/api/v1/projects", {
       workspace_id,
       name,
+      identity_id,
     }).then((r) => r.project),
+  /** Move a project to an identity, or to none (D80). */
+  setProjectIdentity: (projectId: string, identity_id: string | null) =>
+    request<{ project: Project }>(
+      "POST",
+      `/api/v1/projects/${projectId}/identity`,
+      { identity_id },
+    ).then((r) => r.project),
   /** The brain book (D46): the contents (no id) or one chapter, as markdown. */
   book: (id?: string) =>
     request<BookPage>("GET", id ? `/api/v1/book/${id}` : "/api/v1/book"),

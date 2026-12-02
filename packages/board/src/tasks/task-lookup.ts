@@ -4,15 +4,17 @@ import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
 import { eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { goals, taskDeps, tasks } from "@sky-brain/db/schema";
+import { goals, projects, taskDeps, tasks } from "@sky-brain/db/schema";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
+import { behindWall } from "@sky-brain/kernel/scope/identity-wall";
 import { liveTextHash } from "./eligibility.ts";
 import { goalNotFound } from "./goals-service.ts";
 import type { TaskRow } from "./wire.ts";
 
 /**
  * The task and the caller's member role in its workspace. 404 when it does not exist, the person
- * is not a member, or the caller is an agent and the task or its goal is held. `forUpdate` locks
+ * is not a member, or the caller is an agent and the task or its goal is held or behind its identity
+ * wall (D80). `forUpdate` locks
  * the task row until the transaction ends.
  */
 export async function findTask(
@@ -26,15 +28,20 @@ export async function findTask(
       task: tasks,
       liveHash: liveTextHash,
       goalHeld: goals.quarantinedBecause,
+      goalHat: goals.hatId,
+      projectHat: projects.hatId,
     })
     .from(tasks)
     .innerJoin(goals, eq(goals.id, tasks.goalId))
+    .innerJoin(projects, eq(projects.id, tasks.projectId))
     .where(eq(tasks.id, id));
   const [row] = await (forUpdate ? query.for("update", { of: tasks }) : query);
   if (
     !row ||
     (actor.kind === "agent" &&
-      (row.task.quarantinedBecause !== null || row.goalHeld !== null))
+      (row.task.quarantinedBecause !== null || row.goalHeld !== null)) ||
+    behindWall(actor, row.goalHat) ||
+    behindWall(actor, row.projectHat)
   ) {
     throw goalNotFound();
   }

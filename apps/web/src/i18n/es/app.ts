@@ -19,9 +19,13 @@ export const app: MessageCatalog<AppKey> = {
   "page.agents.description":
     "Nombra los roles que tienen tus agentes y elige los roles con los que actúa cada aplicación.",
   "project.label": "Proyecto",
-  "project.rename": "Renombrar proyecto",
+  "project.rename": "Editar proyecto",
   "project.new": "Nuevo proyecto",
   "project.none": "Aún no hay proyectos",
   "project.noneHint": "Crea un proyecto para empezar un tablero.",
   "project.workspace": "Espacio de trabajo",
+  "project.identity": "Identidad",
+  "project.allIdentities": "Todas las identidades",
+  "project.noIdentity": "Sin identidad (compartido)",
+  "project.noneForIdentity": "Aún no hay proyectos de esta identidad",
 };

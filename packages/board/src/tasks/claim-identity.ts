@@ -2,7 +2,7 @@
 import type { Actor } from "@sky-brain/shared/actor";
 import { eq } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { goals } from "@sky-brain/db/schema";
+import { goals, projects } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 
 /**
@@ -16,10 +16,12 @@ export async function identityForClaim(
   goalId: string,
 ): Promise<string | null> {
   const [goal] = await tx
-    .select({ hatId: goals.hatId })
+    .select({ hatId: goals.hatId, projectHat: projects.hatId })
     .from(goals)
+    .innerJoin(projects, eq(projects.id, goals.projectId))
     .where(eq(goals.id, goalId));
-  const goalHat = goal?.hatId ?? null;
+  // A goal with no identity of its own works under its project's (D80).
+  const goalHat = goal?.hatId ?? goal?.projectHat ?? null;
   const own = actor.kind === "agent" ? (actor.hat ?? null) : null;
   if (own && goalHat && own.id !== goalHat) {
     throw new HttpError(

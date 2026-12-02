@@ -1325,3 +1325,30 @@ same concept" as Pathly Studio's palettes, after the languages (D78), and approv
    the theme; `public/theme-init.js` applies it before paint. The sign-in and consent pages keep
    sky-brain's own looks.
 **Keeps:** D27 and D28 (Constellation Night and its light look), D78 (Settings, the library).
+
+### D80. Projects belong to an identity; an agent under an identity sees only its work
+
+**Date:** 2026-12-02. **Decided by:** shammai: asked for a Parent identity with a project per
+child, and that the Board can switch identity and show only that identity's projects, "so a
+worker does not confuse" Work with Parent; asked to merge it to main.
+**Decision:**
+1. A project may belong to one identity (`projects.hat_id`, no foreign key, like `goals.hat_id`).
+   The person picks it on New project and can change it on Edit project
+   (`POST /api/v1/projects/:id/identity`, people only: moving a project changes which agents see
+   it). An identity is not deleted while a project belongs to it.
+2. The Board's toolbar gets an **Identity** switch (All identities, or one): one identity shows
+   only the projects that belong to it. The pick is kept in this browser (`sky-brain.identity`).
+3. **The identity wall.** An agent working under an identity (an app bound to it, or `identity`
+   named on the call) sees only projects and goals of that identity or of none. Another
+   identity's project or goal answers 404, as if it were not there: in `list_projects`,
+   `list_goals`, `get_goal`, `next_task`, `claim_task`, `propose_goal`, `add_tasks` and
+   `rename_project` (resolveScope, findGoal, findTask). An agent's new project belongs to its
+   identity, and it may name no other.
+4. A goal proposed in a project takes the agent's identity, else the project's; a claim on a goal
+   with none works under the project's.
+5. A person, and an agent with no identity, still see everything: the wall only narrows (D30).
+**Changes:** D75's claim under another identity than the goal's is now a 404 (the goal is behind
+the wall) instead of 403 `identity_mismatch`, which stays only as a second check inside the
+claim.
+**Keeps:** D30, D44 (identities narrow, never grant), D64 (the name "identity"), D75.
+

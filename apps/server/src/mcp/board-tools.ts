@@ -58,12 +58,20 @@ export function registerBoardTools(
       title: "List projects",
       description:
         "Lists the projects in the workspaces the signed-in person belongs to. Goals and " +
-        "tasks live in a project; use a project's id with the other board tools.",
-      inputSchema: z.object({ workspace_id: IdSchema.optional() }),
+        "tasks live in a project; use a project's id with the other board tools. Under an " +
+        "identity, only that identity's projects and shared ones (D80).",
+      inputSchema: z.object({
+        workspace_id: IdSchema.optional(),
+        ...identityArgs,
+      }),
       annotations: READ,
     },
-    async ({ workspace_id }) =>
-      toToolResult(await run((ctx) => listProjects(db, ctx, workspace_id))),
+    async ({ workspace_id, identity, hat }) =>
+      toToolResult(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) => listProjects(db, ctx, workspace_id)),
+      ),
   );
 
   server.registerTool(
@@ -73,12 +81,14 @@ export function registerBoardTools(
       description:
         "Lists a project's goals, newest first, with each goal's status (draft, approved, " +
         "cancelled) and its task counts by status.",
-      inputSchema: z.object({ project_id: IdSchema }),
+      inputSchema: z.object({ project_id: IdSchema, ...identityArgs }),
       annotations: READ,
     },
-    async ({ project_id }) =>
+    async ({ project_id, identity, hat }) =>
       toToolResult(
-        await run((ctx) => listProjectGoals(db, ctx, project_id, now())),
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) => listProjectGoals(db, ctx, project_id, now())),
       ),
   );
 
@@ -89,11 +99,15 @@ export function registerBoardTools(
       description:
         "Returns one goal, all its tasks with dependencies and status, and its attached " +
         "documents (title and summary; read one in full with get).",
-      inputSchema: z.object({ goal_id: IdSchema }),
+      inputSchema: z.object({ goal_id: IdSchema, ...identityArgs }),
       annotations: READ,
     },
-    async ({ goal_id }) =>
-      toToolResult(await run((ctx) => getGoal(db, ctx, goal_id, now()))),
+    async ({ goal_id, identity, hat }) =>
+      toToolResult(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) => getGoal(db, ctx, goal_id, now())),
+      ),
   );
 
   server.registerTool(
@@ -194,11 +208,13 @@ export function registerBoardTools(
       inputSchema: z.object({
         project_id: IdSchema,
         goal_id: IdSchema.optional(),
+        ...identityArgs,
       }),
       annotations: READ,
     },
-    async ({ project_id, goal_id }) => {
-      const res = await run((ctx) =>
+    async ({ project_id, goal_id, identity, hat }) => {
+      const runAs = await runFor(identityOf({ identity, hat }));
+      const res = await runAs((ctx) =>
         listReady(
           db,
           ctx,

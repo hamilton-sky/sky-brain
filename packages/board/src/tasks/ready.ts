@@ -14,6 +14,7 @@ import { goals, tasks } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { assertRunScope } from "@sky-brain/kernel/run-tokens/run-scope";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
+import { insideWall } from "@sky-brain/kernel/scope/identity-wall";
 import { eligibleTask } from "./eligibility.ts";
 import { dependsOnMany } from "./task-lookup.ts";
 import { toWireTask } from "./wire.ts";
@@ -41,6 +42,7 @@ export async function listReady(
     .where(
       and(
         eq(tasks.projectId, projectId),
+        insideWall(ctx.actor, goals.hatId),
         query.goal_id === undefined
           ? undefined
           : eq(tasks.goalId, query.goal_id),

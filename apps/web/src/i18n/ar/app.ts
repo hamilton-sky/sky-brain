@@ -17,9 +17,13 @@ export const app: MessageCatalog<AppKey> = {
   "page.agents.description":
     "سمِّ الأدوار التي يؤديها وكلاؤك، واختر الأدوار التي يعمل بها كل تطبيق.",
   "project.label": "المشروع",
-  "project.rename": "إعادة تسمية المشروع",
+  "project.rename": "تعديل المشروع",
   "project.new": "مشروع جديد",
   "project.none": "لا توجد مشاريع بعد",
   "project.noneHint": "أنشئ مشروعًا لبدء لوحة.",
   "project.workspace": "مساحة العمل",
+  "project.identity": "الهوية",
+  "project.allIdentities": "كل الهويات",
+  "project.noIdentity": "بلا هوية (مشترك)",
+  "project.noneForIdentity": "لا مشاريع لهذه الهوية بعد",
 };

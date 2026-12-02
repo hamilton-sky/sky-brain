@@ -62,6 +62,12 @@ export const projects = pgTable(
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     gitRemote: text("git_remote"),
+    /**
+     * The identity (hat) the project belongs to (D80), or none: Kid 1 belongs to Parent. An agent
+     * under another identity does not see the project. No foreign key, like goals.hat_id; a hat
+     * is not deleted while a project belongs to it.
+     */
+    hatId: uuid("hat_id"),
     createdAt: createdAt(),
   },
   (t) => [

@@ -16,9 +16,13 @@ export const app: MessageCatalog<AppKey> = {
   "page.agents.description":
     "מתן שמות לתפקידים שהסוכנים ממלאים, ובחירת התפקידים של כל אפליקציה.",
   "project.label": "פרויקט",
-  "project.rename": "שינוי שם הפרויקט",
+  "project.rename": "עריכת הפרויקט",
   "project.new": "פרויקט חדש",
   "project.none": "עדיין אין פרויקטים",
   "project.noneHint": "יצירת פרויקט פותחת לוח חדש.",
   "project.workspace": "מרחב עבודה",
+  "project.identity": "זהות",
+  "project.allIdentities": "כל הזהויות",
+  "project.noIdentity": "בלי זהות (משותף)",
+  "project.noneForIdentity": "עדיין אין פרויקטים לזהות הזו",
 };

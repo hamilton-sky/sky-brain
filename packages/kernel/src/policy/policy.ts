@@ -27,6 +27,7 @@ export const PERSON_ONLY = {
   push: "turn web push alerts on or off for a device",
   devices: "sign in a device, mint its run tokens or remove it",
   agents: "allow an app, its roles and its identities",
+  project_identity: "move a project to another identity or to none",
 } as const;
 
 export type PersonOnlyAction = keyof typeof PERSON_ONLY;

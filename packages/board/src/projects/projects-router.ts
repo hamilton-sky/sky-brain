@@ -1,7 +1,8 @@
-// `/api/v1/projects`: list, create and rename projects (projects-use-cases.ts holds the rules).
+// `/api/v1/projects`: list, create and rename projects, and move one to an identity (D80) (projects-use-cases.ts holds the rules).
 // Check order: actor (app); the board-write rate limit; request shape; then the use case.
 import {
   ProjectCreateRequestSchema,
+  ProjectIdentityRequestSchema,
   ProjectRenameRequestSchema,
   ProjectsListQuerySchema,
 } from "@sky-brain/shared/projects";
@@ -16,6 +17,7 @@ import {
   listProjects,
   renameProject,
 } from "./projects-use-cases.ts";
+import { setProjectIdentity } from "./project-identity.ts";
 
 export function projectsRouter(options: {
   db: Db;
@@ -41,6 +43,14 @@ export function projectsRouter(options: {
     const id = req.params.id;
     const body = validate(ProjectRenameRequestSchema, req.body);
     res.status(200).json(await renameProject(db, callContextOf(req), id, body));
+  });
+
+  router.post("/:id/identity", limit, async (req, res) => {
+    const id = req.params.id;
+    const body = validate(ProjectIdentityRequestSchema, req.body);
+    res
+      .status(200)
+      .json(await setProjectIdentity(db, callContextOf(req), id, body));
   });
 
   return router;
