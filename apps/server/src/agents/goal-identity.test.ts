@@ -1,85 +1,37 @@
 // Goals and tasks record the identity they belong to (D75): a goal proposed under an identity
 // keeps it; a task is claimed under the agent's identity, else the goal's; a claim under another
 // identity than the goal's is refused. An identity narrows, never grants.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { goals, members, tasks } from "@sky-brain/db/schema";
-import {
-  startAuthTestServer,
-  type AuthTestServer,
-} from "../testing/auth-harness.ts";
+import { tasks } from "@sky-brain/db/schema";
+import type { AuthTestServer } from "../testing/auth-harness.ts";
 import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
-import {
-  CIMD_DOCUMENTS,
-  CLAUDE_AI_CLIENT,
-  toolResult,
-  decodeJwt,
-  signInAndGetToken,
-} from "../mcp/test/flow.ts";
+import { CLAUDE_AI_CLIENT } from "../mcp/test/flow.ts";
 import { bindHat, createHat } from "@sky-brain/board/agents/hats";
+import {
+  goalWithTask as made,
+  signedIn,
+  type Tool,
+} from "./identity-fixture.ts";
 
 let db: Db;
 let server: AuthTestServer;
-let token: string;
+let tool: Tool;
 let sub: string;
 let ws: string;
 let workId: string;
 let projectId: string;
 
-const tool = (name: string, args: Record<string, unknown>) =>
-  toolResult(server, token, name, args);
-
-/** The person approves the goal and pins its tasks, as the board's Approve does. */
-async function approve(goalId: string) {
-  await db
-    .update(goals)
-    .set({ status: "approved", approvedBy: sub, approvedAt: new Date() })
-    .where(eq(goals.id, goalId));
-  await db
-    .update(tasks)
-    .set({ approvedHash: sql`${tasks.textHash}` })
-    .where(eq(tasks.goalId, goalId));
-}
-
-/** A goal proposed under `identity` (or none), with one task, approved. */
-async function goalWithTask(title: string, identity?: string) {
-  const goal = (
-    await tool("propose_goal", {
-      project_id: projectId,
-      title,
-      body: "Done when it is done.",
-      ...(identity ? { identity } : {}),
-    })
-  ).goal as { id: string; identity_id: string | null };
-  const added = (
-    await tool("add_tasks", {
-      goal_id: goal.id,
-      tasks: [
-        { title: `${title} task`, body: "Do it.", files: [`${title}.md`] },
-      ],
-    })
-  ).tasks as { id: string }[];
-  await approve(goal.id);
-  return { goal, taskId: added[0]!.id };
-}
+const goalWithTask = (title: string, identity?: string) =>
+  made(db, tool, sub, projectId, title, identity);
 
 beforeAll(async () => {
   db = await createTestDb();
-  server = await startAuthTestServer({ db, cimdDocuments: CIMD_DOCUMENTS });
-  const { accessToken } = await signInAndGetToken(server, {
-    account: {
-      subjectId: "subject-gil",
-      email: "gil@example.test",
-      firstName: "Gil",
-    },
-  });
-  token = accessToken;
-  sub = decodeJwt(accessToken).sub as string;
-  const [m] = await db
-    .select({ ws: members.workspaceId })
-    .from(members)
-    .where(eq(members.userId, sub));
-  ws = m!.ws;
+  ({ server, tool, sub, ws } = await signedIn(
+    db,
+    "subject-gil",
+    "gil@example.test",
+  ));
   workId = (await createHat(db, ws, {
     slug: "work",
     name: "Work",
@@ -116,9 +68,10 @@ describe("identity on goals and tasks (D75)", () => {
 
   it("a claim under another identity is refused; under none it records the goal's", async () => {
     const { taskId } = await goalWithTask("Refactor login", "work");
+    // Another identity's goal is behind the agent's wall (D80): not found, not just refused.
     expect(
       await tool("claim_task", { task_id: taskId, identity: "home" }),
-    ).toMatchObject({ error: expect.stringContaining("identity_mismatch") });
+    ).toMatchObject({ error: expect.stringContaining("not_found") });
     const claimed = await tool("claim_task", { task_id: taskId });
     expect((claimed.task as { identity_id: string }).identity_id).toBe(workId);
     const [row] = await db

@@ -170,7 +170,7 @@ export function agentsRouter(options: { db: Db }): Router {
       throw new HttpError(
         409,
         "hat_in_use",
-        "Some memories still belong to this identity. Move them back to shared first.",
+        "Some memories or projects still belong to this identity. Move them back to shared first.",
       );
     }
     res.status(204).end();

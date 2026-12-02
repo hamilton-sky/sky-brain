@@ -33,9 +33,14 @@ is the brain's working memory: what is being done now.
 - `done` needs **proof**: gates you ran, a commit, a PR URL, or a summary of what changed.
 - **Identity** (D75): pass `identity` on `propose_goal` for the part of the person's life the work
   belongs to (code and the job: `work`; see whoami's identities). The goal keeps it and the card
-  shows it. `claim_task` under another identity than the goal's is refused (403
-  `identity_mismatch`); without one, the task is recorded under the goal's. An app bound to an
+  shows it. `claim_task` under another identity than the goal's is refused (`not_found`, D80);
+  without one, the task is recorded under the goal's. An app bound to an
   identity works under it without naming it.
+- **Projects belong to an identity** (D80): Kid 1 belongs to Parent, Sky brain to Work. Under an
+  identity you see only its projects and goals and shared ones; another identity's are
+  `not_found`, as if absent. Pass the same `identity` on `list_projects`, `list_goals`,
+  `get_goal`, `next_task` and `claim_task`. A goal proposed in a project takes the project's
+  identity. Only the person moves a project to another identity.
 
 ## Planning a goal
 
@@ -48,19 +53,21 @@ block each other, because git merges them. A claim with no branch locks against 
 
 ## Its APIs (generated)
 
-- **list_projects** · read-only · `workspace_id?` → projects with ids.
-- **create_project** · writes · `workspace_id` (from `whoami`), `name` → a new project. Only where
-  the person is an owner or editor; a taken name is 409.
+- **list_projects** · read-only · `workspace_id?`, `identity?` → projects with ids and
+  `identity_id`; under an identity, only its projects and shared ones.
+- **create_project** · writes · `workspace_id` (from `whoami`), `name`, `identity?` → a new
+  project, belonging to the identity you work under. Only where the person is an owner or editor;
+  a taken name is 409.
 - **rename_project** · writes · `project_id`, `name` → the project, renamed; its slug stays.
-- **list_goals** · read-only · `project_id` → goals, newest first, with status and task counts.
-- **get_goal** · read-only · `goal_id` → one goal with all its tasks and dependencies.
+- **list_goals** · read-only · `project_id`, `identity?` → goals, newest first, with status and task counts.
+- **get_goal** · read-only · `goal_id`, `identity?` → one goal with all its tasks and dependencies.
 - **propose_goal** · writes · `project_id`, `title`, `body`; `executor?` (single, loop, team),
   `feature_id?`, `identity?` → a draft goal with its `identity_id`.
 - **add_tasks** · writes · `goal_id`, `tasks[]` (title, body, `depends_on?`, `files?`, `lane?`,
   `max_attempts?`) → the new tasks. On an approved goal, new tasks wait for approval.
 - **attach_document** · writes · `goal_id`, `entry_id` → attaches a captured document to the goal's
   card. Capture it first; its summary is what the card shows.
-- **next_task** · read-only · `project_id`, `goal_id?` → `task` or `null`.
+- **next_task** · read-only · `project_id`, `goal_id?`, `identity?` → `task` or `null`.
 - **claim_task** · writes · `task_id`, `branch?`, `identity?` → the task (with the `identity_id` it is
   worked under), `claim_seq`, lease end, and the context packet.
 - **renew_task** · writes · `task_id`, `claim_seq` → 10 more minutes.

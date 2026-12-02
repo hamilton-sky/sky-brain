@@ -19,9 +19,13 @@ export const app = {
   "page.agents.description":
     "Name the roles your agents play, and pick the roles each app acts as.",
   "project.label": "Project",
-  "project.rename": "Rename project",
+  "project.rename": "Edit project",
   "project.new": "New project",
   "project.none": "No projects yet",
   "project.noneHint": "Create a project to start a board.",
   "project.workspace": "Workspace",
+  "project.identity": "Identity",
+  "project.allIdentities": "All identities",
+  "project.noIdentity": "No identity (shared)",
+  "project.noneForIdentity": "No projects for this identity yet",
 } as const satisfies MessageCatalog;

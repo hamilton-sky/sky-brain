@@ -1,5 +1,6 @@
 // Project use cases behind `/api/v1/projects` and the project tools: list the projects of the
-// caller's workspaces, and create or rename one. People and their agents may (D45); a rename keeps
+// caller's workspaces (an agent under an identity: only that identity's and shared ones, D80), and
+// create or rename one. People and their agents may (D45); a rename keeps
 // the slug, which links and devices may use. Check order (after the router's rate limit and
 // request shape): workspace membership (404); role (403); a taken slug (409).
 import { assertCanWrite } from "@sky-brain/kernel/policy/policy";
@@ -16,20 +17,10 @@ import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { members, projects } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
-import { IdSchema } from "@sky-brain/shared/scope";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
-
-type ProjectRow = typeof projects.$inferSelect;
-
-function toWireProject(row: ProjectRow): Project {
-  return {
-    id: row.id,
-    workspace_id: row.workspaceId,
-    slug: row.slug,
-    name: row.name,
-    created_at: row.createdAt.toISOString(),
-  };
-}
+import { insideWall } from "@sky-brain/kernel/scope/identity-wall";
+import { identityForNewProject } from "./project-identity.ts";
+import { findWritableProject, toWireProject } from "./project-rows.ts";
 
 /** Every project in the workspaces the caller's person belongs to, optionally one workspace only. */
 export async function listProjects(
@@ -49,9 +40,12 @@ export async function listProjects(
       ),
     )
     .where(
-      workspaceId === undefined
-        ? undefined
-        : eq(projects.workspaceId, workspaceId),
+      and(
+        workspaceId === undefined
+          ? undefined
+          : eq(projects.workspaceId, workspaceId),
+        insideWall(ctx.actor, projects.hatId),
+      ),
     )
     .orderBy(asc(projects.createdAt), asc(projects.id));
   return { projects: rows.map((r) => toWireProject(r.project)) };
@@ -67,11 +61,12 @@ export async function createProject(
     workspace_id: body.workspace_id,
   });
   assertCanWrite(scope.role);
+  const hatId = await identityForNewProject(db, actor, scope.workspaceId, body);
   const slug = body.slug ?? slugify(body.name);
   const row = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(projects)
-      .values({ workspaceId: scope.workspaceId, slug, name: body.name })
+      .values({ workspaceId: scope.workspaceId, slug, name: body.name, hatId })
       .onConflictDoNothing()
       .returning();
     if (!created) {
@@ -88,14 +83,13 @@ export async function createProject(
       actor: who.actor,
       action: "project.create",
       targetId: created.id,
-      details: { ...who.details },
+      details: { ...who.details, identity: hatId },
     });
     return created;
   });
   return { project: toWireProject(row) };
 }
 
-/** `rawId` is the path id as sent: one that is not a uuid is a 404 like an unknown one. */
 export async function renameProject(
   db: Db,
   ctx: CallContext,
@@ -103,19 +97,7 @@ export async function renameProject(
   body: ProjectRenameRequest,
 ): Promise<{ project: Project }> {
   const { actor } = ctx;
-  const id = IdSchema.safeParse(rawId);
-  const notFound = () => new HttpError(404, "not_found", "No such project.");
-  if (!id.success) throw notFound();
-  const [found] = await db
-    .select()
-    .from(projects)
-    .where(eq(projects.id, id.data));
-  if (!found) throw notFound();
-  // Membership is checked on the project's own workspace: another workspace is a 404.
-  const scope = await resolveScope(db, actor, {
-    workspace_id: found.workspaceId,
-  });
-  assertCanWrite(scope.role);
+  const found = await findWritableProject(db, actor, rawId);
   const row = await db.transaction(async (tx) => {
     const [renamed] = await tx
       .update(projects)

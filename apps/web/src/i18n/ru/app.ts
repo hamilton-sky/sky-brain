@@ -19,9 +19,13 @@ export const app: MessageCatalog<AppKey> = {
   "page.agents.description":
     "Назовите роли своих агентов и выберите, в каких ролях действует каждое приложение.",
   "project.label": "Проект",
-  "project.rename": "Переименовать проект",
+  "project.rename": "Изменить проект",
   "project.new": "Новый проект",
   "project.none": "Проектов пока нет",
   "project.noneHint": "Создайте проект, чтобы начать доску.",
   "project.workspace": "Рабочее пространство",
+  "project.identity": "Идентичность",
+  "project.allIdentities": "Все идентичности",
+  "project.noIdentity": "Без идентичности (общий)",
+  "project.noneForIdentity": "У этой идентичности пока нет проектов",
 };

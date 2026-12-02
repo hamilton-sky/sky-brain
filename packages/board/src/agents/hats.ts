@@ -6,7 +6,7 @@ import type { Actor } from "@sky-brain/shared/actor";
 import type { Hat, HatCreateRequest } from "@sky-brain/shared/hats";
 import { and, asc, eq } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { hatBindings, hats, memories } from "@sky-brain/db/schema";
+import { hatBindings, hats, memories, projects } from "@sky-brain/db/schema";
 import { hasConsented } from "./profiles.ts";
 
 type HatRow = typeof hats.$inferSelect;
@@ -57,8 +57,8 @@ export async function createHat(
 export type DeleteHatResult = "deleted" | "not_found" | "in_use";
 
 /**
- * Delete a hat of this brain. Refused while a memory still belongs to it: the person moves those
- * memories back to shared first, so nothing is lost by accident. Its tags and bindings go with it.
+ * Delete a hat of this brain. Refused while a memory or a project (D80) still belongs to it: the
+ * person moves those back to shared first, so nothing is lost by accident. Its tags and bindings go with it.
  */
 export async function deleteHat(
   db: DbOrTx,
@@ -73,6 +73,14 @@ export async function deleteHat(
     )
     .limit(1);
   if (used) return "in_use";
+  const [project] = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(
+      and(eq(projects.workspaceId, workspaceId), eq(projects.hatId, hatId)),
+    )
+    .limit(1);
+  if (project) return "in_use";
   const rows = await db
     .delete(hats)
     .where(and(eq(hats.id, hatId), eq(hats.workspaceId, workspaceId)))

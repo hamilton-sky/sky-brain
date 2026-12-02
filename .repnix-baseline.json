@@ -598,6 +598,15 @@
       "scope": ".",
       "file": "auth/discovery.test.ts",
       "line": 123
+    },
+    {
+      "fingerprint": "b700d016032097c3450551fb",
+      "provider": "jscpd",
+      "category": "duplication",
+      "type": "duplication",
+      "scope": ".",
+      "file": "schema.ts",
+      "line": 105
     }
   ]
 }

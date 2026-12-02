@@ -17,6 +17,11 @@ export const ProjectCreateRequestSchema = z.strictObject({
   workspace_id: IdSchema,
   name: z.string().trim().min(1).max(PROJECT_CAPS.name),
   slug: z.string().max(PROJECT_CAPS.slug).regex(SLUG_PATTERN).optional(),
+  /**
+   * The identity the project belongs to (D80); left out or null: none. An agent's project always
+   * belongs to the identity it works under, so an agent may name only that one.
+   */
+  identity_id: IdSchema.nullable().optional(),
 });
 export type ProjectCreateRequest = z.infer<typeof ProjectCreateRequestSchema>;
 
@@ -26,11 +31,21 @@ export const ProjectRenameRequestSchema = z.strictObject({
 });
 export type ProjectRenameRequest = z.infer<typeof ProjectRenameRequestSchema>;
 
+/** `POST /api/v1/projects/:id/identity` (people only, D80): the identity, or null for none. */
+export const ProjectIdentityRequestSchema = z.strictObject({
+  identity_id: IdSchema.nullable(),
+});
+export type ProjectIdentityRequest = z.infer<
+  typeof ProjectIdentityRequestSchema
+>;
+
 export interface Project {
   id: string;
   workspace_id: string;
   slug: string;
   name: string;
+  /** The identity the project belongs to (D80), or null. */
+  identity_id: string | null;
   created_at: string;
 }
 

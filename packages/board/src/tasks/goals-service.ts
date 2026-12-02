@@ -25,9 +25,16 @@ import {
 import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { goals, members, taskDeps, tasks } from "@sky-brain/db/schema";
+import {
+  goals,
+  members,
+  projects,
+  taskDeps,
+  tasks,
+} from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
+import { behindWall, insideWall } from "@sky-brain/kernel/scope/identity-wall";
 import { liveTextHash } from "./eligibility.ts";
 import { countTasks, toWireGoal, toWireTask, type GoalRow } from "./wire.ts";
 
@@ -38,7 +45,8 @@ export const goalNotFound = () =>
 
 /**
  * The goal and the caller's member role in its workspace. 404 when it does not exist, the
- * person is not a member, or the caller is an agent and the goal is held. `forUpdate` locks the
+ * person is not a member, or the caller is an agent and the goal is held or behind its identity
+ * wall (D80). `forUpdate` locks the
  * row until the transaction ends.
  */
 export async function findGoal(
@@ -47,9 +55,20 @@ export async function findGoal(
   id: string,
   forUpdate = false,
 ): Promise<{ goal: GoalRow; role: Role }> {
-  const query = db.select().from(goals).where(eq(goals.id, id));
-  const [goal] = await (forUpdate ? query.for("update") : query);
-  if (!goal || (isAgent(actor) && goal.quarantinedBecause !== null)) {
+  const query = db
+    .select({ goal: goals, projectHat: projects.hatId })
+    .from(goals)
+    .innerJoin(projects, eq(projects.id, goals.projectId))
+    .where(eq(goals.id, id));
+  const [row] = await (forUpdate ? query.for("update", { of: goals }) : query);
+  const goal = row?.goal;
+  if (
+    !row ||
+    !goal ||
+    (isAgent(actor) && goal.quarantinedBecause !== null) ||
+    behindWall(actor, goal.hatId) ||
+    behindWall(actor, row.projectHat)
+  ) {
     throw goalNotFound();
   }
   const role = await memberRole(db, goal.workspaceId, actor);
@@ -120,6 +139,7 @@ export async function listGoals(
       and(
         eq(goals.projectId, projectId),
         isAgent(actor) ? isNull(goals.quarantinedBecause) : undefined,
+        insideWall(actor, goals.hatId),
       ),
     )
     .orderBy(desc(goals.createdAt), desc(goals.id));
@@ -208,6 +228,13 @@ export async function createGoal(
   now: Date,
 ): Promise<GoalRow> {
   return db.transaction(async (tx) => {
+    // A goal belongs to its project's identity (D80) unless the agent works under its own; a
+    // project behind the agent's wall never gets here (resolveScope).
+    const [project] = await tx
+      .select({ hatId: projects.hatId })
+      .from(projects)
+      .where(eq(projects.id, goal.projectId));
+    const agentHat = actor.kind === "agent" ? (actor.hat?.id ?? null) : null;
     const [row] = await tx
       .insert(goals)
       .values({
@@ -219,7 +246,7 @@ export async function createGoal(
         executor: goal.body.executor,
         status: "draft",
         assignee: goal.body.assignee ?? null,
-        hatId: actor.kind === "agent" ? (actor.hat?.id ?? null) : null,
+        hatId: agentHat ?? project?.hatId ?? null,
         quarantinedBecause: goal.quarantinedBecause,
         authorKind: actor.kind,
         author: authorOf(actor),
