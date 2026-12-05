@@ -9,6 +9,7 @@ import type { AddressInfo } from "node:net";
 import type { ActorResolver } from "@sky-brain/kernel/actor/middleware";
 import { createApp } from "../app.ts";
 import type { Db } from "@sky-brain/db/client";
+import type { InviteEmailSender } from "../email/invite-email.ts";
 
 export type { Db };
 
@@ -55,6 +56,9 @@ export interface TestServerOptions {
   push?: Push;
   /** Hybrid search's embedder and background runner (D47). Default: words only. */
   semantic?: Semantic;
+  /** A fake email sender for invitation delivery tests. */
+  sendInviteEmail?: InviteEmailSender;
+  publicUrl?: string;
 }
 
 export async function toTestResponse(res: Response): Promise<TestResponse> {
@@ -115,6 +119,8 @@ export async function startTestServer(
     ...(opts.webDist ? { webDist: opts.webDist } : {}),
     ...(opts.push ? { push: opts.push } : {}),
     ...(opts.semantic ? { semantic: opts.semantic } : {}),
+    ...(opts.sendInviteEmail ? { sendInviteEmail: opts.sendInviteEmail } : {}),
+    ...(opts.publicUrl ? { publicBaseUrl: opts.publicUrl } : {}),
   });
   const server = await new Promise<Server>((resolve, reject) => {
     const s = app.listen(0, "127.0.0.1", (err?: Error) =>

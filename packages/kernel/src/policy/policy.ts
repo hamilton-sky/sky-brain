@@ -28,6 +28,7 @@ export const PERSON_ONLY = {
   devices: "sign in a device, mint its run tokens or remove it",
   agents: "allow an app, its roles and its identities",
   project_identity: "move a project to another identity or to none",
+  invite: "invite someone to a workspace or revoke an invitation",
 } as const;
 
 export type PersonOnlyAction = keyof typeof PERSON_ONLY;

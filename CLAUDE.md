@@ -93,6 +93,9 @@ Environment:
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:` or `https:`): web push for
   approval alerts (D36); push is off unless all three are set. Make the pair with
   `npx web-push generate-vapid-keys`. Never write the private key into the repo, a test or a log.
+- `RESEND_API_KEY`, `INVITE_FROM_EMAIL`: workspace invite email via Resend. Use a sender on a
+  verified domain. Without both, invitations are saved but not emailed; an owner can retry from
+  Team after configuring them. Never commit the API key.
 - `EMBEDDINGS_API_KEY`, `EMBEDDINGS_PROVIDER` (`voyage`, the default, or `openai`), and optional
   `EMBEDDINGS_MODEL` and `EMBEDDINGS_URL` (an OpenAI-compatible gateway): hybrid search (D47).
   Without a key search is words only. Never write the key into the repo, a test or a log.

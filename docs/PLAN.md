@@ -414,6 +414,8 @@ the same checks. REST routes:
 |---|---|
 | `GET /api/v1/me` | anyone signed in (the web page); a person also gets their `settings` (D78) |
 | `PATCH /api/v1/me/settings` | people only, their own row: the interface language (D78) |
+| `GET /api/v1/invites?workspace_id=` | human owners; lists pending invitations |
+| `POST /api/v1/invites`, `POST /api/v1/invites/:id/revoke`, `POST /api/v1/invites/:id/send-email` | human owners; email uses Resend when `RESEND_API_KEY` and `INVITE_FROM_EMAIL` are set; invitees join on sign-in with the invited verified email |
 | `GET /api/v1/projects`, `POST /api/v1/projects`, `POST /api/v1/projects/:id/rename` | list: members; create and rename: owners and editors, and their agents (D45; a rename keeps the slug; audited as `project.create` / `project.rename` with the actor) |
 | `POST /api/v1/projects/:id/identity` | people only (owners and editors): move a project to an identity or to none (D80; audited as `project.identity`). `POST /api/v1/projects` takes `identity_id?`; an agent may name only its own |
 | `POST /api/v1/goals`, `GET /api/v1/goals?project_id=`, `GET /api/v1/goals/:id` | writers create drafts; members read |

@@ -9,6 +9,7 @@ export const shell: MessageCatalog<ShellKey> = {
   "nav.book": "Книга",
   "nav.about": "О вашем мозге",
   "nav.settings": "Настройки",
+  "nav.team": "Команда",
   "shell.openBrain": "Открыть мозг",
   "shell.signOut": "Выйти",
   "shell.document": "Документ",

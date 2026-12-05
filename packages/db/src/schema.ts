@@ -48,6 +48,8 @@ export const invites = pgTable(
     invitedBy: text("invited_by").notNull(),
     createdAt: createdAt(),
     acceptedAt: at("accepted_at"),
+    revokedAt: at("revoked_at"),
+    emailSentAt: at("email_sent_at"),
   },
   (t) => [unique().on(t.workspaceId, t.email)],
 );

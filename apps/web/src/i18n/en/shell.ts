@@ -9,6 +9,7 @@ export const shell = {
   "nav.book": "Book",
   "nav.about": "About your brain",
   "nav.settings": "Settings",
+  "nav.team": "Team",
   "shell.openBrain": "Open your brain",
   "shell.signOut": "Sign out",
   "shell.document": "Document",

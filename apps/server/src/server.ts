@@ -4,6 +4,7 @@ import { authFromConfig } from "./auth/from-config.ts";
 import { devActorHeaderEnabled, type Config } from "./config.ts";
 import { pushFromEnv } from "@sky-brain/approvals/push/push";
 import { embedderFromEnv } from "@sky-brain/memory/embed/embedder";
+import { inviteEmailSenderFromEnv } from "./email/invite-email.ts";
 import {
   closeDb,
   createPgliteDb,
@@ -32,6 +33,7 @@ async function openDb(config: Config): Promise<Db> {
 
 export async function start(config: Config): Promise<Server> {
   const db = await openDb(config);
+  const inviteEmail = inviteEmailSenderFromEnv(process.env);
   let closing: Promise<void> | undefined;
   const closeOnce = () => (closing ??= closeDb(db));
   const devActorHeader = devActorHeaderEnabled({ NODE_ENV: config.nodeEnv });
@@ -42,6 +44,7 @@ export async function start(config: Config): Promise<Server> {
       devActorHeader,
       auth: authFromConfig(config, db),
       push: pushFromEnv(process.env),
+      ...(inviteEmail ? { sendInviteEmail: inviteEmail } : {}),
       semantic: { embedder: embedderFromEnv(process.env) },
     });
   } catch (err) {

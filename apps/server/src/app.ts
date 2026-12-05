@@ -32,6 +32,8 @@ import { tasksRouter } from "@sky-brain/board/tasks/tasks-router";
 import { subscribeKeepers } from "@sky-brain/board/keepers/keeper-events";
 import { keepersRouter } from "@sky-brain/board/keepers/keepers-router";
 import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
+import { invitesRouter } from "@sky-brain/board/workspaces/invites-router";
+import type { InviteEmailSender } from "./email/invite-email.ts";
 
 export interface AppOptions {
   db: Db;
@@ -62,6 +64,8 @@ export interface AppOptions {
   push?: Push;
   /** Hybrid search (D47): the embedder (`embedderFromEnv`) and the after-response runner. Default: words only. */
   semantic?: Semantic;
+  /** Resend-backed workspace invitation sender; optional for local and unconfigured deployments. */
+  sendInviteEmail?: InviteEmailSender;
 }
 
 const defaultWebDist = fileURLToPath(
@@ -187,6 +191,18 @@ export function createApp(options: AppOptions): express.Express {
   app.use("/api/v1/me", meRouter({ db, limiter: boardLimiter }));
   app.use("/api/v1/agents", agentsRouter({ db }));
   app.use("/api/v1/projects", projectsRouter({ db, limiter: boardLimiter }));
+  app.use(
+    "/api/v1/invites",
+    invitesRouter({
+      db,
+      limiter: boardLimiter,
+      now,
+      ...(publicBaseUrl ? { publicUrl: publicBaseUrl } : {}),
+      ...(options.sendInviteEmail
+        ? { sendInviteEmail: options.sendInviteEmail }
+        : {}),
+    }),
+  );
   app.use("/api/v1/goals", goalsRouter({ db, now, limiter: boardLimiter }));
   app.use(
     "/api/v1/keepers",

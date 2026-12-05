@@ -19,6 +19,8 @@ import type { Project } from "@sky-brain/shared/projects";
 import type { Goal, Task } from "@sky-brain/shared/tasks";
 import type { GoalDocument } from "@sky-brain/shared/goal-docs";
 import type { PersonSettings } from "@sky-brain/shared/settings";
+import type { WorkspaceInvite } from "@sky-brain/shared/invites";
+export type { WorkspaceInvite } from "@sky-brain/shared/invites";
 
 export interface Me {
   kind: "human" | "agent";
@@ -106,6 +108,31 @@ export const api = {
       "/api/v1/me/settings",
       change,
     ).then((r) => r.settings),
+  invites: (workspaceId: string) =>
+    request<{ invites: WorkspaceInvite[] }>(
+      "GET",
+      `/api/v1/invites?workspace_id=${encodeURIComponent(workspaceId)}`,
+    ).then((r) => r.invites),
+  createInvite: (
+    workspace_id: string,
+    email: string,
+    role: "editor" | "viewer",
+  ) =>
+    request<{ invite: WorkspaceInvite; email_sent: boolean }>(
+      "POST",
+      "/api/v1/invites",
+      { workspace_id, email, role },
+    ),
+  sendInviteEmail: (inviteId: string) =>
+    request<{ invite: WorkspaceInvite; email_sent: boolean }>(
+      "POST",
+      `/api/v1/invites/${inviteId}/send-email`,
+    ),
+  revokeInvite: (inviteId: string) =>
+    request<{ invite: WorkspaceInvite }>(
+      "POST",
+      `/api/v1/invites/${inviteId}/revoke`,
+    ),
   projects: () =>
     request<{ projects: Project[] }>("GET", "/api/v1/projects").then(
       (r) => r.projects,

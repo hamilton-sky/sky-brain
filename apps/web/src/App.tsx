@@ -29,6 +29,7 @@ import { useErrorText } from "./i18n/errors.ts";
 import { navigate, parseRoute, useRoute } from "./router.ts";
 import { Palettes } from "./Palettes.tsx";
 import { Settings } from "./Settings.tsx";
+import { TeamPage } from "./TeamPage.tsx";
 
 // An approval link opened while signed out: where to go back to after sign-in.
 const RETURN_KEY = "sky-brain.return";
@@ -147,6 +148,8 @@ function Root() {
         <AboutPage />
       ) : route.page === "settings" ? (
         <Settings />
+      ) : route.page === "team" ? (
+        <TeamPage me={me} />
       ) : route.page === "doc" ? (
         <DocPage key={route.entryId} entryId={route.entryId} me={me} />
       ) : route.page === "approval" ? (

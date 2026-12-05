@@ -36,6 +36,8 @@ They are never committed.
 | `PERMINISTER_BASE_URL`          | Perminister's base URL: `https://`, no path, no trailing slash                |
 | `PERMINISTER_APP_CLIENT_ID`     | the production app client's id (section 1)                                    |
 | `PERMINISTER_APP_CLIENT_SECRET` | the production app client's secret (section 1; shown once by Perminister)     |
+| `RESEND_API_KEY`                | Resend API key for sending workspace invitations                              |
+| `INVITE_FROM_EMAIL`             | sender address on a domain verified in Resend                                 |
 
 Perminister hands out the client's id and secret under these two names. The older
 `PERMINISTER_CLIENT_ID` / `PERMINISTER_CLIENT_SECRET` still work as a fallback; when both are set,
@@ -44,6 +46,10 @@ the `PERMINISTER_APP_` names win.
 `PUBLIC_URL` and `PERMINISTER_BASE_URL` must be `https://` origins with no path or trailing
 slash. In production the server refuses to start without any of the five auth variables, and
 the error names the first one that is missing or wrong.
+
+Without both Resend values, owners can still create invitations, but no email is sent. The Team
+page shows that status and lets an owner retry after email is configured. The invitation email
+links to sign-in; the invited person must use the same verified email address.
 
 Then redeploy, and check:
 

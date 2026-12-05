@@ -183,6 +183,13 @@
       "when": 1796211173400,
       "tag": "0025_project-identity",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796511562257,
+      "tag": "0026_pale_karen_page",
+      "breakpoints": true
     }
   ]
 }

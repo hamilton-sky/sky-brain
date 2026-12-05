@@ -9,6 +9,7 @@ export type Route =
   | { page: "board"; goal?: string }
   | { page: "approvals" }
   | { page: "agents" }
+  | { page: "team" }
   | { page: "about" }
   | { page: "settings" }
   | { page: "schedules"; goal?: string }
@@ -28,6 +29,7 @@ const LAYER_SLUGS: Record<EntryLayer, string> = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseRoute(path: string): Route {
+  if (path === "/team") return { page: "team" };
   if (path === "/agents") return { page: "agents" };
   if (path === "/about") return { page: "about" };
   if (path === "/settings") return { page: "settings" };

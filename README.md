@@ -59,7 +59,7 @@ Live at https://sky-brain.vercel.app, on Vercel with Postgres on Nanogres (D16).
 | Part | State |
 |---|---|
 | Sign-in with Perminister, one workspace per person (D17) | ✅ Built |
-| Invites to another person's workspace | 🟡 Partly built: an invite is accepted at sign-in, but nothing creates one yet |
+| Invites to another person's workspace | 🟡 Owners can invite editors/viewers and cancel pending invites; email sends through Resend when configured. The invitee joins at sign-in with the matching verified email. |
 | MCP connector at `/mcp` (OAuth 2.1, CIMD, PKCE) with `whoami` | ✅ Built; claude.ai and the phone app verified, Claude Code and Codex not yet |
 | Task board v1 (D20): goals, task DAG, claims with leases, ten MCP board tools, web page with Approve | ✅ Built |
 | Device login and run tokens for headless agents (Pathly) | 🟡 Partly built: the API works, but there is no browser page to approve a device code |

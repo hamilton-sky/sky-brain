@@ -8,6 +8,7 @@ import { authFromConfig } from "./auth/from-config.ts";
 import { readConfig } from "./config.ts";
 import { createPostgresDb } from "@sky-brain/db/client";
 import { pushFromEnv } from "@sky-brain/approvals/push/push";
+import { inviteEmailSenderFromEnv } from "./email/invite-email.ts";
 
 const config = readConfig(process.env);
 if (!config.databaseUrl) {
@@ -20,6 +21,7 @@ const db = createPostgresDb(config.databaseUrl, {
   max: 3,
   onPool: attachDatabasePool,
 });
+const inviteEmail = inviteEmailSenderFromEnv(process.env);
 
 // The dev actor header stays off: it is for NODE_ENV=development on 127.0.0.1 only (D15).
 // The web build is served by Vercel's CDN; the app's own static fallback is unused here.
@@ -29,6 +31,7 @@ export default createApp({
   devActorHeader: false,
   auth: authFromConfig(config, db),
   push: pushFromEnv(process.env),
+  ...(inviteEmail ? { sendInviteEmail: inviteEmail } : {}),
   // Entry vectors are made after the response, while the function stays alive (D47).
   semantic: { embedder: embedderFromEnv(process.env), background: waitUntil },
 });

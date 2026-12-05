@@ -46,6 +46,7 @@ export async function onSignIn(
         and(
           sql`lower(${invites.email}) = ${email}`,
           isNull(invites.acceptedAt),
+          isNull(invites.revokedAt),
         ),
       );
     for (const invite of pending) {

@@ -23,7 +23,8 @@ export type Page =
   | "schedules"
   | "book"
   | "about"
-  | "settings";
+  | "settings"
+  | "team";
 
 declare global {
   interface Window {
@@ -75,6 +76,12 @@ const SETTINGS_ICON = (
     <path d="M10 2.5v2.2M10 15.3v2.2M17.5 10h-2.2M4.7 10H2.5M15.3 4.7l-1.6 1.6M6.3 13.7l-1.6 1.6M15.3 15.3l-1.6-1.6M6.3 6.3 4.7 4.7" />
   </svg>
 );
+const TEAM_ICON = (
+  <svg viewBox="0 0 20 20" aria-hidden="true" data-icon>
+    <circle cx="7" cy="7" r="2.5" />
+    <path d="M2.5 16c.3-2.5 1.8-4 4.5-4s4.2 1.5 4.5 4M14 6v6M11 9h6" />
+  </svg>
+);
 const SIGN_OUT_ICON = (
   <svg viewBox="0 0 20 20" aria-hidden="true" className="btn-icon">
     <path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8M12 6.5 15.5 10 12 13.5M15.5 10H8" />
@@ -90,6 +97,7 @@ const PAGES: PageLink[] = [
   { id: "schedules", label: "nav.keepers", icon: SCHEDULES_ICON },
   { id: "book", label: "nav.book", icon: BOOK_ICON },
   { id: "about", label: "nav.about", icon: ABOUT_ICON },
+  { id: "team", label: "nav.team", icon: TEAM_ICON },
 ];
 const SETTINGS: PageLink = {
   id: "settings",
@@ -143,8 +151,12 @@ export function AppShell(props: {
   const [rail, toggleRail] = useRail();
   const brain = Boolean(props.me && props.onBrain);
   // With the layer list open, the Board is listed there, as the brain's working layer.
-  const pages =
-    brain && layersOpen ? PAGES.filter((p) => p.id !== "board") : PAGES;
+  const pages = (
+    brain && layersOpen ? PAGES.filter((p) => p.id !== "board") : PAGES
+  ).filter(
+    (p) =>
+      p.id !== "team" || props.me?.workspaces.some((w) => w.role === "owner"),
+  );
   const link = [...PAGES, SETTINGS].find((p) => p.id === props.page);
   const title = props.title ?? (link ? t(link.label) : "");
   return (
