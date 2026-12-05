@@ -28,4 +28,6 @@ export const app: MessageCatalog<AppKey> = {
   "project.allIdentities": "Все идентичности",
   "project.noIdentity": "Без идентичности (общий)",
   "project.noneForIdentity": "У этой идентичности пока нет проектов",
+  "project.keepersBoard": "Доска Хранителей",
+  "project.allProjects": "Все проекты",
 };

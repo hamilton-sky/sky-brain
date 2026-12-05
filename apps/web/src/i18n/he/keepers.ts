@@ -78,4 +78,7 @@ export const keepers: MessageCatalog<KeepersKey> = {
   "schedule.text.daily": "כל יום בשעה {at}",
   "schedule.text.weekly": "{days} בשעה {at}",
   "schedule.text.everyDay": "כל יום",
+  "keepers.viewBoard": "הצגת הלוח",
+  "keepers.boardTitle": "לוח השומרים",
+  "keepers.boardDescription": "המטרות והמשימות שהשומרים עובדים עליהן.",
 };

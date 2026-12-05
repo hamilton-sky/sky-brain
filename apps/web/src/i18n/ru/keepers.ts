@@ -85,4 +85,7 @@ export const keepers: MessageCatalog<KeepersKey> = {
   "schedule.text.daily": "Ежедневно в {at}",
   "schedule.text.weekly": "{days} в {at}",
   "schedule.text.everyDay": "Каждый день",
+  "keepers.viewBoard": "Открыть доску",
+  "keepers.boardTitle": "Доска Хранителей",
+  "keepers.boardDescription": "Цели и задачи, над которыми работают Хранители.",
 };

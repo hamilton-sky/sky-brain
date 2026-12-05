@@ -28,4 +28,6 @@ export const app: MessageCatalog<AppKey> = {
   "project.allIdentities": "Todas las identidades",
   "project.noIdentity": "Sin identidad (compartido)",
   "project.noneForIdentity": "Aún no hay proyectos de esta identidad",
+  "project.keepersBoard": "Tablero de Guardianes",
+  "project.allProjects": "Todos los proyectos",
 };

@@ -28,4 +28,6 @@ export const app = {
   "project.allIdentities": "All identities",
   "project.noIdentity": "No identity (shared)",
   "project.noneForIdentity": "No projects for this identity yet",
+  "project.keepersBoard": "Keepers board",
+  "project.allProjects": "All projects",
 } as const satisfies MessageCatalog;

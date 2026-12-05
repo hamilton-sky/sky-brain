@@ -4,6 +4,7 @@
 // Addresses come from router.ts; the words come from the catalog in the person's language (D78).
 import {
   Alert,
+  Button,
   EmptyState,
   LocaleProvider,
   PageHeader,
@@ -86,6 +87,8 @@ function Root() {
       ? "approvals"
       : route.page === "doc" || route.page === "layer"
         ? "board"
+        : route.page === "keepers-board"
+          ? "board"
         : route.page;
 
   useEffect(() => {
@@ -117,6 +120,8 @@ function Root() {
           ? t("shell.document")
           : route.page === "layer"
             ? t(`part.${route.layer}`)
+          : route.page === "keepers-board"
+            ? t("keepers.boardTitle")
             : undefined
       }
       onPage={(p) => navigate({ page: p })}
@@ -175,9 +180,23 @@ function Root() {
             title={t("nav.keepers")}
             description={t("page.keepers.description")}
           />
+          <Button
+            variant="secondary"
+            onClick={() => navigate({ page: "keepers-board" })}
+          >
+            {t("keepers.viewBoard")}
+          </Button>
           <Schedules
             goal={route.page === "schedules" ? route.goal : undefined}
           />
+        </>
+      ) : route.page === "keepers-board" ? (
+        <>
+          <PageHeader
+            title={t("keepers.boardTitle")}
+            description={t("keepers.boardDescription")}
+          />
+          <Projects me={me} keepersOnly />
         </>
       ) : page === "board" ? (
         <>

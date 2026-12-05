@@ -13,6 +13,7 @@ export type Route =
   | { page: "about" }
   | { page: "settings" }
   | { page: "schedules"; goal?: string }
+  | { page: "keepers-board" }
   | { page: "book"; chapter?: string }
   | { page: "approval"; id: string }
   | { page: "doc"; entryId: string }
@@ -35,6 +36,8 @@ export function parseRoute(path: string): Route {
   if (path === "/settings") return { page: "settings" };
   if (path === "/schedules" || path === "/keepers")
     return { page: "schedules" };
+  if (path === "/keepers/board" || path === "/keepers/board/")
+    return { page: "keepers-board" };
   const keeper = /^\/keepers\/([^/]+)\/?$/.exec(path)?.[1];
   if (keeper && UUID.test(keeper)) return { page: "schedules", goal: keeper };
   if (path === "/approvals") return { page: "approvals" };
@@ -69,6 +72,8 @@ export function routePath(route: Route): string {
       return route.goal ? `/goals/${route.goal}` : "/";
     case "schedules":
       return route.goal ? `/keepers/${route.goal}` : "/schedules";
+    case "keepers-board":
+      return "/keepers/board";
     case "book":
       return route.chapter ? `/book/${route.chapter}` : "/book";
     default:

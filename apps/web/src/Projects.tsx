@@ -32,7 +32,15 @@ function store(key: string, value: string): void {
 }
 
 /** The board; `goal` (from /goals/<id>) picks that goal's project and opens the goal. */
-export function Projects({ me, goal }: { me: Me; goal?: string }) {
+export function Projects({
+  me,
+  goal,
+  keepersOnly = false,
+}: {
+  me: Me;
+  goal?: string;
+  keepersOnly?: boolean;
+}) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [identities, setIdentities] = useState<Hat[]>([]);
   // "" is every identity.
@@ -47,10 +55,13 @@ export function Projects({ me, goal }: { me: Me; goal?: string }) {
   const load = useCallback(() => {
     // The Keepers project has its own page (D77): the Board lists only real work.
     api.projects().then(
-      (ps) => setProjects(ps.filter((p) => !isKeepersProject(p))),
+      (ps) =>
+        setProjects(
+          ps.filter((p) => isKeepersProject(p) === keepersOnly),
+        ),
       (e: unknown) => setError(e),
     );
-  }, []);
+  }, [keepersOnly]);
   useEffect(load, [load]);
   useEffect(() => {
     api.hats().then(setIdentities, () => undefined);
@@ -87,10 +98,14 @@ export function Projects({ me, goal }: { me: Me; goal?: string }) {
   }
   // An identity that was deleted since it was remembered shows everything.
   const known = identities.some((h) => h.id === identity) ? identity : "";
-  const shown = known
-    ? projects.filter((p) => p.identity_id === known)
-    : projects;
-  const current = shown.find((p) => p.id === selected) ?? shown[0] ?? null;
+  const shown = keepersOnly
+    ? projects
+    : known
+      ? projects.filter((p) => p.identity_id === known)
+      : projects;
+  const current = keepersOnly
+    ? shown[0] ?? null
+    : shown.find((p) => p.id === selected) ?? shown[0] ?? null;
   const writable = me.workspaces.filter((w) => w.role !== "viewer");
   const pick = (id: string) => {
     setSelected(id);
@@ -100,7 +115,19 @@ export function Projects({ me, goal }: { me: Me; goal?: string }) {
   return (
     <>
       <section className="toolbar">
-        {identities.length > 0 && (
+        {keepersOnly ? (
+          <Button variant="secondary" onClick={() => navigate({ page: "board" })}>
+            {t("project.allProjects")}
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => navigate({ page: "keepers-board" })}
+          >
+            {t("project.keepersBoard")}
+          </Button>
+        )}
+        {!keepersOnly && identities.length > 0 && (
           <Select
             label={t("project.identity")}
             value={known || "all"}
@@ -123,7 +150,7 @@ export function Projects({ me, goal }: { me: Me; goal?: string }) {
             options={shown.map((p) => ({ value: p.id, label: p.name }))}
           />
         )}
-        {current &&
+        {!keepersOnly && current &&
           !renaming &&
           writable.some((w) => w.id === current.workspace_id) && (
             <Button
@@ -139,7 +166,7 @@ export function Projects({ me, goal }: { me: Me; goal?: string }) {
               </svg>
             </Button>
           )}
-        {writable.length > 0 && !adding && (
+        {!keepersOnly && writable.length > 0 && !adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
             {t("project.new")}
           </Button>

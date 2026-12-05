@@ -85,4 +85,7 @@ export const keepers: MessageCatalog<KeepersKey> = {
   "schedule.text.daily": "يوميًا في {at}",
   "schedule.text.weekly": "{days} في {at}",
   "schedule.text.everyDay": "كل يوم",
+  "keepers.viewBoard": "عرض اللوحة",
+  "keepers.boardTitle": "لوحة الحراس",
+  "keepers.boardDescription": "الأهداف والمهام التي يعمل عليها الحراس.",
 };

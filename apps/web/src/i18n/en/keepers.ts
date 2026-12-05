@@ -75,4 +75,7 @@ export const keepers = {
   "schedule.text.daily": "Daily at {at}",
   "schedule.text.weekly": "{days} at {at}",
   "schedule.text.everyDay": "Every day",
+  "keepers.viewBoard": "View on board",
+  "keepers.boardTitle": "Keepers board",
+  "keepers.boardDescription": "The goals and tasks the Keepers are working on.",
 } as const satisfies MessageCatalog;

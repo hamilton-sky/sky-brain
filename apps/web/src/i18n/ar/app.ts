@@ -26,4 +26,6 @@ export const app: MessageCatalog<AppKey> = {
   "project.allIdentities": "كل الهويات",
   "project.noIdentity": "بلا هوية (مشترك)",
   "project.noneForIdentity": "لا مشاريع لهذه الهوية بعد",
+  "project.keepersBoard": "لوحة الحراس",
+  "project.allProjects": "كل المشاريع",
 };
