@@ -31,10 +31,22 @@
   font-weight: 600;
 }
 .book-text {
-  max-width: 820px;
   min-width: 0;
 }
-@media (max-width: 760px) {
+/* Give tables the full article width and scroll a wide table within the page. */
+.book-text .md {
+  max-inline-size: none;
+}
+.book-text .md > :not(.md-table) {
+  max-inline-size: 72ch;
+}
+.book-text .md table {
+  inline-size: 100%;
+}
+.book-text .md :is(th, td) {
+  min-inline-size: 8rem;
+}
+@media (max-width: 900px) {
   .book {
     grid-template-columns: minmax(0, 1fr);
   }

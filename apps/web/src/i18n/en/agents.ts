@@ -76,5 +76,15 @@ export const agents = {
   "apps.alwaysRole": "Always {name}: every write is signed that way.",
   "apps.worksAs": "Works as {list}: each write is signed by the role doing it.",
   "apps.actsAs": "Acts as",
-  "apps.addRoleFirst": "Add a role above first.",
+  "agents.search.roles": "Search roles",
+  "agents.search.identities": "Search identities",
+  "agents.search.apps": "Search connected apps",
+  "agents.noMatches": "No matches.",
+  "apps.disconnect": "Disconnect",
+  "apps.disconnecting": "Disconnecting…",
+  "apps.disconnectConnection": "Disconnect {name}, connection ending in {id}",
+  "apps.disconnectTitle": "Disconnect {name}?",
+  "apps.disconnectScope":
+    "This connection will lose access to every brain in your account.",
+  "apps.addRoleFirst": "Add a role in the Roles tab first.",
 } as const satisfies MessageCatalog;

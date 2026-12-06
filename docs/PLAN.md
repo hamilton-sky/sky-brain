@@ -244,6 +244,10 @@ People only, under `/api/v1/agents`: `GET /` (profiles and connected apps), `POS
 (`slug`, `display_name`, `kind` worker or steward, shown as Keeper), `DELETE /profiles/:id` (its bindings go with
 it) and `POST /bind` (`client_id`, `profile_id` or null). A person sees and binds only their own
 profiles and only apps they allowed on the consent page.
+Agents presents Roles, Identities and Connected apps as searchable tabs. Disconnecting an app
+removes that person's authorization for the selected OAuth client, across the brains it used.
+A separate registration of the same app keeps its own connection. Reconnecting requires consent.
+The Keepers page has searchable tabs for keeper settings and work waiting for approval. The Heartbeat tab shows the last check-in and setup instructions.
 
 **Keepers and Workers (D53 to D55, D57).** `POST /profiles` also takes `template` (one of the
 built-in templates in `packages/shared/src/agent-templates.ts`: Secretary, Librarian, Coach,

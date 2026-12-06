@@ -1,10 +1,5 @@
-/* The document page (DocPage.tsx): full width like the board; the editor and the comments side
-   by side, stacked on a phone. Comment colors are shared by the panel, the composer and the
-   passage marks (the CSS Custom Highlight API's ::highlight). */
-.pf-dashboard-content:has(.doc-page) {
-  width: 100%;
-  max-width: none;
-}
+/* The document page (DocPage.tsx): editor and comments side by side, stacked on a phone.
+   Comment colors are shared by the panel, the composer and the ::highlight passage marks. */
 .doc-page {
   --c-yellow: #e8b931;
   --c-green: #3fb27f;

@@ -95,4 +95,19 @@ describe("active brain", () => {
     ]);
     expect(headers[3]?.get("content-type")).toBe("application/json");
   });
+  it("sends the exact app connection id for an account-wide disconnect", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(new Response(null, { status: 204 })),
+    );
+    vi.stubGlobal("fetch", fetch);
+    setApiWorkspace(shared.id);
+
+    const id = "https://example.test/client?connection=abc123";
+    await expect(api.disconnectApp(id)).resolves.toBeNull();
+    const [path, init] = fetch.mock.calls[0]!;
+    expect(path).toBe("/api/v1/agents/disconnect");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(JSON.stringify({ client_id: id }));
+    expect(new Headers(init?.headers).has("x-sky-brain-workspace")).toBe(false);
+  });
 });

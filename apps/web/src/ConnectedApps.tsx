@@ -2,9 +2,12 @@
 // identity (hat) it wears side by side. One role is a fixed role; several are the roles its writes
 // are signed with, one per write; none lets it take any of your roles. An app that registers itself (DCR) gets a new client each time it
 // connects, so two tiles can share a name; the tile's subtitle tells them apart.
-import { Card, Select } from "panel-frame-ui";
+import { Button, Card, ConfirmDialog, Select } from "panel-frame-ui";
+import { useRef, useState } from "react";
 import type { AgentProfile, ConnectedApp, Hat } from "./api.ts";
-import { useT, type T } from "./i18n/index.ts";
+import { useT } from "./i18n/index.ts";
+import { useErrorText } from "./i18n/errors.ts";
+import { matchesSearch } from "./SearchTabs.tsx";
 
 /** The Select value for "no hat": ids are uuids, so it never collides. */
 const ANY_HAT = "any";
@@ -22,40 +25,65 @@ function appHost(app: ConnectedApp): string | null {
   }
 }
 
-/** A host for apps with a client document, else the end of the client id. */
-function appSubtitle(
-  app: ConnectedApp,
-  sameName: boolean,
-  t: T,
-): string | null {
-  const host = appHost(app);
-  if (host) return host;
-  if (!sameName) return null;
-  return t("apps.connection", { id: app.client_id.slice(-6) });
+function connectionSuffix(app: ConnectedApp): string {
+  return app.client_id.slice(-6);
 }
 
 export function ConnectedApps(props: {
   apps: ConnectedApp[];
+  query: string;
+  onDisconnect: (clientId: string) => Promise<void>;
   profiles: AgentProfile[];
   hats: Hat[];
   setRoles: (clientId: string, profileIds: string[]) => void;
   bindHat?: (clientId: string, hatId: string | null) => void;
 }) {
-  const { apps, profiles, hats, bindHat } = props;
+  const { apps, profiles, hats, bindHat, query, onDisconnect } = props;
   const t = useT();
-  const count = (name: string) =>
-    apps.filter((a) => appLabel(a) === name).length;
-  const doubled = apps.some((a) => count(appLabel(a)) > 1);
+  const errorText = useErrorText();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<ConnectedApp | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const visible = apps.filter((app) =>
+    matchesSearch(
+      query,
+      appLabel(app),
+      app.client_id,
+      hats.find((hat) => hat.id === app.hat_id)?.name,
+      ...profiles
+        .filter((profile) => app.profile_ids.includes(profile.id))
+        .map((profile) => profile.display_name),
+    ),
+  );
+
+  async function disconnect(clientId: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onDisconnect(clientId);
+      setTarget(null);
+      requestAnimationFrame(() => listRef.current?.focus());
+    } catch (error) {
+      setError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Card>
-      <h2>{t("apps.title")}</h2>
-      <p className="muted">{t("apps.about")}</p>
-      {apps.length === 0 && <p className="muted">{t("apps.none")}</p>}
-      {doubled && <p className="muted small">{t("apps.doubled")}</p>}
-      <div className="app-tiles">
-        {apps.map((app) => {
+      <div className="app-tiles" ref={listRef} tabIndex={-1}>
+        {visible.length === 0 && (
+          <p className="muted" role="status">
+            {t(query.trim() ? "agents.noMatches" : "apps.none")}
+          </p>
+        )}
+        {visible.map((app) => {
           const name = appLabel(app);
-          const sub = appSubtitle(app, count(name) > 1, t);
+          const host = appHost(app);
+          const id = connectionSuffix(app);
           const hat = hats.find((hat) => hat.id === app.hat_id);
           return (
             <section key={app.client_id} className="app-tile">
@@ -64,9 +92,28 @@ export function ConnectedApps(props: {
                   {name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="app-tile-name">
-                  <strong>{name}</strong>
-                  {sub && <span className="muted small">{sub}</span>}
+                  <strong dir="auto">{name}</strong>
+                  <span className="muted small" title={app.client_id}>
+                    {host && host !== name && (
+                      <>
+                        <bdi>{host}</bdi>
+                        {" · "}
+                      </>
+                    )}
+                    {t("apps.connection", { id })}
+                  </span>
                 </span>
+                <Button
+                  variant="quiet"
+                  className="app-disconnect"
+                  aria-label={t("apps.disconnectConnection", { name, id })}
+                  onClick={() => {
+                    setError(null);
+                    setTarget(app);
+                  }}
+                >
+                  {t("apps.disconnect")}
+                </Button>
               </header>
               <div className="app-tile-fields">
                 <AppRoles
@@ -105,6 +152,42 @@ export function ConnectedApps(props: {
           );
         })}
       </div>
+      <ConfirmDialog
+        open={target !== null}
+        title={
+          target
+            ? t("apps.disconnectTitle", { name: appLabel(target) })
+            : t("apps.disconnect")
+        }
+        description={
+          target && (
+            <>
+              <span className="app-disconnect-detail" title={target.client_id}>
+                {t("apps.connection", { id: connectionSuffix(target) })}
+              </span>
+              <span className="app-disconnect-detail">
+                {t("apps.disconnectScope")}
+              </span>
+              {error != null && (
+                <span className="app-disconnect-detail" role="alert">
+                  {errorText(error)}
+                </span>
+              )}
+            </>
+          )
+        }
+        onOpenChange={(open) => {
+          if (!open && !busy) setTarget(null);
+        }}
+        confirmLabel={t(busy ? "apps.disconnecting" : "apps.disconnect")}
+        cancelLabel={t("common.cancel")}
+        confirmDisabled={busy}
+        cancelDisabled={busy}
+        aria-busy={busy}
+        onConfirm={() => {
+          if (target) void disconnect(target.client_id);
+        }}
+      />
     </Card>
   );
 }

@@ -444,3 +444,20 @@ describe("pages", () => {
     }
   });
 });
+
+it("rejects an outstanding authorization code after the person disconnects the app", async () => {
+  const issued = await getCode({ prompt: "consent" });
+  const disconnected = await issued.b.request(
+    "/api/v1/agents/disconnect",
+    json({ client_id: CLAUDE_AI_CLIENT }),
+  );
+  expect(disconnected.status).toBe(204);
+  const fresh = await getCode();
+  const authorized = await codeGrant(fresh, CLAUDE_AI_CLIENT, fresh.verifier);
+  expect(authorized.status).toBe(200);
+
+  const revoked = await codeGrant(issued, CLAUDE_AI_CLIENT, issued.verifier);
+  expect(revoked.status).toBe(400);
+  expect(revoked.body.error).toBe("invalid_grant");
+  expect(revoked.body.access_token).toBeUndefined();
+});

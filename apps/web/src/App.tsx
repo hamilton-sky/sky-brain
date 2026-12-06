@@ -383,10 +383,7 @@ function Root() {
           </>
         ) : (
           <>
-            <PageHeader
-              title={t("page.agents.title")}
-              description={t("page.agents.description")}
-            />
+            <PageHeader title={t("nav.agents")} />
             <Agents canManageIdentities={active?.role === "owner"} />
           </>
         )}

@@ -10,7 +10,14 @@ import { createAuthMiddleware } from "better-auth/api";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import type { Db } from "@sky-brain/db/client";
 import * as schema from "@sky-brain/db/schema";
-import { mcpConsentReference, mcpWorkspaceClaims } from "./mcp-workspace.ts";
+import { mcpConnectionGeneration } from "@sky-brain/board/agents/connected-apps";
+import {
+  checkMcpGrant,
+  MCP_GENERATION_CLAIM,
+  mcpConsentReference,
+  mcpGrantGeneration,
+  mcpWorkspaceClaims,
+} from "./mcp-workspace.ts";
 import { mayEnter } from "./access.ts";
 import { onSessionCreated } from "./on-sign-in.ts";
 import { perministerProvider } from "./perminister.ts";
@@ -68,6 +75,33 @@ export function createAuth(options: CreateAuthOptions) {
     // Better Auth does not make itself (perminister-oidc.ts).
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/oauth2/introspect") {
+          const token = ctx.context.returned;
+          if (
+            token &&
+            typeof token === "object" &&
+            "active" in token &&
+            token.active &&
+            "azp" in token &&
+            typeof token.azp === "string" &&
+            "sub" in token &&
+            typeof token.sub === "string"
+          ) {
+            const generation = await mcpConnectionGeneration(
+              options.db,
+              token.sub,
+              token.azp,
+            );
+            if (
+              generation !==
+              (MCP_GENERATION_CLAIM in token
+                ? token[MCP_GENERATION_CLAIM]
+                : undefined)
+            ) {
+              return ctx.json({ active: false });
+            }
+          }
+        }
         if (!perminister || ctx.path !== "/sign-in/social") return;
         const returned: unknown = ctx.context.returned;
         if (
@@ -117,8 +151,44 @@ export function createAuth(options: CreateAuthOptions) {
           consentReferenceId: ({ user }) =>
             mcpConsentReference(options.db, user.id),
         },
-        customAccessTokenClaims: ({ user, referenceId }) =>
-          mcpWorkspaceClaims(options.db, user?.id, referenceId),
+        customTokenResponseFields: async ({ user, verificationValue }) => {
+          const clientId = verificationValue?.query.client_id;
+          if (user && clientId) {
+            await checkMcpGrant(
+              options.db,
+              user.id,
+              clientId,
+              mcpGrantGeneration(verificationValue?.referenceId),
+              "token",
+            );
+          }
+          return {};
+        },
+        extensions: [
+          {
+            claims: {
+              userInfo: async ({ user, client, jwt }) => {
+                if (client) {
+                  await checkMcpGrant(
+                    options.db,
+                    user.id,
+                    client.clientId,
+                    jwt[MCP_GENERATION_CLAIM],
+                    "userinfo",
+                  );
+                }
+                return {};
+              },
+              accessToken: ({ user, client, referenceId }) =>
+                mcpWorkspaceClaims(
+                  options.db,
+                  user?.id,
+                  client.clientId,
+                  referenceId,
+                ),
+            },
+          },
+        ],
         // Normal product flow (D49): MCP clients may register themselves before the person
         // signs in, so end users are never asked for a client_id. Registration only creates
         // the client record; tokens still need Perminister sign-in, sky-brain access and

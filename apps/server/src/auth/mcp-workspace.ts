@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
+import { getOAuthProviderState } from "@better-auth/oauth-provider";
+import { mcpConnectionGeneration } from "@sky-brain/board/agents/connected-apps";
 import { APIError } from "better-auth/api";
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@sky-brain/db/client";
@@ -7,6 +9,7 @@ import { members, workspaces } from "@sky-brain/db/schema";
 import { IdSchema } from "@sky-brain/shared/scope";
 
 const workspaceChoice = new AsyncLocalStorage<{ selected: string | null }>();
+export const MCP_GENERATION_CLAIM = "connection_generation";
 export const MCP_WORKSPACE_CLAIM = "workspace_id";
 
 /** Read the choice only on the browser's signed OAuth consent submission. */
@@ -65,7 +68,15 @@ export async function mcpConsentReference(
     userId,
     choice?.selected ?? undefined,
   );
-  if (workspace) return workspace;
+  if (workspace) {
+    const state = await getOAuthProviderState();
+    const clientId = new URLSearchParams(state?.query).get("client_id");
+    if (clientId) {
+      const generation = await mcpConnectionGeneration(db, userId, clientId);
+      if (generation) return `${workspace}:${generation}`;
+    }
+    return workspace;
+  }
   if (choice) {
     throw new APIError("BAD_REQUEST", {
       error: "invalid_request",
@@ -76,22 +87,44 @@ export async function mcpConsentReference(
   return `choose-brain:${randomUUID()}`;
 }
 
+export async function checkMcpGrant(
+  db: Db,
+  userId: string,
+  clientId: string,
+  generation: unknown,
+  endpoint: "token" | "userinfo",
+) {
+  if ((await mcpConnectionGeneration(db, userId, clientId)) === generation)
+    return;
+  throw new APIError(endpoint === "token" ? "BAD_REQUEST" : "UNAUTHORIZED", {
+    error: endpoint === "token" ? "invalid_grant" : "invalid_token",
+    error_description: "Reconnect to authorize this app.",
+  });
+}
+
+export function mcpGrantGeneration(referenceId: string | undefined) {
+  return referenceId?.split(":")[1];
+}
+
 export async function mcpWorkspaceClaims(
   db: Db,
   userId: string | undefined,
+  clientId: string,
   referenceId: string | undefined,
 ): Promise<Record<string, string>> {
   if (!userId) return {};
-  const workspaceId = await resolveMcpWorkspace(
-    db,
-    userId,
-    referenceId ?? undefined,
-  );
+  const reference = referenceId?.split(":")[0];
+  const generation = mcpGrantGeneration(referenceId);
+  await checkMcpGrant(db, userId, clientId, generation, "token");
+  const workspaceId = await resolveMcpWorkspace(db, userId, reference);
   if (!workspaceId) {
     throw new APIError("BAD_REQUEST", {
       error: "invalid_grant",
       error_description: "Reconnect and choose a brain you belong to.",
     });
   }
-  return { [MCP_WORKSPACE_CLAIM]: workspaceId };
+  return {
+    [MCP_WORKSPACE_CLAIM]: workspaceId,
+    ...(generation ? { [MCP_GENERATION_CLAIM]: generation } : {}),
+  };
 }

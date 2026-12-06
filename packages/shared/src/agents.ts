@@ -45,6 +45,10 @@ export const APP_ROLES_MAX = 20;
  * where one is a fixed role and none is back to the Guest agent. `profile_id` is the older form
  * for one role (or `null` for none); a request sends one of the two.
  */
+export const AppDisconnectRequestSchema = z.strictObject({
+  client_id: z.string().min(1).max(2048),
+});
+
 export const AgentBindRequestSchema = z
   .strictObject({
     client_id: z.string().min(1).max(2048),

@@ -3,7 +3,6 @@
 .settings {
   display: grid;
   gap: 14px;
-  max-inline-size: 560px;
 }
 
 .setting {

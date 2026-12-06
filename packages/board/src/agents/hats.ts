@@ -17,7 +17,7 @@ import {
   memories,
   projects,
 } from "@sky-brain/db/schema";
-import { hasConsented } from "./profiles.ts";
+import { lockConsent } from "./connected-apps.ts";
 
 type HatRow = typeof hats.$inferSelect;
 
@@ -145,28 +145,33 @@ export async function bindHat(
   clientId: string,
   hatId: string | null,
 ): Promise<BindHatResult> {
-  if (!(await hasConsented(db, person, clientId))) return "no_app";
-  if (hatId === null) {
-    await db
-      .delete(hatBindings)
-      .where(
-        and(eq(hatBindings.userId, person), eq(hatBindings.clientId, clientId)),
-      );
-    return "unbound";
-  }
-  const [hat] = await db
-    .select({ id: hats.id })
-    .from(hats)
-    .where(and(eq(hats.id, hatId), eq(hats.workspaceId, workspaceId)));
-  if (!hat) return "no_hat";
-  await db
-    .insert(hatBindings)
-    .values({ userId: person, clientId, hatId })
-    .onConflictDoUpdate({
-      target: [hatBindings.userId, hatBindings.clientId],
-      set: { hatId, createdAt: new Date() },
-    });
-  return "bound";
+  return db.transaction(async (tx) => {
+    if (!(await lockConsent(tx, person, clientId))) return "no_app";
+    if (hatId === null) {
+      await tx
+        .delete(hatBindings)
+        .where(
+          and(
+            eq(hatBindings.userId, person),
+            eq(hatBindings.clientId, clientId),
+          ),
+        );
+      return "unbound";
+    }
+    const [hat] = await tx
+      .select({ id: hats.id })
+      .from(hats)
+      .where(and(eq(hats.id, hatId), eq(hats.workspaceId, workspaceId)));
+    if (!hat) return "no_hat";
+    await tx
+      .insert(hatBindings)
+      .values({ userId: person, clientId, hatId })
+      .onConflictDoUpdate({
+        target: [hatBindings.userId, hatBindings.clientId],
+        set: { hatId, createdAt: new Date() },
+      });
+    return "bound";
+  });
 }
 
 /** The hat the person bound this app to; undefined when it works under no hat. */

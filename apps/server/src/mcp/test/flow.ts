@@ -111,6 +111,7 @@ function queryOf(path: string): string {
 export interface FlowOptions {
   account: PerministerAccount;
   clientId?: string;
+  clientSecret?: string;
   redirectUri?: string;
   chooseWorkspace?: (browser: Browser, consentPath: string) => Promise<string>;
 }
@@ -200,6 +201,7 @@ export async function signInAndGetToken(
       redirect_uri: redirectUri,
       client_id: clientId,
       code_verifier: verifier,
+      ...(o.clientSecret ? { client_secret: o.clientSecret } : {}),
     }).toString(),
   });
   expect(token.status).toBe(200);

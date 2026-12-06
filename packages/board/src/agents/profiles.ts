@@ -25,6 +25,8 @@ import {
   oauthConsent,
 } from "@sky-brain/db/schema";
 
+import { currentConsent, lockConsent } from "./connected-apps.ts";
+
 type ProfileRow = typeof agentProfiles.$inferSelect;
 
 function toWire(row: ProfileRow): AgentProfile {
@@ -107,7 +109,7 @@ export async function listConnectedApps(
         eq(hatBindings.clientId, oauthConsent.clientId),
       ),
     )
-    .where(eq(oauthConsent.userId, person))
+    .where(and(eq(oauthConsent.userId, person), currentConsent(db)))
     .orderBy(asc(oauthConsent.clientId));
   const roles = await db
     .select({
@@ -132,22 +134,6 @@ export async function listConnectedApps(
   });
 }
 
-/** Whether the person allowed this app on the consent page: only then may they bind it. */
-export async function hasConsented(
-  db: DbOrTx,
-  person: string,
-  clientId: string,
-): Promise<boolean> {
-  const [consent] = await db
-    .select({ id: oauthConsent.id })
-    .from(oauthConsent)
-    .where(
-      and(eq(oauthConsent.userId, person), eq(oauthConsent.clientId, clientId)),
-    )
-    .limit(1);
-  return consent !== undefined;
-}
-
 export type BindResult = "bound" | "unbound" | "no_app" | "no_profile";
 
 /**
@@ -161,21 +147,21 @@ export async function setAppRoles(
   clientId: string,
   profileIds: readonly string[],
 ): Promise<BindResult> {
-  if (!(await hasConsented(db, person, clientId))) return "no_app";
-  const wanted = [...new Set(profileIds)];
-  if (wanted.length > 0) {
-    const own = await db
-      .select({ id: agentProfiles.id })
-      .from(agentProfiles)
-      .where(
-        and(
-          inArray(agentProfiles.id, wanted),
-          eq(agentProfiles.userId, person),
-        ),
-      );
-    if (own.length !== wanted.length) return "no_profile";
-  }
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    if (!(await lockConsent(tx, person, clientId))) return "no_app";
+    const wanted = [...new Set(profileIds)];
+    if (wanted.length > 0) {
+      const own = await tx
+        .select({ id: agentProfiles.id })
+        .from(agentProfiles)
+        .where(
+          and(
+            inArray(agentProfiles.id, wanted),
+            eq(agentProfiles.userId, person),
+          ),
+        );
+      if (own.length !== wanted.length) return "no_profile";
+    }
     await tx
       .delete(agentBindings)
       .where(
@@ -191,8 +177,8 @@ export async function setAppRoles(
           wanted.map((profileId) => ({ userId: person, clientId, profileId })),
         );
     }
+    return wanted.length > 0 ? "bound" : "unbound";
   });
-  return wanted.length > 0 ? "bound" : "unbound";
 }
 
 /** Bind an app to one role, or (`null`) back to the Guest agent. */
