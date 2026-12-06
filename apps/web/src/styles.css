@@ -66,6 +66,7 @@
 }
 .team-identity-access legend {
   padding: 0;
+  margin-bottom: 10px;
   font-weight: 600;
 }
 .team-identity-access p {
@@ -79,6 +80,7 @@
 .team-identity-chip {
   min-height: 36px;
   padding: 6px 12px;
+  border-radius: 8px;
 }
 .team-identity-chip[aria-pressed="true"] {
   --mt: var(--pf-accent);
