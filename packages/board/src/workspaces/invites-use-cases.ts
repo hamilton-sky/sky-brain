@@ -14,6 +14,7 @@ import type {
   InviteCreateRequest,
   ReceivedWorkspaceInvite,
   WorkspaceInvite,
+  WorkspaceMember,
 } from "@sky-brain/shared/invites";
 import { IdSchema } from "@sky-brain/shared/scope";
 
@@ -42,10 +43,65 @@ async function ownerWorkspace(
     throw new HttpError(
       403,
       "owner_only",
-      "Only a workspace owner can manage invitations.",
+      "Only a workspace owner can manage the team.",
     );
   }
   return personOf(actor);
+}
+
+type IdentityScope = { workspaceId: string; identityIds: string[] | null };
+
+async function identityNamesFor(db: Db, scopes: IdentityScope[]) {
+  const ids = [...new Set(scopes.flatMap((scope) => scope.identityIds ?? []))];
+  const identities = ids.length
+    ? await db
+        .select({ id: hats.id, workspaceId: hats.workspaceId, name: hats.name })
+        .from(hats)
+        .where(inArray(hats.id, ids))
+    : [];
+  const byId = new Map(identities.map((identity) => [identity.id, identity]));
+  return ({ workspaceId, identityIds }: IdentityScope) =>
+    identityIds?.flatMap((id) => {
+      const identity = byId.get(id);
+      return identity?.workspaceId === workspaceId ? [identity.name] : [];
+    }) ?? null;
+}
+
+export async function listWorkspaceMembers(
+  db: Db,
+  ctx: CallContext,
+  workspaceId: string,
+): Promise<{ members: WorkspaceMember[] }> {
+  await ownerWorkspace(db, ctx, workspaceId);
+  const rows = await db
+    .select({
+      user_id: members.userId,
+      name: user.name,
+      email: user.email,
+      role: members.role,
+      workspaceId: members.workspaceId,
+      identityIds: members.identityIds,
+    })
+    .from(members)
+    .leftJoin(user, eq(user.id, members.userId))
+    .where(eq(members.workspaceId, workspaceId))
+    .orderBy(
+      sql`lower(coalesce(${user.name}, ${user.email}, ${members.userId}))`,
+      members.userId,
+    );
+
+  const identityNames = await identityNamesFor(db, rows);
+  return {
+    members: rows.map(
+      ({ user_id, name, email, role, workspaceId, identityIds }) => ({
+        user_id,
+        name,
+        email,
+        role,
+        identity_names: identityNames({ workspaceId, identityIds }),
+      }),
+    ),
+  };
 }
 
 export async function listInvites(
@@ -351,28 +407,16 @@ export async function listReceivedInvites(
     .where(and(isNull(invites.acceptedAt), isNull(invites.revokedAt)))
     .orderBy(invites.createdAt, invites.id);
 
-  const identityIds = rows.flatMap(({ invite }) => invite.identityIds ?? []);
-  const identities = identityIds.length
-    ? await db
-        .select({ id: hats.id, workspaceId: hats.workspaceId, name: hats.name })
-        .from(hats)
-        .where(inArray(hats.id, identityIds))
-    : [];
-  const identityById = new Map(
-    identities.map((identity) => [identity.id, identity]),
+  const identityNames = await identityNamesFor(
+    db,
+    rows.map(({ invite }) => invite),
   );
   return {
     invites: rows.map(({ invite, workspaceName, inviterName }) => ({
       ...wire(invite),
       workspace_name: workspaceName,
       inviter_name: inviterName,
-      identity_names:
-        invite.identityIds?.flatMap((id) => {
-          const identity = identityById.get(id);
-          return identity?.workspaceId === invite.workspaceId
-            ? [identity.name]
-            : [];
-        }) ?? null,
+      identity_names: identityNames(invite),
     })),
   };
 }

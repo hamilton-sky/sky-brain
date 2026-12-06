@@ -177,12 +177,53 @@ describe("workspace invites", () => {
     expect(reissued.body.invite.id).not.toBe(id);
     expect((await recipient.post(acceptPath, {})).status).toBe(404);
     const reissuedPath = `${listPath}/${reissued.body.invite.id}/accept`;
+    const membersPath = `/api/v1/members?workspace_id=${workspaceId}`;
+    const selection = { headers: { "x-sky-brain-workspace": workspaceId } };
+    const beforeJoin = await owner.request(membersPath, selection);
+    expect(beforeJoin.status).toBe(200);
+    expect(
+      beforeJoin.body.members.map(
+        (member: { user_id: string }) => member.user_id,
+      ),
+    ).not.toContain("invited");
     for (let attempt = 0; attempt < 2; attempt++) {
       expect(await recipient.post(reissuedPath, {})).toMatchObject({
         status: 200,
         body: { workspace_id: workspaceId },
       });
     }
+    const joined = await owner.request(membersPath, selection);
+    expect(joined.status).toBe(200);
+    expect(joined.body.members).toEqual([
+      {
+        user_id: "ann",
+        name: "Ann",
+        email: "ann@example.com",
+        role: "owner",
+        identity_names: null,
+      },
+      {
+        user_id: "ed",
+        name: null,
+        email: null,
+        role: "editor",
+        identity_names: null,
+      },
+      {
+        user_id: "invited",
+        name: "Invited",
+        email: "Invited@example.com",
+        role: "viewer",
+        identity_names: ["Shared work"],
+      },
+      {
+        user_id: "vic",
+        name: null,
+        email: null,
+        role: "viewer",
+        identity_names: null,
+      },
+    ]);
     const [membership] = await db
       .select()
       .from(members)
@@ -268,6 +309,35 @@ describe("workspace invites", () => {
         await server
           .as(human("ann"))
           .get(`/api/v1/invites?workspace_id=${otherWorkspaceId}`)
+      ).status,
+    ).toBe(404);
+  });
+
+  it("allows only human owners to list the selected brain's members", async () => {
+    const path = `/api/v1/members?workspace_id=${workspaceId}`;
+    const selection = { headers: { "x-sky-brain-workspace": workspaceId } };
+    expect((await server.as(human("ed")).request(path, selection)).status).toBe(
+      403,
+    );
+    expect(
+      (await server.as(human("vic")).request(path, selection)).status,
+    ).toBe(403);
+    expect((await server.as(human("bob")).get(path)).status).toBe(404);
+    const agent = server.as({
+      kind: "agent",
+      agent_id: "mcp/claude.ai",
+      on_behalf_of: "ann",
+    });
+    expect((await agent.get(path)).status).toBe(403);
+    const secondBrain = await seedWorkspace(db, {
+      name: "Second brain",
+      members: [{ userId: "ann", role: "owner" }],
+    });
+    expect(
+      (
+        await server
+          .as(human("ann"))
+          .request(`/api/v1/members?workspace_id=${secondBrain.id}`, selection)
       ).status,
     ).toBe(404);
   });

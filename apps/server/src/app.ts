@@ -40,6 +40,7 @@ import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   invitesRouter,
   receivedInvitesRouter,
+  workspaceMembersRouter,
 } from "@sky-brain/board/workspaces/invites-router";
 import type { InviteEmailSender } from "./email/invite-email.ts";
 
@@ -214,6 +215,7 @@ export function createApp(options: AppOptions): express.Express {
     "/api/v1/me/invites",
     receivedInvitesRouter({ db, limiter: boardLimiter, now }),
   );
+  app.use("/api/v1/members", workspaceMembersRouter(db));
   app.use("/api/v1/agents", agentsRouter({ db }));
   app.use("/api/v1/projects", projectsRouter({ db, limiter: boardLimiter }));
   app.use(

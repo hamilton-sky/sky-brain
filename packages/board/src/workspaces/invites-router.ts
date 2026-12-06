@@ -8,6 +8,7 @@ import { validate } from "@sky-brain/kernel/http/validate";
 import {
   InviteCreateRequestSchema,
   InviteListQuerySchema,
+  WorkspaceTeamQuerySchema,
 } from "@sky-brain/shared/invites";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
@@ -16,6 +17,7 @@ import {
   createInvite,
   listInvites,
   listReceivedInvites,
+  listWorkspaceMembers,
   pendingInviteForOwner,
   recordInviteEmailSent,
   revokeInvite,
@@ -150,5 +152,15 @@ export function receivedInvitesRouter(options: {
       );
     },
   );
+  return router;
+}
+
+export function workspaceMembersRouter(db: Db): Router {
+  const router = express.Router();
+  router.get("/", async (req, res) => {
+    const { workspace_id } = validate(WorkspaceTeamQuerySchema, req.query);
+    res.set("Cache-Control", "private, no-store");
+    res.json(await listWorkspaceMembers(db, callContextOf(req), workspace_id));
+  });
   return router;
 }
