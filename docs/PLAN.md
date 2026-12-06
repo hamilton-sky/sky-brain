@@ -247,7 +247,7 @@ profiles and only apps they allowed on the consent page.
 Agents presents Roles, Identities and Connected apps as searchable tabs. Disconnecting an app
 removes that person's authorization for the selected OAuth client, across the brains it used.
 A separate registration of the same app keeps its own connection. Reconnecting requires consent.
-The Keepers page separates keeper settings, work waiting for approval and heartbeat history. Each list can be searched within its tab.
+The Keepers page has searchable tabs for keeper settings and work waiting for approval. The Heartbeat tab shows the last check-in and setup instructions.
 
 **Keepers and Workers (D53 to D55, D57).** `POST /profiles` also takes `template` (one of the
 built-in templates in `packages/shared/src/agent-templates.ts`: Secretary, Librarian, Coach,
