@@ -12,9 +12,6 @@ import { useT } from "./i18n/index.ts";
 import { useErrorText } from "./i18n/errors.ts";
 import { navigate } from "./router.ts";
 
-const PROJECT_KEY = "sky-brain.project";
-const IDENTITY_KEY = "sky-brain.identity";
-
 function stored(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -36,16 +33,25 @@ export function Projects({
   me,
   goal,
   keepersOnly = false,
+  onOpened,
 }: {
   me: Me;
   goal?: string;
   keepersOnly?: boolean;
+  onOpened?: () => void;
 }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [identities, setIdentities] = useState<Hat[]>([]);
+  const scope = `${me.user_id}.${me.workspaces[0]?.id}`;
+  const projectKey = `sky-brain.project.${scope}`;
+  const identityKey = `sky-brain.identity.${scope}`;
   // "" is every identity.
-  const [identity, setIdentity] = useState(stored(IDENTITY_KEY) ?? "");
-  const [selected, setSelected] = useState<string | null>(stored(PROJECT_KEY));
+  const [identity, setIdentity] = useState(
+    () => stored(identityKey) ?? stored("sky-brain.identity") ?? "",
+  );
+  const [selected, setSelected] = useState(
+    () => stored(projectKey) ?? stored("sky-brain.project"),
+  );
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -77,6 +83,7 @@ export function Projects({
           return;
         }
         setSelected(r.goal.project_id);
+        onOpened?.();
         // The goal's project must be in the list: switch to its identity, or to all.
         setIdentity((cur) => (cur && p?.identity_id !== cur ? "" : cur));
       },
@@ -85,7 +92,7 @@ export function Projects({
     return () => {
       live = false;
     };
-  }, [goal]);
+  }, [goal, onOpened]);
 
   if (projects === null) {
     return error ? (
@@ -112,7 +119,7 @@ export function Projects({
   );
   const pick = (id: string) => {
     setSelected(id);
-    store(PROJECT_KEY, id);
+    store(projectKey, id);
   };
 
   return (
@@ -126,12 +133,14 @@ export function Projects({
             {t("project.allProjects")}
           </Button>
         ) : (
-          <Button
-            variant="secondary"
-            onClick={() => navigate({ page: "keepers-board" })}
-          >
-            {t("project.keepersBoard")}
-          </Button>
+          me.workspaces[0]?.identity_ids === null && (
+            <Button
+              variant="secondary"
+              onClick={() => navigate({ page: "keepers-board" })}
+            >
+              {t("project.keepersBoard")}
+            </Button>
+          )
         )}
         {!keepersOnly && identities.length > 0 && (
           <Select
@@ -140,7 +149,7 @@ export function Projects({
             onValueChange={(v) => {
               const next = v === "all" ? "" : v;
               setIdentity(next);
-              store(IDENTITY_KEY, next);
+              store(identityKey, next);
             }}
             options={[
               { value: "all", label: t("project.allIdentities") },
@@ -194,6 +203,7 @@ export function Projects({
         <RenameProject
           project={current}
           identities={identities}
+          allowShared={me.workspaces[0]?.identity_ids === null}
           onDone={(p) => {
             setRenaming(false);
             if (p) load();
@@ -202,7 +212,12 @@ export function Projects({
       )}
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {current ? (
-        <Board key={current.id} project={current} openGoal={goal} />
+        <Board
+          key={current.id}
+          project={current}
+          openGoal={goal}
+          canWrite={canEditCurrent}
+        />
       ) : (
         !adding && (
           <EmptyState

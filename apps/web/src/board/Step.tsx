@@ -14,11 +14,11 @@ export function Step(props: {
   index: number;
   all: Task[];
   busy: boolean;
-  act: (run: () => Promise<unknown>) => void;
+  act?: (run: () => Promise<unknown>) => void;
   /** Start unfolded (the diagram shows one task at a time). Default: folded. */
   defaultOpen?: boolean;
 }) {
-  const { task } = props;
+  const { act, task } = props;
   const t = useT();
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const detailsId = useId();
@@ -80,14 +80,16 @@ export function Step(props: {
         {task.quarantined_because && (
           <Alert tone="warning" className="row">
             <span>{t("step.held", { why: task.quarantined_because })}</span>
-            <Button
-              variant="secondary"
-              className="small-button"
-              disabled={props.busy}
-              onClick={() => props.act(() => api.releaseTaskText(task.id))}
-            >
-              {t("goal.release")}
-            </Button>
+            {act && (
+              <Button
+                variant="secondary"
+                className="small-button"
+                disabled={props.busy}
+                onClick={() => act(() => api.releaseTaskText(task.id))}
+              >
+                {t("goal.release")}
+              </Button>
+            )}
           </Alert>
         )}
       </div>

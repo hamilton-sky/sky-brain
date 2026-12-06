@@ -1,7 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { invites, members, workspaces } from "@sky-brain/db/schema";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { invites, members, user, workspaces } from "@sky-brain/db/schema";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
+import { acceptReceivedInvite } from "@sky-brain/board/workspaces/invites-use-cases";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
 import {
   startAuthTestServer,
@@ -21,16 +22,20 @@ let server: AuthTestServer;
 
 beforeAll(async () => {
   db = await createTestDb();
-  server = await startAuthTestServer({ db });
+  try {
+    server = await startAuthTestServer({ db });
+  } catch (error) {
+    await closeTestDb(db);
+    throw error;
+  }
+  return async () => {
+    await server.close();
+    await closeTestDb(db);
+  };
 });
 
-afterAll(async () => {
-  if (server) await server.close();
-  if (db) await closeTestDb(db);
-});
-
-/** One whole sign-in in a fresh browser; returns the signed-in user's id. */
-async function signIn(account: PerministerAccount): Promise<string> {
+/** One whole sign-in in a fresh browser. */
+async function signIn(account: PerministerAccount) {
   server.setPerministerAccount(account);
   const b = server.browser();
   const start = await b.request("/api/auth/sign-in/social", {
@@ -46,7 +51,7 @@ async function signIn(account: PerministerAccount): Promise<string> {
   const done = await b.request(back.next!);
   expect(done.next).toMatch(/^(http:\/\/127\.0\.0\.1:\d+)?\/$/);
   const session = await b.request("/api/auth/get-session");
-  return session.body.user.id as string;
+  return { id: session.body.user.id as string, browser: b };
 }
 
 async function membershipsOf(userId: string) {
@@ -88,8 +93,8 @@ describe("sign-in", () => {
       email: "own@example.com",
       productIds: [],
     };
-    const first = await signIn(account);
-    const second = await signIn(account);
+    const { id: first } = await signIn(account);
+    const { id: second } = await signIn(account);
     expect(second).toBe(first);
 
     const users = await db
@@ -114,11 +119,11 @@ describe("sign-in", () => {
   });
 
   it("sign-in: two people get two walled-off workspaces", async () => {
-    const ann = await signIn({
+    const { id: ann } = await signIn({
       subjectId: "subject-wa",
       email: "wa@example.com",
     });
-    const bob = await signIn({
+    const { id: bob } = await signIn({
       subjectId: "subject-wb",
       email: "wb@example.com",
     });
@@ -145,30 +150,45 @@ describe("sign-in", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("sign-in: a person with an invite gets the invite's role", async () => {
+  it("sign-in leaves a pending invitation and creates a personal workspace", async () => {
     // Invited as `Invitee@Example.com`; Perminister gives the lower-case email.
     const shared = await seedInvite("Invitee@Example.com", "editor");
-    const id = await signIn({
+    const { id, browser } = await signIn({
       subjectId: "subject-invitee",
       email: "invitee@example.com",
     });
     const rows = await membershipsOf(id);
-    expect(rows).toHaveLength(2);
-    const own = rows.find((r) => r.workspaceId !== shared)!;
-    expect(own.role).toBe("owner");
-    expect(own.name).toBe("invitee@example.com");
-    expect(rows.find((r) => r.workspaceId === shared)!.role).toBe("editor");
-    expect((await inviteOf(shared)).acceptedAt).toBeInstanceOf(Date);
+    expect(rows).toHaveLength(1);
+    const [own] = rows;
+    expect(own!.role).toBe("owner");
+    expect(own!.name).toBe("invitee@example.com");
+    expect((await inviteOf(shared)).acceptedAt).toBeNull();
+    const pending = await browser.request("/api/v1/me/invites");
+    expect(pending.status).toBe(200);
+    expect(pending.body.invites).toMatchObject([
+      { workspace_id: shared, role: "editor" },
+    ]);
   });
 
-  it("sign-in: an invite to an existing account is accepted at the next sign-in", async () => {
+  it("an existing account can accept an invitation without signing in again", async () => {
     const account = { subjectId: "subject-later", email: "later@example.com" };
-    const id = await signIn(account);
+    const { id, browser } = await signIn(account);
     expect(await membershipsOf(id)).toHaveLength(1);
 
     const shared = await seedInvite("later@example.com", "viewer");
     expect((await inviteOf(shared)).acceptedAt).toBeNull();
-    await signIn(account);
+    const pending = await browser.request("/api/v1/me/invites");
+    const inviteId = pending.body.invites[0].id;
+    const accepted = await browser.request(
+      `/api/v1/me/invites/${inviteId}/accept`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      },
+    );
+    expect(accepted.status).toBe(200);
+    expect(accepted.body).toEqual({ workspace_id: shared });
 
     const rows = await membershipsOf(id);
     expect(rows).toHaveLength(2);
@@ -179,25 +199,43 @@ describe("sign-in", () => {
 });
 
 describe("onSignIn", () => {
-  it("onSignIn: keeps an existing membership and accepts the invite once", async () => {
+  it("accepting preserves an existing membership and retries are idempotent", async () => {
     const ws = await seedWorkspace(db, {
       name: "Already in",
       members: [{ userId: "direct-user", role: "viewer" }],
     });
-    await db.insert(invites).values({
-      workspaceId: ws.id,
+    await db.insert(user).values({
+      id: "direct-user",
+      name: "Direct",
       email: "direct@example.com",
-      role: "editor",
-      invitedBy: "someone-else",
+      emailVerified: true,
     });
-    await onSignIn(db, { userId: "direct-user", email: "Direct@Example.com" });
-    await onSignIn(db, { userId: "direct-user", email: "direct@example.com" });
+    const [invitation] = await db
+      .insert(invites)
+      .values({
+        workspaceId: ws.id,
+        email: "direct@example.com",
+        role: "editor",
+        invitedBy: "someone-else",
+      })
+      .returning();
+    const accept = () =>
+      acceptReceivedInvite(
+        db,
+        { actor: { kind: "human", user_id: "direct-user" } },
+        invitation!.id,
+        new Date(),
+      );
+    expect(await accept()).toEqual({ workspace_id: ws.id });
+    const acceptedAt = (await inviteOf(ws.id)).acceptedAt;
+    expect(await accept()).toEqual({ workspace_id: ws.id });
+    expect((await inviteOf(ws.id)).acceptedAt).toEqual(acceptedAt);
 
     // The existing row wins: an invite never changes a role already held.
     expect(
       await memberRole(db, ws.id, { kind: "human", user_id: "direct-user" }),
     ).toBe("viewer");
-    // A member already, so no own workspace is made.
+    // Acceptance preserves the existing row.
     const rows = await db
       .select({ workspaceId: members.workspaceId })
       .from(members)

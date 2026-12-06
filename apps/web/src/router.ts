@@ -81,6 +81,27 @@ export function routePath(route: Route): string {
   }
 }
 
+/** The canonical address of a resource that may belong to another brain. */
+export function resourceLink(route: Route): string | null {
+  switch (route.page) {
+    case "approval":
+    case "doc":
+      return routePath(route);
+    case "board":
+    case "schedules":
+      return route.goal ? routePath(route) : null;
+    default:
+      return null;
+  }
+}
+
+export function resetRouteOnBrainSwitch(
+  route: Route,
+  openedLink: boolean,
+): boolean {
+  return openedLink || resourceLink(route) === null;
+}
+
 const EVENT = "sky-brain:navigate";
 
 /** Goes to a route; `replace` swaps the current history entry (no extra Back step). */

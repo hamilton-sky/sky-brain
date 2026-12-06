@@ -1,11 +1,13 @@
-// The owner-managed invitations to a workspace.
+// Workspace membership and invitation contracts.
 import { z } from "zod";
 import type { Role } from "./enums.ts";
 import { IdSchema } from "./scope.ts";
 
-export const InviteListQuerySchema = z.strictObject({
+export const WorkspaceTeamQuerySchema = z.strictObject({
   workspace_id: IdSchema,
 });
+
+export const InviteListQuerySchema = WorkspaceTeamQuerySchema;
 
 export const InviteCreateRequestSchema = z.strictObject({
   workspace_id: IdSchema,
@@ -35,4 +37,19 @@ export interface WorkspaceInvite {
   identity_ids: string[] | null;
   created_at: string;
   email_sent_at: string | null;
+}
+
+export interface ReceivedWorkspaceInvite extends WorkspaceInvite {
+  workspace_name: string;
+  inviter_name: string | null;
+  identity_names: string[] | null;
+}
+
+export interface WorkspaceMember {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  role: Role;
+  /** Null grants the whole brain. An empty array represents a scope with no remaining identities. */
+  identity_names: string[] | null;
 }

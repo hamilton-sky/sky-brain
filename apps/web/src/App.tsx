@@ -5,14 +5,30 @@
 import {
   Alert,
   Button,
+  Dialog,
   EmptyState,
   LocaleProvider,
   PageHeader,
   Skeleton,
   ThemeProvider,
 } from "panel-frame-ui";
-import { useEffect, useState } from "react";
-import { api, ApiError, type Me } from "./api.ts";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import {
+  api,
+  ApiError,
+  setApiWorkspace,
+  type BrainWorkspace,
+  type Me,
+  type ReceivedWorkspaceInvite,
+} from "./api.ts";
+import { BrainChooser, type InviteList } from "./BrainChooser.tsx";
+import {
+  initialBrain,
+  personalBrain,
+  rememberBrain,
+  savedBrain,
+} from "./brainSelection.ts";
+import "./brain-chooser.css";
 import { Agents } from "./Agents.tsx";
 import { Schedules } from "./schedules/Schedules.tsx";
 import { ApprovalLink, Approvals } from "./Approvals.tsx";
@@ -27,31 +43,37 @@ import { AboutPage } from "./brain/AboutPage.tsx";
 import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
 import { saveLanguage, useAccountLanguage } from "./i18n/accountLanguage.ts";
 import { useErrorText } from "./i18n/errors.ts";
-import { navigate, parseRoute, useRoute } from "./router.ts";
+import {
+  navigate,
+  parseRoute,
+  resetRouteOnBrainSwitch,
+  resourceLink,
+  useRoute,
+  type Route,
+} from "./router.ts";
 import { Palettes } from "./Palettes.tsx";
 import { Settings } from "./Settings.tsx";
 import { TeamPage } from "./TeamPage.tsx";
 
-// An approval link opened while signed out: where to go back to after sign-in.
 const RETURN_KEY = "sky-brain.return";
 
-/** Remembers an approval link opened while signed out, to return to after sign-in. */
+/** Remembers a resource link opened while signed out, to return to after sign-in. */
 function rememberReturn(): void {
   try {
-    const route = parseRoute(location.pathname);
-    if (route.page === "approval") sessionStorage.setItem(RETURN_KEY, route.id);
+    const path = resourceLink(parseRoute(location.pathname));
+    if (path) sessionStorage.setItem(RETURN_KEY, path);
   } catch {
-    // Storage refused: the person lands on Approvals instead.
+    // Storage refused: the person lands on the Board instead.
   }
 }
 
-/** After sign-in lands on `/`, the approval link's request id that sent the person there. */
-function takeReturn(): string | null {
+function takeReturn(): Route | null {
   try {
-    const id = sessionStorage.getItem(RETURN_KEY);
+    const saved = sessionStorage.getItem(RETURN_KEY) ?? "";
     sessionStorage.removeItem(RETURN_KEY);
-    const route = parseRoute(`/a/${id ?? ""}`);
-    return route.page === "approval" ? route.id : null;
+    // Earlier clients stored only approval ids.
+    const route = parseRoute(saved.startsWith("/") ? saved : `/a/${saved}`);
+    return resourceLink(route) ? route : null;
   } catch {
     return null;
   }
@@ -79,7 +101,18 @@ function Root() {
   const [me, setMe] = useState<Me | null | "signed-out">(null);
   const [error, setError] = useState<unknown>(null);
   const [brainOpen, setBrainOpen] = useState(false);
+  const [active, setActive] = useState<BrainWorkspace>();
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [invites, setInvites] = useState<InviteList>({ state: "loading" });
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState(false);
   const route = useRoute();
+  const link = resourceLink(route);
+  const linkScope = link && active ? `${active.id}${link}` : null;
+  const openedLink = useRef<string | null>(null);
+  const markLinkOpened = useCallback(() => {
+    openedLink.current = linkScope;
+  }, [linkScope]);
   const t = useT();
   const errorText = useErrorText();
   const page: Page =
@@ -92,25 +125,122 @@ function Root() {
           : route.page;
 
   useEffect(() => {
-    api.me().then(
-      (m) => {
+    let live = true;
+    const received = api.receivedInvites().then<InviteList, InviteList>(
+      (invites) => ({ state: "ready", invites }),
+      () => ({ state: "error" }),
+    );
+    Promise.all([api.me(), received]).then(
+      ([account, list]) => {
+        if (!live) return;
         const back = location.pathname === "/" ? takeReturn() : null;
-        if (back) navigate({ page: "approval", id: back }, true);
-        setMe(m);
+        if (back) navigate(back, true);
+        const selected = initialBrain(
+          account,
+          savedBrain(account.user_id),
+          list.state !== "ready" || list.invites.length > 0,
+        );
+        if (selected) {
+          setApiWorkspace(selected.id);
+          rememberBrain(account.user_id, selected.id);
+          setActive(selected);
+        }
+        setMe(account);
+        setInvites(list);
       },
       (err: unknown) => {
+        if (!live) return;
         if (err instanceof ApiError && err.status === 401) {
-          // Signed out: the sign-in page (with the brain and how it works) is the way in.
           rememberReturn();
           setMe("signed-out");
           location.replace("/sign-in");
         } else setError(err);
       },
     );
+    return () => {
+      live = false;
+    };
   }, []);
 
-  const signedIn = me !== null && me !== "signed-out" ? me : undefined;
-  useAccountLanguage(signedIn);
+  const account = me !== null && me !== "signed-out" ? me : undefined;
+  const signedIn =
+    account && active ? { ...account, workspaces: [active] } : undefined;
+  useAccountLanguage(account);
+
+  function refreshInvites() {
+    setInvites({ state: "loading" });
+    void api.receivedInvites().then(
+      (items) => setInvites({ state: "ready", invites: items }),
+      () => setInvites({ state: "error" }),
+    );
+  }
+
+  function openBrain(
+    account: Me,
+    workspace: BrainWorkspace,
+    fromInvite = false,
+  ) {
+    setApiWorkspace(workspace.id);
+    rememberBrain(account.user_id, workspace.id);
+    if (
+      (active || fromInvite) &&
+      resetRouteOnBrainSwitch(
+        route,
+        linkScope !== null && openedLink.current === linkScope,
+      )
+    ) {
+      navigate({ page: "board" }, true);
+    }
+    openedLink.current = null;
+    setActive(workspace);
+    setBrainOpen(false);
+    setChooserOpen(false);
+    setAcceptError(false);
+  }
+
+  async function acceptInvite(invite: ReceivedWorkspaceInvite) {
+    setAccepting(true);
+    setAcceptError(false);
+    try {
+      const { workspace_id } = await api.acceptInvite(invite.id);
+      const updated = await api.me();
+      const workspace = updated.workspaces.find(
+        (brain) => brain.id === workspace_id,
+      );
+      if (!workspace) {
+        setAcceptError(true);
+        return;
+      }
+      setMe(updated);
+      setInvites((current) =>
+        current.state === "ready"
+          ? {
+              state: "ready",
+              invites: current.invites.filter((item) => item.id !== invite.id),
+            }
+          : current,
+      );
+      openBrain(updated, workspace, true);
+    } catch {
+      setAcceptError(true);
+    } finally {
+      setAccepting(false);
+    }
+  }
+
+  const chooser = account && (
+    <BrainChooser
+      workspaces={account.workspaces}
+      personal={personalBrain(account)}
+      active={active}
+      invites={invites}
+      accepting={accepting}
+      acceptError={acceptError}
+      onPick={(brain) => openBrain(account, brain)}
+      onAccept={(invite) => void acceptInvite(invite)}
+      onRetryInvites={refreshInvites}
+    />
+  );
   return (
     <AppShell
       me={signedIn}
@@ -126,98 +256,141 @@ function Root() {
       }
       onPage={(p) => navigate({ page: p })}
       onBrain={() => setBrainOpen(true)}
+      activeBrain={active?.name}
+      hasInvites={invites.state === "ready" && invites.invites.length > 0}
+      onChooseBrain={() => {
+        setAcceptError(false);
+        setChooserOpen(true);
+        refreshInvites();
+      }}
       layer={route.page === "layer" ? route.layer : undefined}
     >
-      {brainOpen && signedIn && (
-        <BrainView onClose={() => setBrainOpen(false)} />
+      {chooserOpen && (
+        <Dialog
+          open
+          title={t("chooseBrain.title")}
+          onOpenChange={(open) => {
+            if (!open && !accepting) setChooserOpen(false);
+          }}
+          showCloseButton
+          closeButtonLabel={t("common.close")}
+        >
+          {chooser}
+        </Dialog>
       )}
-      {error ? (
-        <Alert tone="error">{errorText(error)}</Alert>
-      ) : me === null ? (
-        <Skeleton className="loading" />
-      ) : me === "signed-out" ? (
-        <EmptyState
-          title={t("app.signInTitle")}
-          description={t("app.signInBody")}
-          action={
-            <a className="pf-button pf-button-primary" href="/sign-in">
-              {t("app.signIn")}
-            </a>
-          }
-        />
-      ) : route.page === "layer" ? (
-        <LayerPage key={route.layer} layer={route.layer} />
-      ) : route.page === "book" ? (
-        <BookPage chapter={route.chapter} />
-      ) : route.page === "about" ? (
-        <AboutPage />
-      ) : route.page === "settings" ? (
-        <Settings />
-      ) : route.page === "team" ? (
-        <TeamPage me={me} />
-      ) : route.page === "doc" ? (
-        <DocPage key={route.entryId} entryId={route.entryId} me={me} />
-      ) : route.page === "approval" ? (
-        <>
-          <PageHeader
-            title={t("page.approval.title")}
-            description={t("page.approval.description")}
+      <Fragment key={active?.id}>
+        {brainOpen && active && (
+          <BrainView name={active.name} onClose={() => setBrainOpen(false)} />
+        )}
+        {error ? (
+          <Alert tone="error">{errorText(error)}</Alert>
+        ) : me === null ? (
+          <Skeleton className="loading" />
+        ) : me === "signed-out" ? (
+          <EmptyState
+            title={t("app.signInTitle")}
+            description={t("app.signInBody")}
+            action={
+              <a className="pf-button pf-button-primary" href="/sign-in">
+                {t("app.signIn")}
+              </a>
+            }
           />
-          <ApprovalLink id={route.id} />
-        </>
-      ) : page === "approvals" ? (
-        <>
-          <PageHeader
-            title={t("nav.approvals")}
-            description={t("page.approvals.description")}
+        ) : !signedIn ? (
+          <section className="brain-chooser-page">
+            <PageHeader
+              title={t("chooseBrain.title")}
+              description={t("chooseBrain.description")}
+            />
+            {chooser}
+          </section>
+        ) : route.page === "layer" ? (
+          <LayerPage key={route.layer} layer={route.layer} />
+        ) : route.page === "book" ? (
+          <BookPage chapter={route.chapter} />
+        ) : route.page === "about" ? (
+          <AboutPage />
+        ) : route.page === "settings" ? (
+          <Settings />
+        ) : route.page === "team" ? (
+          <TeamPage me={signedIn} />
+        ) : route.page === "doc" ? (
+          <DocPage
+            key={route.entryId}
+            entryId={route.entryId}
+            me={signedIn}
+            onOpened={markLinkOpened}
           />
-          <Notify />
-          <Approvals />
-        </>
-      ) : page === "schedules" ? (
-        <>
-          <PageHeader
-            title={t("nav.keepers")}
-            description={t("page.keepers.description")}
-          />
-          <Button
-            variant="secondary"
-            onClick={() => navigate({ page: "keepers-board" })}
-          >
-            {t("keepers.viewBoard")}
-          </Button>
-          <Schedules
-            goal={route.page === "schedules" ? route.goal : undefined}
-          />
-        </>
-      ) : route.page === "keepers-board" ? (
-        <>
-          <PageHeader
-            title={t("keepers.boardTitle")}
-            description={t("keepers.boardDescription")}
-          />
-          <Projects me={me} keepersOnly />
-        </>
-      ) : page === "board" ? (
-        <>
-          <PageHeader
-            title={t("nav.board")}
-            description={t("page.board.description")}
-          />
-          <Projects
-            me={me}
-            goal={route.page === "board" ? route.goal : undefined}
-          />
-        </>
-      ) : (
-        <>
-          <PageHeader
-            title={t("page.agents.title")}
-            description={t("page.agents.description")}
-          />
-          <Agents />
-        </>
-      )}
+        ) : route.page === "approval" ? (
+          <>
+            <PageHeader
+              title={t("page.approval.title")}
+              description={t("page.approval.description")}
+            />
+            <ApprovalLink
+              key={route.id}
+              id={route.id}
+              onOpened={markLinkOpened}
+              canWrite={active?.role !== "viewer"}
+            />
+          </>
+        ) : page === "approvals" ? (
+          <>
+            <PageHeader
+              title={t("nav.approvals")}
+              description={t("page.approvals.description")}
+            />
+            <Notify />
+            <Approvals canWrite={active?.role !== "viewer"} />
+          </>
+        ) : page === "schedules" ? (
+          <>
+            <PageHeader
+              title={t("nav.keepers")}
+              description={t("page.keepers.description")}
+            />
+            <Button
+              variant="secondary"
+              onClick={() => navigate({ page: "keepers-board" })}
+            >
+              {t("keepers.viewBoard")}
+            </Button>
+            <Schedules
+              goal={route.page === "schedules" ? route.goal : undefined}
+              onOpened={markLinkOpened}
+              canWrite={active?.role !== "viewer"}
+            />
+          </>
+        ) : route.page === "keepers-board" ? (
+          <>
+            <PageHeader
+              title={t("keepers.boardTitle")}
+              description={t("keepers.boardDescription")}
+            />
+            <Projects me={signedIn} keepersOnly />
+          </>
+        ) : page === "board" ? (
+          <>
+            <PageHeader
+              title={t("nav.board")}
+              description={t("page.board.description")}
+            />
+            <Projects
+              me={signedIn}
+              goal={route.page === "board" ? route.goal : undefined}
+              onOpened={markLinkOpened}
+            />
+          </>
+        ) : (
+          <>
+            <PageHeader
+              title={t("page.agents.title")}
+              description={t("page.agents.description")}
+            />
+            <Agents canManageIdentities={active?.role === "owner"} />
+          </>
+        )}
+      </Fragment>
     </AppShell>
   );
 }

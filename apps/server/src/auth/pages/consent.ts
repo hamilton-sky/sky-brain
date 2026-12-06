@@ -25,6 +25,7 @@ export function html(language: Language): string {
   </head>
   <body>
     <main class="wrap consent" data-an-app="${w("anApp")}" data-unknown-address="${w("unknownAddress")}"
+      data-choose-brain="${w("chooseBrain")}" data-no-brains="${w("noBrains")}"
       data-sign-in-only="${w("signInOnly")}" data-signed-out="${w("maybeSignedOut")}" data-failed="${w("consentFailed")}">
       ${prefsHtml(w, language)}
       <span class="wordmark"><span class="wm-sky">sky</span><span class="wm-brain">brain</span></span>
@@ -36,9 +37,13 @@ export function html(language: Language): string {
           <div><dt>${w("returnsTo")}</dt><dd id="redirect-host"></dd></div>
           <div><dt>${w("access")}</dt><dd id="scopes"></dd></div>
         </dl>
+        <div class="brain-choice">
+          <label for="workspace">${w("consentBrain")}</label>
+          <select id="workspace" disabled required></select>
+        </div>
         <div class="actions">
           <button type="button" id="deny" class="btn btn-ghost">${w("deny")}</button>
-          <button type="button" id="allow" class="btn btn-primary">${w("allow")}</button>
+          <button type="button" id="allow" disabled class="btn btn-primary">${w("allow")}</button>
         </div>
         <p id="status" role="status"></p>
         <p class="fine">${w("consentFine")}</p>
@@ -58,6 +63,14 @@ const consentScript = `"use strict";
   var allow = document.getElementById("allow");
   var deny = document.getElementById("deny");
   var status = document.getElementById("status");
+  var workspace = document.getElementById("workspace");
+  var submitting = false;
+
+  function updateAllow() {
+    allow.disabled = submitting || !host || !workspace.value;
+  }
+
+  workspace.addEventListener("change", updateAllow);
 
   // The host comes from this page's own signed query, never from the client's metadata.
   var host = "";
@@ -108,14 +121,40 @@ const consentScript = `"use strict";
       status.textContent = words.signedOut;
     });
 
+  getJson("/api/auth/consent-workspaces")
+    .then(function (brains) {
+      if (!brains.length) {
+        status.textContent = words.noBrains;
+        return;
+      }
+      if (brains.length > 1) {
+        var placeholder = new Option(words.chooseBrain, "", true, true);
+        placeholder.disabled = true;
+        workspace.add(placeholder);
+      }
+      brains.forEach(function (brain) {
+        workspace.add(new Option(brain.name, brain.id));
+      });
+      workspace.disabled = submitting;
+      updateAllow();
+    })
+    .catch(function () {
+      status.textContent = words.signedOut;
+    });
+
   function answer(accept) {
+    submitting = true;
     allow.disabled = true;
     deny.disabled = true;
+    workspace.disabled = true;
     status.textContent = "";
     fetch("/api/auth/oauth2/consent", {
       method: "POST",
       credentials: "same-origin",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "x-sky-brain-consent-workspace": workspace.value
+      },
       body: JSON.stringify({ accept: accept, oauth_query: location.search.slice(1) })
     })
       .then(function (res) {
@@ -127,8 +166,10 @@ const consentScript = `"use strict";
         });
       })
       .catch(function () {
+        submitting = false;
         status.textContent = words.failed;
-        allow.disabled = !host;
+        workspace.disabled = !workspace.options.length;
+        updateAllow();
         deny.disabled = false;
       });
   }

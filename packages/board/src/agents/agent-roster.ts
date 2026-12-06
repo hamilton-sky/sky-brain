@@ -1,3 +1,5 @@
+import { inSelectedProfileWorkspace } from "./profiles.ts";
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 // Keepers and Workers (D53 to D55, D57): a Worker's hat, what an agent is doing now, its skills,
 // the hat and agent menu, and one role's instructions. Every query is filtered by the owning
 // person: a profile belongs to a person, and tasks and entries are read only from brains the
@@ -45,7 +47,7 @@ export function hatsOwnedBy(db: DbOrTx, person: string, narrow?: SQL) {
     .innerJoin(members, eq(members.workspaceId, hats.workspaceId))
     .where(
       and(
-        eq(members.userId, person),
+        membershipFor(person),
         insideMemberIdentity(members.identityIds, hats.id),
         narrow,
       ),
@@ -133,7 +135,7 @@ export async function profileActivity(
     );
   if (!profile) return undefined;
   const member = (workspaceId: AnyColumn) =>
-    and(eq(members.workspaceId, workspaceId), eq(members.userId, person));
+    and(eq(members.workspaceId, workspaceId), membershipFor(person));
 
   const doing = await db
     .select({
@@ -190,7 +192,12 @@ export async function agentMenu(
       hat_id: agentProfiles.hatId,
     })
     .from(agentProfiles)
-    .where(eq(agentProfiles.userId, person))
+    .where(
+      and(
+        eq(agentProfiles.userId, person),
+        inSelectedProfileWorkspace(db, person),
+      ),
+    )
     .orderBy(asc(agentProfiles.createdAt), asc(agentProfiles.slug));
   const owned = await hatsOwnedBy(db, person);
   const pick = (p: (typeof profiles)[number]) => ({
@@ -249,7 +256,13 @@ export async function roleCard(
       hat_id: agentProfiles.hatId,
     })
     .from(agentProfiles)
-    .where(and(eq(agentProfiles.userId, person), eq(agentProfiles.slug, slug)));
+    .where(
+      and(
+        eq(agentProfiles.userId, person),
+        inSelectedProfileWorkspace(db, person),
+        eq(agentProfiles.slug, slug),
+      ),
+    );
   if (!row) return undefined;
   const template = templateOf(row.template ?? row.slug);
   const hat = row.hat_id ? await ownedHat(db, person, row.hat_id) : undefined;

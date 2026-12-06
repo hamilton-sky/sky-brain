@@ -10,6 +10,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import type { Db } from "@sky-brain/db/client";
 import * as schema from "@sky-brain/db/schema";
+import { mcpConsentReference, mcpWorkspaceClaims } from "./mcp-workspace.ts";
 import { mayEnter } from "./access.ts";
 import { onSessionCreated } from "./on-sign-in.ts";
 import { perministerProvider } from "./perminister.ts";
@@ -110,6 +111,14 @@ export function createAuth(options: CreateAuthOptions) {
         consentPage: "/consent",
         resource: `${publicUrl}/mcp`,
         scopes: MCP_SCOPES,
+        postLogin: {
+          page: "/consent",
+          shouldRedirect: () => false,
+          consentReferenceId: ({ user }) =>
+            mcpConsentReference(options.db, user.id),
+        },
+        customAccessTokenClaims: ({ user, referenceId }) =>
+          mcpWorkspaceClaims(options.db, user?.id, referenceId),
         // Normal product flow (D49): MCP clients may register themselves before the person
         // signs in, so end users are never asked for a client_id. Registration only creates
         // the client record; tokens still need Perminister sign-in, sky-brain access and

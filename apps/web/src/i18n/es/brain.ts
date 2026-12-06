@@ -2,6 +2,25 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { BrainKey } from "../en/index.ts";
 
 export const brain: MessageCatalog<BrainKey> = {
+  "chooseBrain.title": "Elige un cerebro",
+  "chooseBrain.description":
+    "Abre tu cerebro personal o uno compartido al que tengas acceso.",
+  "chooseBrain.personal": "Cerebro personal",
+  "chooseBrain.shared": "Cerebro compartido",
+  "chooseBrain.current": "Abierto ahora",
+  "chooseBrain.continuePersonal": "Continuar a mi cerebro",
+  "chooseBrain.open": "Abrir cerebro",
+  "chooseBrain.invitations": "Invitaciones",
+  "chooseBrain.invitedBy": "Invitación de {name}",
+  "chooseBrain.acceptOpen": "Aceptar y abrir el cerebro compartido",
+  "chooseBrain.invitesError": "No se pudieron cargar las invitaciones.",
+  "chooseBrain.retry": "Reintentar",
+  "chooseBrain.empty": "Todavía no tienes un cerebro ni una invitación.",
+  "chooseBrain.acceptError":
+    "No se pudo abrir el cerebro compartido. Inténtalo de nuevo.",
+  "chooseBrain.active": "Cerebro activo: {name}. Cambiar de cerebro",
+  "chooseBrain.activeWithInvites":
+    "Cerebro activo: {name}. Cambiar de cerebro o ver invitaciones",
   "partAbout.core":
     "Quién eres: idiomas, valores, cómo te gusta trabajar. Solo tú escribes aquí, y cada agente lo lee primero.",
   "partAbout.work":

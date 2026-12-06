@@ -6,14 +6,14 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb, createPostgresDb, type Db } from "@sky-brain/db/client";
-import { hats, invites, members, tasks } from "@sky-brain/db/schema";
+import { hats, invites, members, tasks, user } from "@sky-brain/db/schema";
 import { expectOneClaim, world } from "../run-tokens/tests/fixture.ts";
 import {
   seedWorkspace,
   startTestServer,
   type TestServer,
 } from "../testing/harness.ts";
-import { onSignIn } from "../auth/on-sign-in.ts";
+import { acceptReceivedInvite } from "@sky-brain/board/workspaces/invites-use-cases";
 import { seedGoal, seedTask } from "../testing/task-seeds.ts";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -146,7 +146,12 @@ it.each(["accept", "cancel"] as const)(
   async (first) => {
     const owner = randomUUID();
     const who = { userId: randomUUID(), email: `${randomUUID()}@example.test` };
-    await onSignIn(acceptingDb, who);
+    await db.insert(user).values({
+      id: who.userId,
+      name: "Recipient",
+      email: who.email,
+      emailVerified: true,
+    });
     const { id: workspaceId } = await seedWorkspace(db, {
       name: "Shared invitations",
       members: [{ userId: owner, role: "owner" }],
@@ -168,18 +173,25 @@ it.each(["accept", "cancel"] as const)(
         role: "editor",
       })
       .returning();
-    const accept = () => onSignIn(acceptingDb, who);
+    const accept = () =>
+      acceptReceivedInvite(
+        acceptingDb,
+        { actor: { kind: "human", user_id: who.userId } },
+        invite!.id,
+        new Date(),
+      );
     const cancel = () =>
       cancellationServer
         .as({ kind: "human", user_id: owner })
         .post(`/api/v1/invites/${invite!.id}/revoke`, {});
     const acceptPid = await backendPid(acceptingDb);
     const cancelPid = await backendPid(cancellingDb);
-    let signIn: ReturnType<typeof accept> | undefined;
+    let acceptance: ReturnType<typeof accept> | undefined;
     let cancellation: ReturnType<typeof cancel> | undefined;
     const start = {
       accept: () => {
-        signIn = accept();
+        acceptance = accept();
+        void acceptance.catch(() => {});
       },
       cancel: () => {
         cancellation = cancel();
@@ -200,16 +212,24 @@ it.each(["accept", "cancel"] as const)(
         await waitForRowLock(pids[second]);
       });
     } finally {
-      await Promise.allSettled([signIn, cancellation]);
+      await Promise.allSettled([acceptance, cancellation]);
     }
 
-    await signIn;
+    if (first === "accept") {
+      await expect(acceptance).resolves.toEqual({ workspace_id: workspaceId });
+    } else {
+      await expect(acceptance).rejects.toMatchObject({ status: 409 });
+    }
     const result = await cancellation!;
     expect(result.status).toBe(200);
     expect(result.body.state).toBe(
       first === "accept" ? "accepted" : "cancelled",
     );
-    await accept();
+    if (first === "accept") {
+      await expect(accept()).resolves.toEqual({ workspace_id: workspaceId });
+    } else {
+      await expect(accept()).rejects.toMatchObject({ status: 409 });
+    }
     const granted = await db
       .select({ role: members.role, identityIds: members.identityIds })
       .from(members)

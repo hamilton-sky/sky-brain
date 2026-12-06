@@ -36,11 +36,31 @@ afterAll(async () => {
   if (db) await h.closeTestDb(db);
 });
 
-async function signIn(subject: string) {
-  const { accessToken } = await signInAndGetToken(mcp, {
-    account: { subjectId: subject, email: `${subject}@example.test` },
-  });
-  return { accessToken, me: await callWhoami(mcp, accessToken) };
+async function signIn(
+  subject: string,
+  invite?: { id: string; workspaceId: string },
+) {
+  const account = { subjectId: subject, email: `${subject}@example.test` };
+  let session = await signInAndGetToken(mcp, { account });
+  if (invite) {
+    const accepted = await session.browser.request(
+      `/api/v1/me/invites/${invite.id}/accept`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      },
+    );
+    expect(accepted.status).toBe(200);
+    session = await signInAndGetToken(mcp, {
+      account,
+      chooseWorkspace: () => Promise.resolve(invite.workspaceId),
+    });
+  }
+  return {
+    accessToken: session.accessToken,
+    me: await callWhoami(mcp, session.accessToken),
+  };
 }
 
 it("uses the same current membership for entry lists, search, packets and version history", async () => {
@@ -219,14 +239,17 @@ it("uses the same current membership for entry lists, search, packets and versio
   }
 
   for (const invite of invited) {
-    await db.insert(invites).values({
-      workspaceId,
-      email: `${invite.name}@example.test`,
-      role: "viewer",
-      invitedBy: owner.me.user_id,
-      identityIds: invite.identityIds,
-    });
-    const session = await signIn(invite.name);
+    const [invitation] = await db
+      .insert(invites)
+      .values({
+        workspaceId,
+        email: `${invite.name}@example.test`,
+        role: "viewer",
+        invitedBy: owner.me.user_id,
+        identityIds: invite.identityIds,
+      })
+      .returning();
+    const session = await signIn(invite.name, invitation);
     await assertViews(session, invite.visible);
     if (invite.name === "sharing-single") {
       await db
@@ -254,14 +277,17 @@ it("withdraws approval details and decision access when the requester changes id
     )
     .returning({ id: hats.id });
   const authorEmail = "approval-sharing-editor@example.test";
-  await db.insert(invites).values({
-    workspaceId,
-    email: authorEmail,
-    role: "editor",
-    invitedBy: owner.me.user_id,
-    identityIds: [identities[0]!.id],
-  });
-  const requester = await signIn("approval-sharing-editor");
+  const [invitation] = await db
+    .insert(invites)
+    .values({
+      workspaceId,
+      email: authorEmail,
+      role: "editor",
+      invitedBy: owner.me.user_id,
+      identityIds: [identities[0]!.id],
+    })
+    .returning();
+  const requester = await signIn("approval-sharing-editor", invitation);
   const reference = await callTool(mcp, requester.accessToken, "capture", {
     workspace_id: workspaceId,
     kind: "fact",
@@ -340,14 +366,17 @@ it.each([1, 2])(
       )
       .returning({ id: memories.id });
     const subject = `scoped-editor-${count}`;
-    await db.insert(invites).values({
-      workspaceId,
-      email: `${subject}@example.test`,
-      invitedBy: owner.me.user_id,
-      role: "editor",
-      identityIds: identities.map(({ id }) => id),
-    });
-    const editor = await signIn(subject);
+    const [invitation] = await db
+      .insert(invites)
+      .values({
+        workspaceId,
+        email: `${subject}@example.test`,
+        invitedBy: owner.me.user_id,
+        role: "editor",
+        identityIds: identities.map(({ id }) => id),
+      })
+      .returning();
+    const editor = await signIn(subject, invitation);
     const capture = await callTool(mcp, editor.accessToken, "capture", {
       workspace_id: workspaceId,
       kind: "decision",

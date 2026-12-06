@@ -33,6 +33,7 @@ function rememberedTasksView(): TasksView {
 
 export function GoalPanel(props: {
   goal: Goal;
+  canWrite: boolean;
   now: Date;
   onClose: () => void;
   onChanged: () => void;
@@ -41,7 +42,7 @@ export function GoalPanel(props: {
   /** A Keeper's standing goal (D77): it never finishes, so no archive, send or cancel here. */
   keeper?: boolean;
 }) {
-  const { goal } = props;
+  const { goal, canWrite } = props;
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [docs, setDocs] = useState<GoalDocument[]>([]);
   const [busy, setBusy] = useState(false);
@@ -132,7 +133,11 @@ export function GoalPanel(props: {
         docs={docs}
         busy={busy}
         onOpen={props.onOpenDoc}
-        onRemove={(entryId) => act(() => api.detachDocument(goal.id, entryId))}
+        onRemove={
+          canWrite
+            ? (entryId) => act(() => api.detachDocument(goal.id, entryId))
+            : undefined
+        }
       />
       {tasks === null ? (
         <p className="muted small">{t("goal.loadingTasks")}</p>
@@ -166,7 +171,7 @@ export function GoalPanel(props: {
                     index={i}
                     all={tasks}
                     busy={busy}
-                    act={act}
+                    act={canWrite ? act : undefined}
                     defaultOpen
                   />
                 </ol>
@@ -181,7 +186,7 @@ export function GoalPanel(props: {
                   index={i}
                   all={tasks}
                   busy={busy}
-                  act={act}
+                  act={canWrite ? act : undefined}
                 />
               ))}
             </ol>
@@ -199,57 +204,59 @@ export function GoalPanel(props: {
         </Alert>
       )}
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
-      <div className="acts">
-        {done && (
-          <Button disabled={busy} onClick={sendToLongTerm}>
-            {t("goal.sendToLongTerm")}
-          </Button>
-        )}
-        {done && (
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() =>
-              act(() =>
-                api.goalAction(
-                  goal.id,
-                  goal.archived_at ? "unarchive" : "archive",
-                ),
-              )
-            }
-          >
-            {t(goal.archived_at ? "goal.unarchive" : "goal.archive")}
-          </Button>
-        )}
-        {canApprove && (
-          <Button
-            disabled={busy}
-            onClick={() => act(() => api.goalAction(goal.id, "approve"))}
-          >
-            {t("goal.approve")}
-          </Button>
-        )}
-        {held && (
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => act(() => api.goalAction(goal.id, "release"))}
-          >
-            {t("goal.release")}
-          </Button>
-        )}
-        {goal.status !== "cancelled" &&
-          !done &&
-          !(keeper && goal.status === "approved") && (
-            <Button
-              variant="danger"
-              disabled={busy}
-              onClick={() => props.onReject([goal])}
-            >
-              {t(canReject(goal) ? "goal.reject" : "goal.cancel")}
+      {canWrite && (
+        <div className="acts">
+          {done && (
+            <Button disabled={busy} onClick={sendToLongTerm}>
+              {t("goal.sendToLongTerm")}
             </Button>
           )}
-      </div>
+          {done && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                act(() =>
+                  api.goalAction(
+                    goal.id,
+                    goal.archived_at ? "unarchive" : "archive",
+                  ),
+                )
+              }
+            >
+              {t(goal.archived_at ? "goal.unarchive" : "goal.archive")}
+            </Button>
+          )}
+          {canApprove && (
+            <Button
+              disabled={busy}
+              onClick={() => act(() => api.goalAction(goal.id, "approve"))}
+            >
+              {t("goal.approve")}
+            </Button>
+          )}
+          {held && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => act(() => api.goalAction(goal.id, "release"))}
+            >
+              {t("goal.release")}
+            </Button>
+          )}
+          {goal.status !== "cancelled" &&
+            !done &&
+            !(keeper && goal.status === "approved") && (
+              <Button
+                variant="danger"
+                disabled={busy}
+                onClick={() => props.onReject([goal])}
+              >
+                {t(canReject(goal) ? "goal.reject" : "goal.cancel")}
+              </Button>
+            )}
+        </div>
+      )}
       {keeper && (
         <p className="note">
           {t("goal.keeperNote")}{" "}

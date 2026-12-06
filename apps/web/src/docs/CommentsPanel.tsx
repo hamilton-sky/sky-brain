@@ -22,6 +22,7 @@ export function CommentsPanel(props: {
   text: string;
   comments: EntryComment[];
   meId: string;
+  canWrite: boolean;
   quote: string | null;
   activeId: string | null;
   onClearQuote: () => void;
@@ -98,7 +99,7 @@ export function CommentsPanel(props: {
           </button>
         )}
       </div>
-      <form
+      {props.canWrite && <form
         className="composer"
         onSubmit={(e) => {
           e.preventDefault();
@@ -152,7 +153,7 @@ export function CommentsPanel(props: {
             {t("doc.comment")}
           </Button>
         </div>
-      </form>
+      </form>}
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       <ul className="comment-list">
         {shown.map((c) => (
@@ -177,14 +178,14 @@ export function CommentsPanel(props: {
               {c.author === props.meId ? t("common.you") : c.author} · {ago(c.created_at, new Date())}
               {c.resolved && ` · ${t("comments.resolved")}`}
             </span>
-            <span className="comment-acts">
+            {props.canWrite && <span className="comment-acts">
               <button type="button" className="link-button" disabled={busy} onClick={() => resolve(c)}>
                 {t(c.resolved ? "comments.reopen" : "comments.resolve")}
               </button>
               <button type="button" className="link-button danger" disabled={busy} onClick={() => remove(c)}>
                 {t("comments.delete")}
               </button>
-            </span>
+            </span>}
           </li>
         ))}
         {shown.length === 0 && <li className="muted small">{t("comments.none")}</li>}

@@ -22,7 +22,7 @@ import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { personFor } from "@sky-brain/kernel/policy/policy";
 import { assertWriter } from "@sky-brain/kernel/run-tokens/run-scope";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
-import { ownWorkspace } from "@sky-brain/memory/memories";
+import { defaultWorkspace } from "@sky-brain/memory/memories";
 import { liveTextHash } from "../tasks/eligibility.ts";
 import { KEEPER_NAMES } from "./keeper-catalog.ts";
 import { askedEvents } from "./keeper-events.ts";
@@ -45,7 +45,7 @@ async function brainOf(
   write: boolean,
 ): Promise<string> {
   const { actor } = ctx;
-  const id = workspaceId ?? (await ownWorkspace(db, actor));
+  const id = workspaceId ?? (await defaultWorkspace(db, actor));
   const scope = await resolveScope(db, actor, { workspace_id: id });
   if (write) assertWriter(ctx, scope.role);
   return scope.workspaceId;

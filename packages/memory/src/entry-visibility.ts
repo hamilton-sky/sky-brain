@@ -1,3 +1,4 @@
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 import type { Actor } from "@sky-brain/shared/actor";
 import type { TrustLevel } from "@sky-brain/shared/memory";
 import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
@@ -21,7 +22,7 @@ export const AGENT_READABLE: TrustLevel[] = ["proposed", "approved"];
 export const memberOfEntryWorkspace = (actor: Actor) =>
   and(
     eq(members.workspaceId, entries.workspaceId),
-    eq(members.userId, personOf(actor)),
+    membershipFor(personOf(actor)),
   );
 
 export const memoryInScope = (actor: Actor) =>

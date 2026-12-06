@@ -39,9 +39,9 @@ export function ConnectedApps(props: {
   profiles: AgentProfile[];
   hats: Hat[];
   setRoles: (clientId: string, profileIds: string[]) => void;
-  bindHat: (clientId: string, hatId: string | null) => void;
+  bindHat?: (clientId: string, hatId: string | null) => void;
 }) {
-  const { apps, profiles, hats } = props;
+  const { apps, profiles, hats, bindHat } = props;
   const t = useT();
   const count = (name: string) =>
     apps.filter((a) => appLabel(a) === name).length;
@@ -56,6 +56,7 @@ export function ConnectedApps(props: {
         {apps.map((app) => {
           const name = appLabel(app);
           const sub = appSubtitle(app, count(name) > 1, t);
+          const hat = hats.find((hat) => hat.id === app.hat_id);
           return (
             <section key={app.client_id} className="app-tile">
               <header className="app-tile-head">
@@ -73,12 +74,12 @@ export function ConnectedApps(props: {
                   profiles={profiles}
                   onChange={(ids) => props.setRoles(app.client_id, ids)}
                 />
-                {hats.length > 0 && (
+                {hats.length > 0 && bindHat && (
                   <Select
                     label={t("roles.identity")}
                     value={app.hat_id ?? ANY_HAT}
                     onValueChange={(id) =>
-                      props.bindHat(app.client_id, id === ANY_HAT ? null : id)
+                      bindHat(app.client_id, id === ANY_HAT ? null : id)
                     }
                     options={[
                       {
@@ -93,6 +94,11 @@ export function ConnectedApps(props: {
                       })),
                     ]}
                   />
+                )}
+                {!bindHat && hat && (
+                  <p className="muted small">
+                    {t("apps.always", { name: hat.name })}
+                  </p>
                 )}
               </div>
             </section>

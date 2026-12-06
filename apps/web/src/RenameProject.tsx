@@ -30,6 +30,7 @@ function IdentityField(props: {
   identities: Hat[];
   value: string;
   onChange: (id: string) => void;
+  allowShared: boolean;
 }) {
   const t = useT();
   if (props.identities.length === 0) return null;
@@ -39,7 +40,9 @@ function IdentityField(props: {
       value={props.value || "none"}
       onValueChange={(v) => props.onChange(v === "none" ? "" : v)}
       options={[
-        { value: "none", label: t("project.noIdentity") },
+        ...(props.allowShared
+          ? [{ value: "none", label: t("project.noIdentity") }]
+          : []),
         ...props.identities.map((h) => ({ value: h.id, label: h.name })),
       ]}
     />
@@ -53,6 +56,7 @@ export function ProjectFields(props: {
   identities: Hat[];
   identity: string;
   onIdentity: (id: string) => void;
+  allowShared?: boolean;
 }) {
   return (
     <>
@@ -61,6 +65,7 @@ export function ProjectFields(props: {
         identities={props.identities}
         value={props.identity}
         onChange={props.onIdentity}
+        allowShared={props.allowShared !== false}
       />
     </>
   );
@@ -70,6 +75,7 @@ export function RenameProject(props: {
   project: Project;
   identities: Hat[];
   onDone: (p: Project | null) => void;
+  allowShared: boolean;
 }) {
   const t = useT();
   const [name, setName] = useState(props.project.name);
@@ -96,6 +102,7 @@ export function RenameProject(props: {
         identities={props.identities}
         identity={identity}
         onIdentity={setIdentity}
+        allowShared={props.allowShared}
       />
       <FormFooter
         error={error}

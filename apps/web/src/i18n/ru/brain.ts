@@ -2,6 +2,25 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { BrainKey } from "../en/index.ts";
 
 export const brain: MessageCatalog<BrainKey> = {
+  "chooseBrain.title": "Выбор мозга",
+  "chooseBrain.description":
+    "Откройте свой личный мозг или общий мозг, к которому у вас есть доступ.",
+  "chooseBrain.personal": "Личный мозг",
+  "chooseBrain.shared": "Общий мозг",
+  "chooseBrain.current": "Сейчас открыт",
+  "chooseBrain.continuePersonal": "Перейти в мой мозг",
+  "chooseBrain.open": "Открыть мозг",
+  "chooseBrain.invitations": "Приглашения",
+  "chooseBrain.invitedBy": "Приглашение от {name}",
+  "chooseBrain.acceptOpen": "Принять и открыть общий мозг",
+  "chooseBrain.invitesError": "Не удалось загрузить приглашения.",
+  "chooseBrain.retry": "Повторить",
+  "chooseBrain.empty": "У вас пока нет мозга или приглашения.",
+  "chooseBrain.acceptError":
+    "Не удалось открыть общий мозг. Попробуйте ещё раз.",
+  "chooseBrain.active": "Активный мозг: {name}. Сменить мозг",
+  "chooseBrain.activeWithInvites":
+    "Активный мозг: {name}. Сменить мозг или посмотреть приглашения",
   "partAbout.core":
     "Кто вы: языки, ценности, как вам нравится работать. Писать сюда можете только вы, и каждый агент читает это первым.",
   "partAbout.work":

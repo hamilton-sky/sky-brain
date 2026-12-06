@@ -423,8 +423,9 @@ the same checks. REST routes:
 |---|---|
 | `GET /api/v1/me` | anyone signed in (the web page); a person also gets their `settings` (D78) |
 | `PATCH /api/v1/me/settings` | people only, their own row: the interface language (D78) |
+| `GET /api/v1/members?workspace_id=` | human owners; lists current brain members with name, email, role and granted identity names. Pending invitations appear in the invitations list. `identity_names: null` means access to the whole brain. |
 | `GET /api/v1/invites?workspace_id=` | human owners; lists pending invitations |
-| `POST /api/v1/invites`, `POST /api/v1/invites/:id/revoke`, `POST /api/v1/invites/:id/send-email` | human owners; email uses Resend when `RESEND_API_KEY` and `INVITE_FROM_EMAIL` are set; invitees join on sign-in with the invited verified email |
+| `POST /api/v1/invites`, `POST /api/v1/invites/:id/revoke`, `POST /api/v1/invites/:id/send-email` | human owners; email uses Resend when `RESEND_API_KEY` and `INVITE_FROM_EMAIL` are set; invitees sign in with the invited verified email and explicitly accept |
 | `GET /api/v1/projects`, `POST /api/v1/projects`, `POST /api/v1/projects/:id/rename` | list: members; create and rename: owners and editors, and their agents (D45; a rename keeps the slug; audited as `project.create` / `project.rename` with the actor) |
 | `POST /api/v1/projects/:id/identity` | people only (owners and editors): move a project to an identity or to none (D80; audited as `project.identity`). `POST /api/v1/projects` takes `identity_id?`; an agent may name only its own |
 | `POST /api/v1/goals`, `GET /api/v1/goals?project_id=`, `GET /api/v1/goals/:id` | writers create drafts; members read |
@@ -536,8 +537,10 @@ Better Auth runs inside the server.
   policy is "Public registration", so anyone with a Perminister account and a verified email may
   enter (`mayEnter`, D29); no organization or invitation is needed. Each person gets their own
   private workspace, as `owner`, with About me, an Inbox and a part of Long-term memory, at their first sign-in.
-  A sky-brain invite adds such a person to another owner's workspace and is accepted at their
-  next sign-in. An account without a verified email sees "No access".
+  A pending invitation is shown to its verified recipient. They may accept to join the shared brain,
+  or continue to their own brain and decide later. Existing memberships remain valid.
+  The browser brain selector scopes reads and writes for that view. MCP connections select their
+  own brain during OAuth consent and retain that choice independently of browser navigation. An account without a verified email sees "No access".
   A session lasts 7 days from sign-in and is never extended by use, so access taken away in
   Perminister ends at the latest when the session runs out.
 - **MCP clients** (claude.ai, Claude Code, Codex): Better Auth's `mcp()` plugin makes the server

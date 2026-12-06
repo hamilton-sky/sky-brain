@@ -42,7 +42,7 @@ function rememberedView(): View {
   }
 }
 
-export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
+export function DocPage({ entryId, me, onOpened }: { entryId: string; me: Me; onOpened: () => void }) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [comments, setComments] = useState<EntryComment[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -52,7 +52,9 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
   const [history, setHistory] = useState<History>(() => start(""));
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [view, setView] = useState<View>(rememberedView);
+  const canWrite = me.workspaces[0]?.role !== "viewer";
+  const [preferredView, setView] = useState<View>(rememberedView);
+  const view = canWrite ? preferredView : "read";
   const [quote, setQuote] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [floating, setFloating] = useState<{ x: number; y: number } | null>(
@@ -65,9 +67,12 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
   const readRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
+    let live = true;
     api.entry(entryId).then(
       (r) => {
+        if (!live) return;
         setEntry(r.entry);
+        onOpened();
         setComments(r.comments);
         setHistory(start(r.entry.body));
         setTitle(r.entry.title);
@@ -75,7 +80,10 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
       },
       (e: unknown) => setError(e),
     );
-  }, [entryId]);
+    return () => {
+      live = false;
+    };
+  }, [entryId, onOpened]);
   useEffect(load, [load]);
 
   const text = history.present;
@@ -83,7 +91,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
     entry !== null &&
     (text !== entry.body || title !== entry.title || summary !== entry.summary);
   const canSave =
-    dirty && !busy && !!title.trim() && !!text.trim() && !!summary.trim();
+    canWrite && dirty && !busy && !!title.trim() && !!text.trim() && !!summary.trim();
   const edit = (next: string, typing: boolean) =>
     setHistory((h) => record(h, next, Date.now(), typing));
   const onUndo = () => setHistory(undo);
@@ -196,7 +204,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
     <div
       ref={readRef}
       className="doc-rendered"
-      onMouseUp={onReadMouseUp}
+      onMouseUp={canWrite ? onReadMouseUp : undefined}
     >
       {held ? <pre className="doc-plain">{text}</pre> : <Markdown source={text} />}
     </div>
@@ -215,11 +223,11 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           <Badge tone={TRUST_TONE[entry.trust]}>{t(`trust.${entry.trust}`)}</Badge>
           <MemoryTypeChip
             type={entry.memory_type}
-            onChange={(memory_type) =>
+            onChange={canWrite ? (memory_type) =>
               api.reviseEntry(entry.id, { memory_type }).then(
                 (row) => setEntry(row),
                 (e: unknown) => setError(e),
-              )
+              ) : undefined
             }
           />
           <span>
@@ -230,7 +238,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
             })}
           </span>
         </span>
-        <span className="doc-bar-acts">
+        {canWrite && <span className="doc-bar-acts">
           <Button
             variant="secondary"
             className="icon-button"
@@ -276,7 +284,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           <Button disabled={!canSave} onClick={save} title={t("doc.saveTip")}>
             {dirty ? t("doc.saveAs", { version: entry.version + 1 }) : t("doc.saved")}
           </Button>
-        </span>
+        </span>}
       </div>
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {notice && !dirty && <Alert tone="success">{notice}</Alert>}
@@ -288,6 +296,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
         aria-label={t("doc.title")}
         maxLength={200}
         value={title}
+        readOnly={!canWrite}
         onChange={(e) => setTitle(e.target.value)}
       />
       <label className="doc-summary">
@@ -296,16 +305,17 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           rows={2}
           maxLength={SUMMARY_MAX}
           value={summary}
+          readOnly={!canWrite}
           onChange={(e) => setSummary(e.target.value)}
         />
       </label>
       <div className="doc-modes">
-        <ViewSwitch
+        {canWrite && <ViewSwitch
           label={t("doc.editorView")}
           views={VIEWS.map(([v, key]) => [v, t(key)])}
           value={view}
           onChange={pickView}
-        />
+        />}
         <span className="muted small">
           {t("doc.words", { count: words })}
           {dirty ? ` · ${t("doc.unsaved")}` : ""}
@@ -343,6 +353,7 @@ export function DocPage({ entryId, me }: { entryId: string; me: Me }) {
           text={text}
           comments={comments}
           meId={me.user_id}
+          canWrite={canWrite}
           quote={quote}
           activeId={active}
           onClearQuote={() => setQuote(null)}

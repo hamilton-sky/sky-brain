@@ -1,8 +1,10 @@
 // The auth routes (spec.md Interfaces -> Routes this feature adds). createApp mounts them before
 // the /api 404, express.static and the web catch-all, which would otherwise shadow them.
-import { toNodeHandler } from "better-auth/node";
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import type express from "express";
 import { type Language, pageLanguage } from "@sky-brain/shared/languages";
+import type { Db } from "@sky-brain/db/client";
+import { mcpWorkspaceChoices, withMcpConsentChoice } from "./mcp-workspace.ts";
 import type { Auth } from "./auth.ts";
 import { stripStateSuffix } from "./perminister-oidc.ts";
 import { brainScript } from "./pages/brain-script.ts";
@@ -48,8 +50,20 @@ function sendPage(
   res.status(200).type(type).send(body);
 }
 
-export function mountAuth(app: express.Express, auth: Auth): void {
-  const handler = toNodeHandler(auth);
+export function mountAuth(app: express.Express, auth: Auth, db: Db): void {
+  const handler = toNodeHandler(withMcpConsentChoice(auth.handler));
+
+  app.get("/api/auth/consent-workspaces", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders({ cookie: req.headers.cookie }),
+    });
+    if (!session) {
+      res.sendStatus(401);
+      return;
+    }
+    res.json(await mcpWorkspaceChoices(db, session.user.id));
+  });
 
   // A callback with no state is a forged one too (spec.md Edge cases): Better Auth would answer
   // `state_not_found`, the spec asks for its error page with `state_mismatch` and no session.

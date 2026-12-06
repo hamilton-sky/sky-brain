@@ -1,3 +1,4 @@
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 // Approval requests (docs/vision/HATS-AND-APPROVAL.md Part 2, D31): an agent asks the person to
 // approve exact goals or entries; the person decides on sky-brain's own page, in their own
 // session. Every item is pinned to the state it was in when asked, so what the person saw is
@@ -347,7 +348,7 @@ function listInBrains(db: Db, ctx: CallContext, where: SQL | undefined) {
       members,
       and(
         eq(members.workspaceId, approvalRequests.workspaceId),
-        eq(members.userId, personOf(ctx.actor)),
+        membershipFor(personOf(ctx.actor)),
       ),
     )
     .where(where)

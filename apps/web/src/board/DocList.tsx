@@ -24,7 +24,7 @@ export function DocList(props: {
   docs: GoalDocument[];
   busy: boolean;
   onOpen: (entryId: string) => void;
-  onRemove: (entryId: string) => void;
+  onRemove?: (entryId: string) => void;
 }) {
   const t = useT();
   if (props.docs.length === 0) return null;
@@ -59,14 +59,16 @@ export function DocList(props: {
                 >
                   {t("docs.open")}
                 </Button>
-                <Button
-                  variant="secondary"
-                  className="small-button"
-                  disabled={props.busy}
-                  onClick={() => props.onRemove(d.entry_id)}
-                >
-                  {t("docs.remove")}
-                </Button>
+                {props.onRemove && (
+                  <Button
+                    variant="secondary"
+                    className="small-button"
+                    disabled={props.busy}
+                    onClick={() => props.onRemove?.(d.entry_id)}
+                  >
+                    {t("docs.remove")}
+                  </Button>
+                )}
               </span>
             </li>
           );

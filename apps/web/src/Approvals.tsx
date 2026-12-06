@@ -19,19 +19,42 @@ import { useErrorText } from "./i18n/errors.ts";
 const POLL_MS = 20_000;
 
 /** The page an approval link opens: one request. */
-export function ApprovalLink({ id }: { id: string }) {
+export function ApprovalLink({
+  id,
+  onOpened,
+  canWrite,
+}: {
+  id: string;
+  onOpened: () => void;
+  canWrite: boolean;
+}) {
   const [approval, setApproval] = useState<Approval | null>(null);
   const [error, setError] = useState<unknown>(null);
   const t = useT();
   const errorText = useErrorText();
   useEffect(() => {
-    approvalsApi.get(id).then(setApproval, (e: unknown) => setError(e));
-  }, [id]);
+    let live = true;
+    approvalsApi.get(id).then(
+      (approval) => {
+        if (!live) return;
+        setApproval(approval);
+        onOpened();
+      },
+      (e: unknown) => setError(e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [id, onOpened]);
   if (error != null) return <Alert tone="error">{errorText(error)}</Alert>;
   if (!approval) return <Skeleton className="loading" />;
   return (
     <>
-      <ApprovalCard approval={approval} onDecided={setApproval} />
+      <ApprovalCard
+        approval={approval}
+        onDecided={setApproval}
+        canWrite={canWrite}
+      />
       {approval.status !== "pending" && (
         <p className="muted">{t("approval.backToChat")}</p>
       )}
@@ -107,7 +130,7 @@ function ApproveAllBar(props: {
 }
 
 /** Every request still waiting, refreshed while the page is open. */
-export function Approvals() {
+export function Approvals({ canWrite }: { canWrite: boolean }) {
   const [list, setList] = useState<Approval[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const t = useT();
@@ -167,7 +190,8 @@ export function Approvals() {
       />
     );
   }
-  const many = list.filter((a) => a.status === "pending").length > 1;
+  const many =
+    canWrite && list.filter((a) => a.status === "pending").length > 1;
   const groups = reviewGroups(list);
   const split = new Set(
     groups.flatMap((group) =>
@@ -181,6 +205,7 @@ export function Approvals() {
     <ApprovalCard
       key={approval.id}
       approval={approval}
+      canWrite={canWrite}
       shownItems={items}
       onDecided={onDecided}
       reviewChoices={choices[approval.id] ?? initialChoices(approval)}
@@ -192,13 +217,15 @@ export function Approvals() {
   return (
     <div className={many ? "approvals-with-bar" : undefined}>
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
-      <ApproveAllBar
-        list={list}
-        choices={choices}
-        onDecided={onDecided}
-        busy={busy}
-        setBusy={setBusy}
-      />
+      {canWrite && (
+        <ApproveAllBar
+          list={list}
+          choices={choices}
+          onDecided={onDecided}
+          busy={busy}
+          setBusy={setBusy}
+        />
+      )}
       {groups.map((group) => {
         const { approval, item } = group.items[0]!;
         if (group.items.length === 1) {

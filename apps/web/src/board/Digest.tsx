@@ -11,6 +11,7 @@ import { Avatar, ProgressBar, proposer } from "./GoalTile.tsx";
 
 interface DigestProps {
   goals: Goal[];
+  canWrite: boolean;
   docs: Record<string, GoalDocument[]>;
   onOpenDoc: (entryId: string) => void;
   now: Date;
@@ -47,14 +48,16 @@ export function Digest(props: DigestProps) {
         />
       ) : (
         <>
-          <BulkBar
-            pool={d.cards}
-            selected={props.selected}
-            onSelect={props.onSelect}
-            busy={props.busy}
-            onApprove={props.onApprove}
-            onReject={props.onReject}
-          />
+          {props.canWrite && (
+            <BulkBar
+              pool={d.cards}
+              selected={props.selected}
+              onSelect={props.onSelect}
+              busy={props.busy}
+              onApprove={props.onApprove}
+              onReject={props.onReject}
+            />
+          )}
           <ol className="digest-list">
             {d.cards.map((g) => (
               <DigestCard key={g.id} {...props} goal={g} />
@@ -88,13 +91,15 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
         (props.openId === goal.id ? " open" : "")
       }
     >
-      <input
-        type="checkbox"
-        className="dc-check"
-        aria-label={t("goal.select", { title: goal.title })}
-        checked={picked}
-        onChange={(e) => pick(e.target.checked)}
-      />
+      {props.canWrite && (
+        <input
+          type="checkbox"
+          className="dc-check"
+          aria-label={t("goal.select", { title: goal.title })}
+          checked={picked}
+          onChange={(e) => pick(e.target.checked)}
+        />
+      )}
       <div className="dc-main">
         <button
           type="button"
@@ -142,7 +147,7 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
         <ProgressBar counts={goal.counts} />
       </div>
       <div className="dc-acts">
-        {canBulkApprove(goal) ? (
+        {props.canWrite && canBulkApprove(goal) ? (
           <Button
             className="small-button"
             disabled={props.busy}
@@ -159,14 +164,16 @@ function DigestCard(props: Omit<DigestProps, "goals"> & { goal: Goal }) {
             {t("goal.read")}
           </Button>
         )}
-        <Button
-          variant="danger"
-          className="small-button"
-          disabled={props.busy}
-          onClick={() => props.onReject([goal])}
-        >
-          {t("goal.reject")}
-        </Button>
+        {props.canWrite && (
+          <Button
+            variant="danger"
+            className="small-button"
+            disabled={props.busy}
+            onClick={() => props.onReject([goal])}
+          >
+            {t("goal.reject")}
+          </Button>
+        )}
       </div>
     </li>
   );

@@ -1,3 +1,4 @@
+import { membershipFor } from "../scope/selected-workspace.ts";
 // Check order step 6 for a scope: derive the chain from the one id given and check membership
 // in the same query. Unknown and not-a-member both answer 404, so existence is not revealed; so
 // does a project behind the agent's identity wall (D80).
@@ -33,7 +34,7 @@ export async function resolveScope(
       .from(workspaces)
       .innerJoin(
         members,
-        and(eq(members.workspaceId, workspaces.id), eq(members.userId, person)),
+        and(eq(members.workspaceId, workspaces.id), membershipFor(person)),
       )
       .where(
         and(eq(workspaces.id, ref.workspace_id), isNull(members.identityIds)),
@@ -54,7 +55,7 @@ export async function resolveScope(
         members,
         and(
           eq(members.workspaceId, projects.workspaceId),
-          eq(members.userId, person),
+          membershipFor(person),
         ),
       )
       .where(
@@ -87,7 +88,7 @@ export async function resolveScope(
         members,
         and(
           eq(members.workspaceId, projects.workspaceId),
-          eq(members.userId, person),
+          membershipFor(person),
         ),
       )
       .where(

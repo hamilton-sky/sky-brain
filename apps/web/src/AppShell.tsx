@@ -142,6 +142,9 @@ export function AppShell(props: {
   onPage: (page: Page) => void;
   /** Opens the brain view (D40); the header's brain is the way in once signed in. */
   onBrain?: () => void;
+  activeBrain?: string;
+  hasInvites?: boolean;
+  onChooseBrain?: () => void;
   /** The brain layer whose page is shown, if any, so the sidebar marks it (D41). */
   layer?: Part;
   children: ReactNode;
@@ -155,7 +158,8 @@ export function AppShell(props: {
     brain && layersOpen ? PAGES.filter((p) => p.id !== "board") : PAGES
   ).filter(
     (p) =>
-      p.id !== "team" || props.me?.workspaces.some((w) => w.role === "owner"),
+      (p.id !== "team" || props.me?.workspaces[0]?.role === "owner") &&
+      (p.id !== "schedules" || props.me?.workspaces[0]?.identity_ids === null),
   );
   const link = [...PAGES, SETTINGS].find((p) => p.id === props.page);
   const title = props.title ?? (link ? t(link.label) : "");
@@ -212,6 +216,27 @@ export function AppShell(props: {
             >
               <BrainMark />
             </button>
+          )}
+          {props.activeBrain !== undefined && (
+            <Button
+              variant="secondary"
+              className="active-brain"
+              aria-label={t(
+                props.hasInvites
+                  ? "chooseBrain.activeWithInvites"
+                  : "chooseBrain.active",
+                { name: props.activeBrain },
+              )}
+              aria-haspopup="dialog"
+              title={props.activeBrain}
+              onClick={props.onChooseBrain}
+            >
+              <span className="active-brain-name">{props.activeBrain}</span>
+              {props.hasInvites && (
+                <span className="brain-invite-dot" aria-hidden="true" />
+              )}
+              <span aria-hidden="true">⌄</span>
+            </Button>
           )}
           <span className="pf-toolbar-title">{props.me ? title : ""}</span>
           {props.me && (

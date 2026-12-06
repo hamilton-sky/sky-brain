@@ -19,19 +19,29 @@ import type { Project } from "@sky-brain/shared/projects";
 import type { Goal, Task } from "@sky-brain/shared/tasks";
 import type { GoalDocument } from "@sky-brain/shared/goal-docs";
 import type { PersonSettings } from "@sky-brain/shared/settings";
-import type { WorkspaceInvite } from "@sky-brain/shared/invites";
-export type { WorkspaceInvite } from "@sky-brain/shared/invites";
+import type {
+  ReceivedWorkspaceInvite,
+  WorkspaceInvite,
+  WorkspaceMember,
+} from "@sky-brain/shared/invites";
+export type {
+  ReceivedWorkspaceInvite,
+  WorkspaceInvite,
+  WorkspaceMember,
+} from "@sky-brain/shared/invites";
+
+export interface BrainWorkspace {
+  id: string;
+  name: string;
+  role: string;
+  identity_ids: string[] | null;
+}
 
 export interface Me {
   kind: "human" | "agent";
   email: string;
   user_id: string;
-  workspaces: {
-    id: string;
-    name: string;
-    role: string;
-    identity_ids: string[] | null;
-  }[];
+  workspaces: BrainWorkspace[];
   /** A person's own choices (D78); absent for an agent. */
   settings?: PersonSettings;
 }
@@ -66,18 +76,35 @@ export class ApiError extends Error {
   }
 }
 
+let activeWorkspaceId: string | undefined;
+
+/** Set before mounting any content that reads or writes the active brain. */
+export function setApiWorkspace(workspaceId: string): void {
+  activeWorkspaceId = workspaceId;
+}
+
+const ACCOUNT_OR_GLOBAL = /^\/api\/v1\/(?:me|book|push)(?:[/?]|$)/;
+
 export async function request<T>(
   method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<T> {
+  const headers = new Headers();
+  if (
+    activeWorkspaceId &&
+    path.startsWith("/api/v1/") &&
+    !ACCOUNT_OR_GLOBAL.test(path)
+  ) {
+    headers.set("x-sky-brain-workspace", activeWorkspaceId);
+  }
+  if (method !== "GET") headers.set("content-type", "application/json");
   const res = await fetch(path, {
     method,
     credentials: "same-origin",
     // Every write sends a JSON body, DELETE too: the server refuses a cookie write that is not
     // JSON (json_required), and an empty body has no content type at all.
-    headers:
-      method === "GET" ? undefined : { "content-type": "application/json" },
+    headers,
     body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
   });
   const text = await res.text();
@@ -107,12 +134,27 @@ export interface BookPage {
 
 export const api = {
   me: () => request<Me>("GET", "/api/v1/me"),
+  receivedInvites: () =>
+    request<{ invites: ReceivedWorkspaceInvite[] }>(
+      "GET",
+      "/api/v1/me/invites",
+    ).then((r) => r.invites),
+  acceptInvite: (id: string) =>
+    request<{ workspace_id: string }>(
+      "POST",
+      `/api/v1/me/invites/${encodeURIComponent(id)}/accept`,
+    ),
   saveSettings: (change: Partial<PersonSettings>) =>
     request<{ settings: PersonSettings }>(
       "PATCH",
       "/api/v1/me/settings",
       change,
     ).then((r) => r.settings),
+  members: (workspaceId: string) =>
+    request<{ members: WorkspaceMember[] }>(
+      "GET",
+      `/api/v1/members?workspace_id=${encodeURIComponent(workspaceId)}`,
+    ).then((r) => r.members),
   invites: (workspaceId: string) =>
     request<{ invites: WorkspaceInvite[] }>(
       "GET",

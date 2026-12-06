@@ -34,7 +34,7 @@ import {
   deleteComment,
   setResolved,
 } from "./comments.ts";
-import { listMemories, memoryWire, ownWorkspace } from "./memories.ts";
+import { listMemories, memoryWire, defaultWorkspace } from "./memories.ts";
 import { packetFor } from "./packet.ts";
 import { entryResponse, entryWireFor, versionWire } from "./wire.ts";
 
@@ -88,7 +88,7 @@ export function entryUseCases({
         refreshLater(
           semantic,
           db,
-          query.workspace_id ?? (await ownWorkspace(db, actor)),
+          query.workspace_id ?? (await defaultWorkspace(db, actor)),
         );
       }
       const render = await entryWireFor(
@@ -108,7 +108,8 @@ export function entryUseCases({
     /** The context packet for any question (BOOK.md 13), in the caller's own brain by default. */
     async context(ctx: CallContext, query: ContextQuery, t: Date) {
       const { actor } = ctx;
-      const workspaceId = query.workspace_id ?? (await ownWorkspace(db, actor));
+      const workspaceId =
+        query.workspace_id ?? (await defaultWorkspace(db, actor));
       const { vector, match } = await queryEmbedding(semantic, query.q);
       const context = await packetFor(
         db,

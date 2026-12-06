@@ -93,8 +93,9 @@ function KeeperCard(props: {
   timeZone: string;
   run: (p: Promise<KeepersView>) => void;
   jobs: KeeperGoalsState;
+  canWrite: boolean;
 }) {
-  const { k, timeZone, run, jobs } = props;
+  const { k, timeZone, run, jobs, canWrite } = props;
   const t = useT();
   const { language } = useLocale();
   const goal = jobs.standing[k.keeper];
@@ -114,12 +115,16 @@ function KeeperCard(props: {
         <Badge tone={STATE_TONE[state]}>{t(`keeperState.${state}`)}</Badge>
       </div>
       <p className="muted">{t(`keeper.${k.keeper}.job`)}</p>
-      <ViewSwitch
-        label={t("keepers.modeLabel", { name })}
-        views={MODES.map((m) => [m, t(`keepers.mode.${m}`)])}
-        value={k.mode}
-        onChange={(mode) => save({ mode })}
-      />
+      {canWrite ? (
+        <ViewSwitch
+          label={t("keepers.modeLabel", { name })}
+          views={MODES.map((m) => [m, t(`keepers.mode.${m}`)])}
+          value={k.mode}
+          onChange={(mode) => save({ mode })}
+        />
+      ) : (
+        <p>{t(`keepers.mode.${k.mode}`)}</p>
+      )}
       <p className="muted small">{t(`keepers.modeHint.${k.mode}`)}</p>
       {editing ? (
         <ScheduleEditor
@@ -139,10 +144,12 @@ function KeeperCard(props: {
               <Badge tone="warning">{t("keeperState.paused")}</Badge>
             )}
           </span>
-          <Button variant="quiet" onClick={() => setEditing(true)}>
-            {t("keepers.edit")}
-          </Button>
-          {k.mode !== "off" && (
+          {canWrite && (
+            <Button variant="quiet" onClick={() => setEditing(true)}>
+              {t("keepers.edit")}
+            </Button>
+          )}
+          {canWrite && k.mode !== "off" && (
             <Button variant="quiet" onClick={() => save({ paused: !k.paused })}>
               {t(k.paused ? "keepers.resume" : "keepers.pause")}
             </Button>
@@ -173,23 +180,35 @@ function KeeperCard(props: {
       {k.waiting.map((job) => (
         <div key={job.task_id} className="row waiting-job">
           <span dir="auto">{job.title}</span>
-          <Button onClick={() => run(keepersApi.approve(job.task_id))}>
-            {t("keepers.approve")}
-          </Button>
-          <Button
-            variant="quiet"
-            onClick={() => run(keepersApi.skip(job.task_id))}
-          >
-            {t("keepers.skip")}
-          </Button>
+          {canWrite && (
+            <>
+              <Button onClick={() => run(keepersApi.approve(job.task_id))}>
+                {t("keepers.approve")}
+              </Button>
+              <Button
+                variant="quiet"
+                onClick={() => run(keepersApi.skip(job.task_id))}
+              >
+                {t("keepers.skip")}
+              </Button>
+            </>
+          )}
         </div>
       ))}
     </Card>
   );
 }
 
-export function Schedules({ goal }: { goal?: string | undefined }) {
-  const jobs = useKeeperGoals(goal);
+export function Schedules({
+  goal,
+  onOpened,
+  canWrite,
+}: {
+  goal?: string;
+  onOpened: () => void;
+  canWrite: boolean;
+}) {
+  const jobs = useKeeperGoals(goal, onOpened);
   const { reload } = jobs;
   const [view, setView] = useState<KeepersView | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -214,10 +233,12 @@ export function Schedules({ goal }: { goal?: string | undefined }) {
       keepersApi
         .view()
         .then((v) =>
-          zone && v.time_zone !== zone ? keepersApi.timeZone(zone) : v,
+          canWrite && zone && v.time_zone !== zone
+            ? keepersApi.timeZone(zone)
+            : v,
         ),
     );
-  }, [run]);
+  }, [canWrite, run]);
 
   if (!view) {
     return error != null ? (
@@ -237,9 +258,10 @@ export function Schedules({ goal }: { goal?: string | undefined }) {
           timeZone={view.time_zone}
           run={run}
           jobs={jobs}
+          canWrite={canWrite}
         />
       ))}
-      <KeeperJobsDialog state={jobs} />
+      <KeeperJobsDialog state={jobs} canWrite={canWrite} />
     </div>
   );
 }
