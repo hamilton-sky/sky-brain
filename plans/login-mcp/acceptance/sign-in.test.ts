@@ -164,70 +164,56 @@ describe("two people stay walled off", () => {
   });
 });
 
-describe("invites are accepted at sign-in", () => {
-  // - [ ] A person with a pending row in `invites` (matched on their Perminister email, any case) gets, at sign-in, a `members` row with the
-  //       invite's role in that workspace, and the invite's `accepted_at` is set. This holds for a
-  //       first sign-in and for a person who already had an account when the invite was made.
-  it("a pending invite is accepted at a first sign-in, with the invite's role", async () => {
-    const server = await ctx.server();
-    const inv = await invitedWorkspace(ctx.db, EVE.email!, "editor");
-    await signIn(server, EVE);
-    const id = await userIdOf(ctx.db, EVE.email!);
-    const rows = await membershipsOf(ctx.db, id);
-    expect(rows.find((r) => r.workspaceId === inv.workspaceId)?.role).toBe("editor");
-    expect(rows.filter((r) => r.role === "owner")).toHaveLength(1);
-    expect((await inviteRow(ctx.db, inv.inviteId)).acceptedAt).toBeInstanceOf(Date);
-  });
+describe("verified recipients explicitly accept workspace invitations", () => {
+  const accept = (browser: Awaited<ReturnType<typeof signIn>>["browser"], invitationId: string) =>
+    browser.request(`/api/v1/me/invites/${invitationId}/accept`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
 
-  // Edge: "Invite made after the person already has an account | Accepted at their next sign-in"
-  it("an invite made after the person already had an account is accepted at the next sign-in", async () => {
+  it.each([
+    { who: EVE, address: EVE.email!, role: "editor" },
+    { who: FRED, address: FRED.email!, role: "viewer", existing: true },
+    { who: INVITE_CASE, address: INVITE_CASE.email!.toUpperCase(), role: "editor" },
+    { who: INVITE_UPPER, address: INVITE_UPPER.email!.toLowerCase(), role: "viewer" },
+  ] as const)("lists a pending $role invitation for $address until acceptance", async ({ who, address, role, ...options }) => {
     const server = await ctx.server();
-    await signIn(server, FRED);
-    const id = await userIdOf(ctx.db, FRED.email!);
-    const inv = await invitedWorkspace(ctx.db, FRED.email!, "viewer");
+    const originalSession = "existing" in options ? await signIn(server, who) : undefined;
+    const inv = await invitedWorkspace(ctx.db, address, role);
+    const { browser } = originalSession ?? await signIn(server, who);
+    const id = await userIdOf(ctx.db, who.email!);
+    const before = await membershipsOf(ctx.db, id);
+    expect(before).toHaveLength(1);
+    expect(before[0]!.role).toBe("owner");
     expect((await inviteRow(ctx.db, inv.inviteId)).acceptedAt).toBeNull();
-    await signIn(server, FRED);
+
+    const pending = await browser.request("/api/v1/me/invites");
+    expect(pending.status).toBe(200);
+    expect(pending.body.invites).toMatchObject([{ id: inv.inviteId, workspace_id: inv.workspaceId, role }]);
+    const accepted = await accept(browser, inv.inviteId);
+    expect(accepted.status).toBe(200);
+    expect(accepted.body).toEqual({ workspace_id: inv.workspaceId });
+    expect((await browser.request("/api/v1/me/invites")).body.invites).toEqual([]);
     const rows = await membershipsOf(ctx.db, id);
-    expect(rows.find((r) => r.workspaceId === inv.workspaceId)?.role).toBe("viewer");
-    expect(rows.filter((r) => r.role === "owner")).toHaveLength(1);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((r) => r.workspaceId === inv.workspaceId)?.role).toBe(role);
     expect((await inviteRow(ctx.db, inv.inviteId)).acceptedAt).toBeInstanceOf(Date);
   });
 
-  // Edge: "Email in another case (`Ann@X.com` vs `ann@x.com`) in Perminister or an invite | Matches"
-  it("an invite whose email is in upper case is accepted for the lower-case Perminister email", async () => {
-    const server = await ctx.server();
-    const inv = await invitedWorkspace(ctx.db, INVITE_CASE.email!.toUpperCase(), "editor");
-    await signIn(server, INVITE_CASE);
-    const id = await userIdOf(ctx.db, INVITE_CASE.email!);
-    const rows = await membershipsOf(ctx.db, id);
-    expect(rows.find((r) => r.workspaceId === inv.workspaceId)?.role).toBe("editor");
-    expect((await inviteRow(ctx.db, inv.inviteId)).acceptedAt).toBeInstanceOf(Date);
-  });
-
-  it("a lower-case invite is accepted for an upper-case Perminister email", async () => {
-    const server = await ctx.server();
-    const inv = await invitedWorkspace(ctx.db, INVITE_UPPER.email!.toLowerCase(), "viewer");
-    await signIn(server, INVITE_UPPER);
-    const id = await userIdOf(ctx.db, INVITE_UPPER.email!);
-    const rows = await membershipsOf(ctx.db, id);
-    expect(rows.find((r) => r.workspaceId === inv.workspaceId)?.role).toBe("viewer");
-    expect((await inviteRow(ctx.db, inv.inviteId)).acceptedAt).toBeInstanceOf(Date);
-  });
-
-  // - [ ] `whoami` over `/mcp` with that token returns ... every workspace they are a member of
-  //       (their own and those they were invited to) and no other
-  // Edge: "A person in several workspaces | `whoami` lists all of them"
-  it("whoami lists the own workspace and the invited one, with the invite's role, and no other", async () => {
+  it("whoami lists the brain the verified recipient selects during consent", async () => {
     const server = await ctx.server();
     const inv = await invitedWorkspace(ctx.db, GINA.email!, "editor");
-    const { whoami } = await callWhoami(server, (await connect(server, GINA)).access_token);
+    const { browser } = await signIn(server, GINA);
+    const token = (await connect(server, GINA)).access_token;
+    const before = await callWhoami(server, token);
+    expect(before.whoami.workspaces).toHaveLength(1);
+    expect((await accept(browser, inv.inviteId)).status).toBe(200);
+    expect((await callWhoami(server, token)).whoami.workspaces).toEqual(before.whoami.workspaces);
+    const shared = await connect(server, GINA, { workspaceId: inv.workspaceId });
+    const { whoami } = await callWhoami(server, shared.access_token);
     expect(whoami.email).toBe(GINA.email);
-    const byRole = whoami.workspaces.map((w) => w.role).sort();
-    expect(byRole).toEqual(["editor", "owner"]);
-    expect(whoami.workspaces.find((w) => w.role === "editor")?.id).toBe(inv.workspaceId);
-    const id = await userIdOf(ctx.db, GINA.email!);
-    const memberIds = (await membershipsOf(ctx.db, id)).map((r) => r.workspaceId).sort();
-    expect(whoami.workspaces.map((w) => w.id).sort()).toEqual(memberIds);
+    expect(whoami.workspaces).toMatchObject([{ id: inv.workspaceId, role: "editor" }]);
   });
 });
 

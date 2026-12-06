@@ -12,8 +12,10 @@ import {
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import {
+  acceptReceivedInvite,
   createInvite,
   listInvites,
+  listReceivedInvites,
   pendingInviteForOwner,
   recordInviteEmailSent,
   revokeInvite,
@@ -121,5 +123,32 @@ export function invitesRouter(options: {
         ),
       );
   });
+  return router;
+}
+
+export function receivedInvitesRouter(options: {
+  db: Db;
+  limiter: RateLimiter;
+  now: () => Date;
+}): Router {
+  const router = express.Router();
+  router.get("/", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    res.json(await listReceivedInvites(options.db, callContextOf(req)));
+  });
+  router.post(
+    "/:id/accept",
+    boardWriteLimit(options.limiter),
+    async (req, res) => {
+      res.json(
+        await acceptReceivedInvite(
+          options.db,
+          callContextOf(req),
+          req.params.id,
+          options.now(),
+        ),
+      );
+    },
+  );
   return router;
 }

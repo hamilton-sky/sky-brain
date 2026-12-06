@@ -1,10 +1,9 @@
-// What a sign-in gives (spec.md Decisions -> When the own workspace and invites are applied):
-// an own workspace when the person belongs to none, then every pending invite for their email.
+// Sign-in creates a personal workspace when the person has no memberships.
 // Runs as Better Auth's `databaseHooks.session.create.after`, so on every sign-in. The user id
 // and email come from the session row and the `user` table, never from the request.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Db } from "@sky-brain/db/client";
-import { invites, members, user, workspaces } from "@sky-brain/db/schema";
+import { members, user, workspaces } from "@sky-brain/db/schema";
 import { createDefaultMemories } from "@sky-brain/memory/memories";
 
 export async function onSignIn(
@@ -33,28 +32,6 @@ export async function onSignIn(
         .values({ workspaceId: ws!.id, userId: who.userId, role: "owner" });
       // About me, the default Inbox and the first part of Long-term memory (MEMORY-SCHEMA.md § 9).
       await createDefaultMemories(tx, ws!.id);
-    }
-
-    const accepted = await tx
-      .update(invites)
-      .set({ acceptedAt: new Date() })
-      .where(
-        and(
-          sql`lower(${invites.email}) = ${email}`,
-          isNull(invites.acceptedAt),
-          isNull(invites.revokedAt),
-        ),
-      )
-      .returning({
-        workspaceId: invites.workspaceId,
-        role: invites.role,
-        identityIds: invites.identityIds,
-      });
-    for (const invite of accepted) {
-      await tx
-        .insert(members)
-        .values({ ...invite, userId: who.userId })
-        .onConflictDoNothing();
     }
   });
 }

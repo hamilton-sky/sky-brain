@@ -58,8 +58,7 @@ it.each([1, 2])(
       expect(notebook.status).toBe(201);
       notebooks.push(notebook.body.memory.id);
     }
-    // Grant the role and identities from the pending invitation that the transaction actually accepted.
-    // Make a second sign-in safe to retry.
+    // Grant the role and identities from the invitation after explicit acceptance.
     const invitation = await owner.post("/api/v1/invites", {
       workspace_id: workspaceId,
       email: account.email,
@@ -67,8 +66,17 @@ it.each([1, 2])(
       identity_ids: identityIds,
     });
     expect(invitation.status).toBe(201);
-    await signInAndGetToken(auth, { account });
-    const { accessToken } = await signInAndGetToken(auth, { account });
+    const { browser } = await signInAndGetToken(auth, { account });
+    const accepted = await browser.request(`/api/v1/me/invites/${invitation.body.invite.id}/accept`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(accepted.status).toBe(200);
+    const { accessToken } = await signInAndGetToken(auth, {
+      account,
+      chooseWorkspace: async () => workspaceId,
+    });
     const me = await callWhoami(auth, accessToken);
     const shared = me.workspaces.filter(
       (workspace) => workspace.id === workspaceId,

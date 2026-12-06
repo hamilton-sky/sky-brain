@@ -49,7 +49,7 @@ export function inviteEmailSenderFromEnv(
       "",
       `To join, sign in with this email address: ${message.to}`,
       message.signInUrl,
-      "If you are already signed in to Sky-Brain, sign out first, then sign in with this email.",
+      "Choose the invited workspace and accept the invitation to join.",
       "",
       "If you were not expecting this invitation, you can ignore this email.",
     ].join("\n");
@@ -58,7 +58,7 @@ export function inviteEmailSenderFromEnv(
       `<p>${escapeHtml(scope)}</p>`,
       `<p>To join, sign in with this email address: <strong>${escapeHtml(message.to)}</strong>.</p>`,
       `<p><a href="${escapeHtml(message.signInUrl)}">Sign in to Sky-Brain</a></p>`,
-      "<p>If you are already signed in to Sky-Brain, sign out first, then sign in with this email.</p>",
+      "<p>Choose the invited workspace and accept the invitation to join.</p>",
       "<p>If you were not expecting this invitation, you can ignore this email.</p>",
     ].join("\n");
     let response: Response;

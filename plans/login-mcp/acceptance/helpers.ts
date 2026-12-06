@@ -289,7 +289,7 @@ export interface CodeResult {
 export async function getCode(
   server: AuthServer,
   who: PerministerAccount,
-  opts: { clientId?: string; redirectUri?: string; browser?: Browser } = {},
+  opts: { clientId?: string; redirectUri?: string; browser?: Browser; workspaceId?: string } = {},
 ): Promise<CodeResult> {
   const b = opts.browser ?? server.browser();
   const { verifier, challenge } = pkce();
@@ -305,10 +305,10 @@ export async function getCode(
   const cb = await perministerSignIn(server, b, who, queryOf(toSignIn));
   let redirect = pathOf(server, cb.next);
   if (redirect.startsWith("/consent")) {
-    const consent = await b.request(
-      "/api/auth/oauth2/consent",
-      jsonInit({ accept: true, oauth_query: queryOf(redirect) }),
-    );
+    const init = jsonInit({ accept: true, oauth_query: queryOf(redirect) });
+    const headers = new Headers(init.headers);
+    if (opts.workspaceId) headers.set("x-sky-brain-consent-workspace", opts.workspaceId);
+    const consent = await b.request("/api/auth/oauth2/consent", { ...init, headers });
     redirect = pathOf(server, consent.next);
   }
   expect(redirect.startsWith(redirectUri + "?")).toBe(true);
@@ -346,7 +346,7 @@ export interface Tokens {
 export async function connect(
   server: AuthServer,
   who: PerministerAccount,
-  opts: { clientId?: string; redirectUri?: string } = {},
+  opts: { clientId?: string; redirectUri?: string; workspaceId?: string } = {},
 ): Promise<Tokens> {
   const c = await getCode(server, who, opts);
   const res = await tokenRequest(server, codeGrant(c));

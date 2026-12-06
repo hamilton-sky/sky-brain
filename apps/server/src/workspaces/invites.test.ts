@@ -1,8 +1,8 @@
 // Workspace invites: only owners manage them, other workspaces stay hidden, and cancelled
-// invitations cannot grant access at sign-in.
+// invitations cannot be accepted.
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditLog, members } from "@sky-brain/db/schema";
+import { auditLog, hats, members, user } from "@sky-brain/db/schema";
 import type { InviteEmail } from "../email/invite-email.ts";
 import {
   closeTestDb,
@@ -103,6 +103,95 @@ describe("workspace invites", () => {
     });
     expect(reopened.status).toBe(201);
     expect(reopened.body.invite.role).toBe("viewer");
+  });
+
+  it("shows identity and inviter details only to the verified recipient", async () => {
+    await db.insert(user).values([
+      { id: "ann", name: "Ann", email: "ann@example.com", emailVerified: true },
+      {
+        id: "invited",
+        name: "Invited",
+        email: "Invited@example.com",
+        emailVerified: true,
+      },
+      {
+        id: "unverified",
+        name: "Unverified",
+        email: "invited@example.com",
+        emailVerified: false,
+      },
+    ]);
+    const [identity] = await db
+      .insert(hats)
+      .values({ workspaceId, name: "Shared work", slug: "shared-work" })
+      .returning();
+    const created = await server.as(human("ann")).post("/api/v1/invites", {
+      workspace_id: workspaceId,
+      email: "invited@example.com",
+      role: "viewer",
+      identity_ids: [identity!.id],
+    });
+    expect(created.status).toBe(201);
+    const id = created.body.invite.id;
+    const listPath = "/api/v1/me/invites";
+    const acceptPath = `${listPath}/${id}/accept`;
+    const recipient = server.as(human("invited"));
+    const agent = server.as({
+      kind: "agent",
+      agent_id: "helper",
+      on_behalf_of: "invited",
+    });
+    for (const other of [
+      server.as(human("ann")),
+      server.as(human("unverified")),
+    ]) {
+      expect((await other.get(listPath)).body.invites).toEqual([]);
+      expect((await other.post(acceptPath, {})).status).toBe(404);
+    }
+    expect((await agent.get(listPath)).status).toBe(403);
+    expect((await agent.post(acceptPath, {})).status).toBe(403);
+
+    expect((await recipient.get(listPath)).body.invites).toMatchObject([
+      {
+        id,
+        workspace_id: workspaceId,
+        workspace_name: "Shared",
+        inviter_name: "Ann",
+        identity_names: ["Shared work"],
+      },
+    ]);
+    const owner = server.as(human("ann"));
+    expect((await owner.post(`/api/v1/invites/${id}/revoke`, {})).status).toBe(
+      200,
+    );
+    expect((await recipient.get(listPath)).body.invites).toEqual([]);
+    expect((await recipient.post(acceptPath, {})).status).toBe(409);
+
+    const reissued = await owner.post("/api/v1/invites", {
+      workspace_id: workspaceId,
+      email: "invited@example.com",
+      role: "viewer",
+      identity_ids: [identity!.id],
+    });
+    expect(reissued.status).toBe(201);
+    expect(reissued.body.invite.id).not.toBe(id);
+    expect((await recipient.post(acceptPath, {})).status).toBe(404);
+    const reissuedPath = `${listPath}/${reissued.body.invite.id}/accept`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await recipient.post(reissuedPath, {})).toMatchObject({
+        status: 200,
+        body: { workspace_id: workspaceId },
+      });
+    }
+    const [membership] = await db
+      .select()
+      .from(members)
+      .where(eq(members.userId, "invited"));
+    expect(membership).toMatchObject({
+      workspaceId,
+      role: "viewer",
+      identityIds: [identity!.id],
+    });
   });
 
   it("emails a created invite and lets the owner retry delivery", async () => {

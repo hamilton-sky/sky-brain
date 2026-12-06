@@ -168,7 +168,7 @@ describe("mcp", () => {
     expect(me.user_id).toBe(good.sub);
   });
 
-  it("mcp: whoami lists every workspace of the caller and no other", async () => {
+  it("mcp: whoami lists only the workspace authorized by the caller", async () => {
     const owner = {
       subjectId: "subject-owner",
       email: "owner@example.test",
@@ -194,17 +194,30 @@ describe("mcp", () => {
         name: "Shared",
       })
       .returning({ id: hats.id });
-    await db.insert(invites).values({
-      workspaceId: ownerWs!.id,
-      email: editor.email,
-      role: "editor",
-      invitedBy: ownerId,
-      identityIds: [identity!.id],
-    });
-
-    // The invite is accepted at the editor's sign-in (ticket 03).
-    const editorToken = (await signInAndGetToken(server, { account: editor }))
-      .accessToken;
+    const [invite] = await db
+      .insert(invites)
+      .values({
+        workspaceId: ownerWs!.id,
+        email: editor.email,
+        role: "editor",
+        invitedBy: ownerId,
+        identityIds: [identity!.id],
+      })
+      .returning();
+    const { accessToken: editorToken, browser } = await signInAndGetToken(
+      server,
+      { account: editor },
+    );
+    expect((await callWhoami(server, editorToken)).workspaces).toHaveLength(1);
+    const accepted = await browser.request(
+      `/api/v1/me/invites/${invite!.id}/accept`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      },
+    );
+    expect(accepted.status).toBe(200);
     const thirdToken = (await signInAndGetToken(server, { account: third }))
       .accessToken;
 
@@ -216,15 +229,26 @@ describe("mcp", () => {
 
     const e = await callWhoami(server, editorToken);
     expect(e.email).toBe(editor.email);
-    expect(e.workspaces).toHaveLength(2);
-    const editorOwn = e.workspaces.find((w) => w.role === "owner");
-    expect(editorOwn).toMatchObject({ name: editor.email, identity_ids: null });
-    expect(e.workspaces).toContainEqual({
-      id: ownerWs!.id,
-      name: owner.email,
-      role: "editor",
-      identity_ids: [identity!.id],
+    expect(e.workspaces).toHaveLength(1);
+    const editorOwn = e.workspaces[0];
+    expect(editorOwn).toMatchObject({
+      name: editor.email,
+      role: "owner",
+      identity_ids: null,
     });
+
+    const { accessToken: sharedToken } = await signInAndGetToken(server, {
+      account: editor,
+      chooseWorkspace: async () => ownerWs!.id,
+    });
+    expect((await callWhoami(server, sharedToken)).workspaces).toEqual([
+      {
+        id: ownerWs!.id,
+        name: owner.email,
+        role: "editor",
+        identity_ids: [identity!.id],
+      },
+    ]);
 
     const t = await callWhoami(server, thirdToken);
     expect(t.email).toBe(third.email);

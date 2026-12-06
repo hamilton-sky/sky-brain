@@ -36,3 +36,9 @@ export interface WorkspaceInvite {
   created_at: string;
   email_sent_at: string | null;
 }
+
+export interface ReceivedWorkspaceInvite extends WorkspaceInvite {
+  workspace_name: string;
+  inviter_name: string | null;
+  identity_names: string[] | null;
+}

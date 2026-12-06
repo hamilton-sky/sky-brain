@@ -51,6 +51,7 @@ describe("Resend invitation email", () => {
       text: expect.stringContaining(message.signInUrl),
     });
     expect(payload.html).not.toContain("<Project & People>");
+    expect(payload.text).toContain("accept the invitation to join");
   });
 
   it("returns a safe error for provider rejection and network failure", async () => {

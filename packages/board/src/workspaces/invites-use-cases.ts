@@ -1,5 +1,7 @@
-// Workspace invitations: only a human owner can create, list or revoke them.
+// Workspace invitation management for owners and verified recipients.
+import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
 import { personFor } from "@sky-brain/kernel/policy/policy";
@@ -10,6 +12,7 @@ import type { Db } from "@sky-brain/db/client";
 import { hats, invites, members, user, workspaces } from "@sky-brain/db/schema";
 import type {
   InviteCreateRequest,
+  ReceivedWorkspaceInvite,
   WorkspaceInvite,
 } from "@sky-brain/shared/invites";
 import { IdSchema } from "@sky-brain/shared/scope";
@@ -152,6 +155,8 @@ export async function createInvite(
       ? await tx
           .update(invites)
           .set({
+            // Reissuing creates a new ID so a stale acceptance cannot accept changed terms.
+            id: randomUUID(),
             email: body.email,
             role: body.role,
             identityIds,
@@ -317,5 +322,145 @@ export async function revokeInvite(
       details: { ...who.details },
     });
     return { invite: wire(revoked!), state: "cancelled" };
+  });
+}
+
+export async function listReceivedInvites(
+  db: Db,
+  ctx: CallContext,
+): Promise<{ invites: ReceivedWorkspaceInvite[] }> {
+  const recipient = personOf(personFor(ctx.actor, "invite"));
+  const inviter = alias(user, "inviter");
+  const rows = await db
+    .select({
+      invite: invites,
+      workspaceName: workspaces.name,
+      inviterName: inviter.name,
+    })
+    .from(invites)
+    .innerJoin(
+      user,
+      and(
+        eq(user.id, recipient),
+        eq(user.emailVerified, true),
+        sql`lower(${invites.email}) = lower(${user.email})`,
+      ),
+    )
+    .innerJoin(workspaces, eq(workspaces.id, invites.workspaceId))
+    .leftJoin(inviter, eq(inviter.id, invites.invitedBy))
+    .where(and(isNull(invites.acceptedAt), isNull(invites.revokedAt)))
+    .orderBy(invites.createdAt, invites.id);
+
+  const identityIds = rows.flatMap(({ invite }) => invite.identityIds ?? []);
+  const identities = identityIds.length
+    ? await db
+        .select({ id: hats.id, workspaceId: hats.workspaceId, name: hats.name })
+        .from(hats)
+        .where(inArray(hats.id, identityIds))
+    : [];
+  const identityById = new Map(
+    identities.map((identity) => [identity.id, identity]),
+  );
+  return {
+    invites: rows.map(({ invite, workspaceName, inviterName }) => ({
+      ...wire(invite),
+      workspace_name: workspaceName,
+      inviter_name: inviterName,
+      identity_names:
+        invite.identityIds?.flatMap((id) => {
+          const identity = identityById.get(id);
+          return identity?.workspaceId === invite.workspaceId
+            ? [identity.name]
+            : [];
+        }) ?? null,
+    })),
+  };
+}
+
+export async function acceptReceivedInvite(
+  db: Db,
+  ctx: CallContext,
+  rawId: unknown,
+  now: Date,
+): Promise<{ workspace_id: string }> {
+  const recipient = personOf(personFor(ctx.actor, "invite"));
+  const parsed = IdSchema.safeParse(rawId);
+  if (!parsed.success)
+    throw new HttpError(404, "not_found", "No such invitation.");
+
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({ email: sql<string>`lower(${user.email})` })
+      .from(user)
+      .where(and(eq(user.id, recipient), eq(user.emailVerified, true)))
+      .for("share");
+    if (!account) throw new HttpError(404, "not_found", "No such invitation.");
+
+    // Serialize accepting and revoking, including simultaneous accepts of the same invite.
+    const [invite] = await tx
+      .select()
+      .from(invites)
+      .where(
+        and(
+          eq(invites.id, parsed.data),
+          sql`lower(${invites.email}) = ${account.email}`,
+        ),
+      )
+      .for("update");
+    if (!invite) throw new HttpError(404, "not_found", "No such invitation.");
+    if (invite.revokedAt) {
+      throw new HttpError(
+        409,
+        "invite_not_pending",
+        "This invitation is no longer pending.",
+      );
+    }
+
+    const result = { workspace_id: invite.workspaceId };
+    if (invite.acceptedAt) {
+      // A retry succeeds only while the caller still has the membership.
+      const [existing] = await tx
+        .select({ userId: members.userId })
+        .from(members)
+        .where(
+          and(
+            eq(members.workspaceId, invite.workspaceId),
+            eq(members.userId, recipient),
+          ),
+        );
+      if (existing) return result;
+      throw new HttpError(
+        409,
+        "invite_not_pending",
+        "This invitation is no longer pending.",
+      );
+    }
+
+    await tx
+      .insert(members)
+      .values({
+        workspaceId: invite.workspaceId,
+        userId: recipient,
+        role: invite.role,
+        identityIds: invite.identityIds,
+      })
+      .onConflictDoNothing();
+    await tx
+      .update(invites)
+      .set({ acceptedAt: now })
+      .where(eq(invites.id, invite.id));
+    const who = auditActor(ctx.actor);
+    await writeAudit(tx, {
+      workspaceId: invite.workspaceId,
+      actor: who.actor,
+      action: "invite.accept",
+      targetId: invite.id,
+      details: {
+        ...who.details,
+        role: invite.role,
+        identity_ids: invite.identityIds,
+      },
+    });
+    return result;
   });
 }
