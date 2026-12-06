@@ -22,7 +22,10 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 3. Send the person the **link** from the reply (`approval.url`, also in `next_step`) **in the
    same reply where you asked**, and ask them to open it. Say what they will see and that it
    expires in 60 minutes. A request the person never sees is never approved.
-4. When they say they are done, call `approval_status { id }`. Do not poll in a loop.
+4. Keep using tools while they review. Your next successful call in the same app, role and
+   identity can include an `approval_notices` text block with the request ID and overall status.
+   Use `approval_status { id }` when you need item details, then call
+   `ack_approval_notice { request_id }` once you have seen the decision.
 5. Keep working meanwhile; asking never blocks you. Before you claim a task or report one, check
    what the person answered. Lost the id (a new chat, say)? `list_approvals` lists every request
    of the last 24 hours (`hours` up to 168) with its status and each item's `outcome`; find yours
@@ -62,5 +65,7 @@ requests. Batch items into one request instead of asking one by one.
 - **request_approval** · writes · `items[]` (1 to 20, `{kind: goal | entry, id}`), `reason` (one
   line) → the request with `id`, `status: pending` and `approval.url`.
 - **approval_status** · read-only · `id` → the request and its status.
+- **ack_approval_notice** · writes · `request_id` → acknowledges the notice in its original
+  role and identity. Safe to repeat after reconnecting.
 - **list_approvals** · read-only · `hours?` (1 to 168, default 24) → every request of that window,
   newest first, any status, each with `url`.

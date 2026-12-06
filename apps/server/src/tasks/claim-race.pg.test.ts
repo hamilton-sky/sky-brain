@@ -2,17 +2,18 @@
 // transaction at a time, so `pnpm test` cannot interleave claims; this file runs only with
 // `pnpm test:pg` against TEST_DATABASE_URL. Each case seeds its own workspace, so the file can
 // run again on the same database.
-import { inArray } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { closeDb, createPostgresDb, type Db } from "@sky-brain/db/client";
+import { hats, invites, members, tasks } from "@sky-brain/db/schema";
+import { expectOneClaim, world } from "../run-tokens/tests/fixture.ts";
 import {
-  closeDb,
-  createPostgresDb,
-  migrateDb,
-  type Db,
-} from "@sky-brain/db/client";
-import { tasks } from "@sky-brain/db/schema";
-import { expectError, world } from "../run-tokens/tests/fixture.ts";
-import { startTestServer, type TestServer } from "../testing/harness.ts";
+  seedWorkspace,
+  startTestServer,
+  type TestServer,
+} from "../testing/harness.ts";
+import { onSignIn } from "../auth/on-sign-in.ts";
 import { seedGoal, seedTask } from "../testing/task-seeds.ts";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -25,16 +26,23 @@ if (!url) {
 
 let db: Db;
 let server: TestServer;
+let acceptingDb: Db;
+let cancellingDb: Db;
+let cancellationServer: TestServer;
 
 beforeAll(async () => {
   db = createPostgresDb(url);
-  await migrateDb(db);
   server = await startTestServer({ db });
+  acceptingDb = createPostgresDb(url, { max: 1 });
+  cancellingDb = createPostgresDb(url, { max: 1 });
+  cancellationServer = await startTestServer({ db: cancellingDb });
 });
 
 afterAll(async () => {
-  if (server) await server.close();
-  if (db) await closeDb(db);
+  await Promise.all([server?.close(), cancellationServer?.close()]);
+  await Promise.all(
+    [db, acceptingDb, cancellingDb].filter(Boolean).map(closeDb),
+  );
 });
 
 const agent = (person: string, id: string) =>
@@ -69,10 +77,7 @@ describe("claims on a real Postgres", () => {
         agent(w.editor, `racer-${i}`).post(`/api/v1/tasks/${t.id}/claim`, {}),
       ),
     );
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-    const lost = results.filter((r) => r.status !== 200);
-    expect(lost).toHaveLength(19);
-    for (const r of lost) expectError(r, 409, "already_claimed");
+    expectOneClaim(results, 19, "already_claimed");
     expect(await statuses([t.id])).toEqual([
       { status: "in_progress", claimSeq: 1 },
     ]);
@@ -91,10 +96,7 @@ describe("claims on a real Postgres", () => {
         agent(w.editor, `overlap-${i}`).post(`/api/v1/tasks/${id}/claim`, {}),
       ),
     );
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-    const lost = results.filter((r) => r.status !== 200);
-    expect(lost).toHaveLength(9);
-    for (const r of lost) expectError(r, 409, "files_busy");
+    expectOneClaim(results, 9, "files_busy");
     const rows = await statuses(ids);
     expect(rows.filter((r) => r.status === "in_progress")).toHaveLength(1);
     expect(rows.filter((r) => r.status === "pending")).toHaveLength(9);
@@ -116,3 +118,111 @@ describe("claims on a real Postgres", () => {
     expect(rows.every((r) => r.status === "in_progress")).toBe(true);
   });
 });
+
+async function backendPid(connection: Db): Promise<number> {
+  const [row] = await connection
+    .select({ pid: sql<number>`pg_backend_pid()` })
+    .from(sql`(select 1) as connection`);
+  return row!.pid;
+}
+
+async function waitForRowLock(pid: number) {
+  await expect
+    .poll(
+      async () => {
+        const rows = await db
+          .select({ pid: sql<number>`pid` })
+          .from(sql`pg_stat_activity`)
+          .where(sql`pid = ${pid} and wait_event_type = 'Lock'`);
+        return rows.length;
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(1);
+}
+
+it.each(["accept", "cancel"] as const)(
+  "%s wins the pending invitation on separate connections",
+  async (first) => {
+    const owner = randomUUID();
+    const who = { userId: randomUUID(), email: `${randomUUID()}@example.test` };
+    await onSignIn(acceptingDb, who);
+    const { id: workspaceId } = await seedWorkspace(db, {
+      name: "Shared invitations",
+      members: [{ userId: owner, role: "owner" }],
+    });
+    const [identity] = await db
+      .insert(hats)
+      .values({
+        workspaceId,
+        name: "Team",
+        slug: "team",
+      })
+      .returning({ id: hats.id });
+    const [invite] = await db
+      .insert(invites)
+      .values({
+        workspaceId,
+        email: who.email,
+        invitedBy: owner,
+        role: "editor",
+      })
+      .returning();
+    const accept = () => onSignIn(acceptingDb, who);
+    const cancel = () =>
+      cancellationServer
+        .as({ kind: "human", user_id: owner })
+        .post(`/api/v1/invites/${invite!.id}/revoke`, {});
+    const acceptPid = await backendPid(acceptingDb);
+    const cancelPid = await backendPid(cancellingDb);
+    let signIn: ReturnType<typeof accept> | undefined;
+    let cancellation: ReturnType<typeof cancel> | undefined;
+    const start = {
+      accept: () => {
+        signIn = accept();
+      },
+      cancel: () => {
+        cancellation = cancel();
+      },
+    };
+    const pids = { accept: acceptPid, cancel: cancelPid };
+
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(invites)
+          .set({ role: "viewer", identityIds: [identity!.id] })
+          .where(eq(invites.id, invite!.id));
+        start[first]();
+        await waitForRowLock(pids[first]);
+        const second = first === "accept" ? "cancel" : "accept";
+        start[second]();
+        await waitForRowLock(pids[second]);
+      });
+    } finally {
+      await Promise.allSettled([signIn, cancellation]);
+    }
+
+    await signIn;
+    const result = await cancellation!;
+    expect(result.status).toBe(200);
+    expect(result.body.state).toBe(
+      first === "accept" ? "accepted" : "cancelled",
+    );
+    await accept();
+    const granted = await db
+      .select({ role: members.role, identityIds: members.identityIds })
+      .from(members)
+      .where(
+        and(
+          eq(members.workspaceId, workspaceId),
+          eq(members.userId, who.userId),
+        ),
+      );
+    expect(granted).toEqual(
+      first === "accept"
+        ? [{ role: "viewer", identityIds: [identity!.id] }]
+        : [],
+    );
+  },
+);

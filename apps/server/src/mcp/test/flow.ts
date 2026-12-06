@@ -14,7 +14,7 @@ import type {
 // other URL. claude.ai's real client id is not known offline (map.md Open questions).
 export const CLAUDE_AI_CLIENT =
   "https://claude.ai.test/oauth/sky-brain-client.json";
-export const CLAUDE_AI_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+const CLAUDE_AI_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
 export const CLAUDE_CODE_CLIENT = "https://claude-code.test/oauth/client.json";
 export const SCOPE =
   "openid profile email offline_access brain:read brain:write";

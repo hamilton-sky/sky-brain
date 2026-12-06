@@ -22,12 +22,6 @@ let otherWorkspaceId: string;
 const deliveries: InviteEmail[] = [];
 
 const human = (user_id: string) => ({ kind: "human" as const, user_id });
-const agent = (on_behalf_of: string) => ({
-  kind: "agent" as const,
-  agent_id: "mcp/claude.ai",
-  on_behalf_of,
-});
-
 beforeAll(async () => {
   db = await createTestDb();
   server = await startTestServer({ db });
@@ -153,7 +147,11 @@ describe("workspace invites", () => {
       role: "viewer",
     };
     expect(
-      (await server.as(agent("ann")).post("/api/v1/invites", body)).status,
+      (
+        await server
+          .as({ kind: "agent", agent_id: "mcp/claude.ai", on_behalf_of: "ann" })
+          .post("/api/v1/invites", body)
+      ).status,
     ).toBe(403);
     expect(
       (await server.as(human("ed")).post("/api/v1/invites", body)).status,

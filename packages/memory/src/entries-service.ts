@@ -12,13 +12,12 @@ import {
   type CaptureRequest,
   type TrustLevel,
 } from "@sky-brain/shared/memory";
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { entries, entryVersions, hats, members } from "@sky-brain/db/schema";
+import { entries, entryVersions, hats } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
-import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 import {
   heldBecause,
   refuseSecrets,
@@ -32,14 +31,13 @@ import {
   workspaceRoles,
   type MemoryRow,
 } from "./memories.ts";
-import { coreEntryInHat } from "./hat-reach.ts";
+import { findEntry } from "./entry-visibility.ts";
 import { assertEntryRefs } from "./ref-check.ts";
+
+export { entryVersionsOf, findEntry } from "./entry-visibility.ts";
 
 export type EntryRow = typeof entries.$inferSelect;
 export type VersionRow = typeof entryVersions.$inferSelect;
-
-/** Trust levels an agent may ever read. */
-export const AGENT_READABLE: TrustLevel[] = ["proposed", "approved"];
 
 /** Owner and editor write; About me only the owner, in person. */
 export function assertMayWrite(
@@ -155,16 +153,26 @@ async function captureTarget(
     });
   }
   if (memory.hatId && captureHatId && memory.hatId !== captureHatId) {
-    throw new HttpError(400, "invalid_request", "The memory belongs to another identity.", {
-      field: "identity_id",
-    });
+    throw new HttpError(
+      400,
+      "invalid_request",
+      "The memory belongs to another identity.",
+      {
+        field: "identity_id",
+      },
+    );
   }
   if (allowed !== null) {
-    captureHatId ??= allowed.length === 1 ? allowed[0] : null;
+    captureHatId ??= allowed.length === 1 ? (allowed[0] ?? null) : null;
     if (!captureHatId || !allowed.includes(captureHatId)) {
-      throw new HttpError(404, "no_such_identity", "Choose an identity you were invited to.", {
-        field: "identity_id",
-      });
+      throw new HttpError(
+        404,
+        "no_such_identity",
+        "Choose an identity you were invited to.",
+        {
+          field: "identity_id",
+        },
+      );
     }
   }
   if (captureHatId) {
@@ -185,14 +193,6 @@ async function captureTarget(
   }
   return { memory, role, captureHatId };
 }
-
-/** Join condition: the caller's membership row in the entry's workspace (hard rule 4). */
-export const memberOfEntryWorkspace = (actor: Actor) =>
-  and(
-    eq(members.workspaceId, entries.workspaceId),
-    eq(members.userId, personOf(actor)),
-    insideMemberIdentity(members.identityIds, entries.captureHatId),
-  );
 
 /**
  * Checks a capture and stores it, in the caller's transaction: the target and the caller's
@@ -329,40 +329,6 @@ export function versionOf(
     quarantinedBecause: row.quarantinedBecause,
     createdAt: now,
   };
-}
-
-/** One entry the caller may read, with its memory and their role. Agents never see held text. */
-export async function findEntry(
-  db: DbOrTx,
-  actor: Actor,
-  entryId: string,
-): Promise<{ entry: EntryRow; memory: MemoryRow; role: Role }> {
-  const [row] = await db.select().from(entries).where(eq(entries.id, entryId));
-  if (!row) throw new HttpError(404, "not_found", "No such entry.");
-  let found: { memory: MemoryRow; role: Role };
-  try {
-    found = await findMemory(db, actor, row.memoryId);
-  } catch {
-    throw new HttpError(404, "not_found", "No such entry.");
-  }
-  if (
-    (actor.kind === "agent" && !AGENT_READABLE.includes(row.trust)) ||
-    !(await coreEntryInHat(db, actor, row))
-  ) {
-    throw new HttpError(404, "not_found", "No such entry.");
-  }
-  return { entry: row, ...found };
-}
-
-export async function entryVersionsOf(
-  db: DbOrTx,
-  entryId: string,
-): Promise<VersionRow[]> {
-  return db
-    .select()
-    .from(entryVersions)
-    .where(eq(entryVersions.entryId, entryId))
-    .orderBy(asc(entryVersions.version));
 }
 
 /** A person approves or rejects. Approving also releases a quarantined entry. */

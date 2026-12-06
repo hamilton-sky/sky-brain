@@ -1,0 +1,168 @@
+{
+  "start": "2026-01-01T00:00:00Z",
+  "asOf": "2026-01-15T00:00:00Z",
+  "minimumPairs": 1,
+  "handoffs": [
+    {
+      "pair": "one",
+      "arm": "usual",
+      "project": "seeded-codegen",
+      "model": "fixture",
+      "difficulty": "low",
+      "intendedDecision": "Fix the locale.",
+      "intendedReason": "Build determinism.",
+      "sourceCitation": null,
+      "followedDecision": false,
+      "repeatedMistake": true,
+      "reexplained": true,
+      "explainingMinutes": 6,
+      "correctingMinutes": 5,
+      "reviewingMinutes": 0
+    },
+    {
+      "pair": "one",
+      "arm": "sky-brain",
+      "project": "seeded-codegen",
+      "model": "fixture",
+      "difficulty": "low",
+      "intendedDecision": "Fix the locale.",
+      "intendedReason": "Build determinism.",
+      "sourceCitation": "https://example.test/locale",
+      "followedDecision": true,
+      "repeatedMistake": false,
+      "reexplained": false,
+      "explainingMinutes": 1,
+      "correctingMinutes": 0,
+      "reviewingMinutes": 2
+    }
+  ],
+  "captures": [
+    {
+      "workspace": "pilot",
+      "entry": "a",
+      "at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "a",
+      "at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "b",
+      "at": "2026-01-02T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "c",
+      "at": "2026-01-08T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "d",
+      "at": "2026-01-09T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "e",
+      "at": "2026-01-10T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "f",
+      "at": "2026-01-11T00:00:00Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "old",
+      "at": "2025-12-31T23:59:59Z"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "next",
+      "at": "2026-01-15T00:00:00Z"
+    }
+  ],
+  "reviews": [
+    {
+      "workspace": "pilot",
+      "entry": "a",
+      "at": "2026-01-08T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.reject"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "a",
+      "at": "2026-01-06T00:00:00Z",
+      "actor": "agent:b",
+      "action": "entry.approve"
+    },
+    {
+      "workspace": "other",
+      "entry": "a",
+      "at": "2026-01-06T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.approve"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "a",
+      "at": "2026-01-10T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.approve"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "a",
+      "at": "2026-01-08T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.reject"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "b",
+      "at": "2026-01-09T00:00:00.000001Z",
+      "actor": "human:a",
+      "action": "entry.revise",
+      "trust": "approved"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "c",
+      "at": "2026-01-15T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.approve"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "d",
+      "at": "2026-01-16T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.approve"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "e",
+      "at": "2026-01-11T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.revise",
+      "trust": "approved"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "f",
+      "at": "2026-01-07T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.approve"
+    },
+    {
+      "workspace": "pilot",
+      "entry": "b",
+      "at": "2026-01-03T00:00:00Z",
+      "actor": "human:a",
+      "action": "entry.revise",
+      "trust": "proposed"
+    }
+  ]
+}

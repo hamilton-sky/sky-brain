@@ -9,14 +9,14 @@ import type { SearchQuery } from "@sky-brain/shared/memory";
 import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { entries, entryVectors, memories, members } from "@sky-brain/db/schema";
+import type { EntryRow } from "./entries-service.ts";
 import {
   AGENT_READABLE,
+  entryInScope,
   memberOfEntryWorkspace,
-  type EntryRow,
-} from "./entries-service.ts";
+} from "./entry-visibility.ts";
 import { dropCopiedOriginals } from "./copies.ts";
 import { fuseRrf } from "./embed/rrf.ts";
-import { entryInHat } from "./hat-reach.ts";
 import { workspaceRoles } from "./memories.ts";
 
 /** How many entries each list hands to the fusion. */
@@ -58,7 +58,7 @@ function readable(
         ? eq(entries.trust, query.trust)
         : ne(entries.trust, "rejected");
   return and(
-    or(ne(memories.layer, "core"), eq(members.role, "owner")),
+    entryInScope(actor),
     query.workspace_id
       ? eq(entries.workspaceId, query.workspace_id)
       : undefined,
@@ -69,8 +69,6 @@ function readable(
     // Only what came in after a time: a Keeper's cursor since its last run (D76).
     query.since ? gt(entries.createdAt, new Date(query.since)) : undefined,
     trustFilter,
-    // The hat the agent wears narrows what it reads (D44).
-    entryInHat(actor),
   );
 }
 

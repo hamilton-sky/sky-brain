@@ -26,6 +26,8 @@ export const TEST_PERMINISTER_URL = "https://perminister.test";
 
 export interface AuthTestServerOptions {
   db: Db;
+  /** Shared by server instances when a test reopens the same database. */
+  authSecret?: string;
   /** client_id URL -> metadata document; every other URL answers 404. */
   cimdDocuments?: Record<string, object>;
   /** Hybrid search (D47); default words only. */
@@ -144,7 +146,7 @@ export async function startAuthTestServer(
     pgliteDataDir: "memory://",
     nodeEnv: "test",
     publicUrl: url,
-    betterAuthSecret: randomBytes(32).toString("base64url"),
+    betterAuthSecret: opts.authSecret ?? randomBytes(32).toString("base64url"),
     perministerBaseUrl: TEST_PERMINISTER_URL,
     perministerClientId: TEST_PERMINISTER_CLIENT_ID,
     perministerClientSecret: TEST_PERMINISTER_CLIENT_SECRET,

@@ -2,6 +2,14 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { ApprovalsKey } from "../en/index.ts";
 
 export const approvals: MessageCatalog<ApprovalsKey> = {
+  "approval.repeated": "الطلبات المتطابقة ({count})",
+  "approval.conflict": "يتعارض مع قرار معتمد",
+  "approval.previous": "النص السابق",
+  "approval.proposed": "النص المقترح",
+  "approval.removed": "النص المحذوف",
+  "approval.added": "النص المضاف",
+  "approval.wholeRequest":
+    "تنطبق هذه الأزرار على جميع عناصر هذا الطلب، وعددها {count}.",
   "approval.backToChat": "يمكن العودة إلى المحادثة؛ سيرى الوكيل الإجابة.",
   "approval.pick": "يُرجى اختيار شيء",
   "approval.approveAll": {

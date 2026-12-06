@@ -27,7 +27,11 @@ export interface BoardResponse {
 /** Runs one use case as the bound caller. `write` takes from the board-write rate limit first. */
 export type Run = <T>(
   useCase: (ctx: CallContext) => Promise<T>,
-  options?: { write?: boolean },
+  options?: {
+    write?: boolean;
+    role?: string | undefined;
+    hat?: string | undefined;
+  },
 ) => Promise<BoardResponse>;
 
 export interface CoreOptions {
@@ -56,8 +60,8 @@ export function mcpCore(options: CoreOptions) {
 export type Core = ReturnType<typeof mcpCore>;
 
 /** A `Run` bound to `actor`: an MCP call carries no device or run token. */
-export function runAs(core: Core, actor: Actor): Run {
-  const ctx: CallContext = { actor };
+export function runAs(core: Core, actor: Actor, oauthClientId?: string): Run {
+  const ctx: CallContext = { actor, oauthClientId };
   return async (useCase, options) => {
     try {
       if (options?.write) {

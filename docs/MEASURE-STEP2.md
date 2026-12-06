@@ -1,62 +1,68 @@
-# Measuring the thin loop (two weeks after step 2)
+# Two-week trusted handoffs trial
 
-The assessment's step 5: for two weeks of real sky-brain and Pathly work, measure two things.
-They answer risk 1 (will the person keep up with review?) and risk 2 (does memory make agents
-better?). Write the numbers into a dated file under `bench/results/` at the end.
+Use the existing **seeded-codegen** project on the Sky Brain Board. Start once sharing, approvals,
+the cross-client walkthrough and timed review pass. The pilot lead recruits one team already
+using two AI clients, confirms the release revision and agrees a minimum number of complete
+matched pairs before looking at results. The pilot lead records the start in UTC, the client
+versions and the planned handoffs.
 
-## 1. Are review cards really cleared?
+## Collect comparable handoffs
 
-There is no Digest page yet, so a "card" today is one agent-written entry waiting for the
-person: trust `proposed` or `quarantined` in an Inbox. Cleared means approved, rejected or
-revised by the person. The audit log has every step (`entry.capture`, `entry.approve`,
-`entry.reject`, `entry.revise`).
+1. Pair comparable tasks on the same project with the same receiving model and difficulty.
+   Alternate ordinary notes/issues and Sky Brain. Use fresh sessions for both and the same
+   access to the project in each. Record deviations and preserve unmatched observations in
+   the private input. Use a dedicated trial workspace scope for the proposal export. If it
+   also serves unrelated projects, identify original pilot entries at capture time and limit
+   the export to them.
+2. Before each handoff, privately record the intended current decision and its reason. After
+   the handoff, record the citation supplied, whether the decision was followed, whether an
+   earlier mistake was repeated, and whether a person had to explain it again. Verify the
+   citation points to the supporting source. Log minutes spent explaining, correcting work and
+   reviewing proposals separately. Log zero when no time was spent and leave missing readings
+   blank. Start the timer when the person begins each activity and stop when it ends.
+3. Populate [the input template](../bench/trusted-handoffs/input-template.json) privately using
+   the schema in the [bench guide](../bench/README.md). Use [the audit export](../bench/trusted-handoffs/review-events.sql)
+   via a read-only database role. Keep raw inputs, source links and database credentials out
+   of the repository.
 
-Run weekly against the production database (read-only role is enough):
+## Measure first review
 
-```sql
--- Cards created and cleared per week, per workspace.
-with created as (
-  select workspace_id, date_trunc('week', created_at) as week, count(*) as created
-  from entries
-  where author_kind = 'agent'
-  group by 1, 2
-), cleared as (
-  select workspace_id, date_trunc('week', at) as week, count(distinct target_id) as cleared
-  from audit_log
-  where action in ('entry.approve', 'entry.reject', 'entry.revise')
-  group by 1, 2
-)
-select c.workspace_id, c.week, c.created, coalesce(d.cleared, 0) as cleared
-from created c left join cleared d using (workspace_id, week)
-order by c.week;
+The unit is the original agent capture into a short-term Inbox with proposed or quarantined trust.
+Use its original capture audit event even if the entry has since changed trust or memory.
+Join subsequent events on the workspace and the original entry ID. The first human approval,
+rejection or revision that leaves approved trust counts. A tag change that leaves the proposal
+pending does not count. Duplicate events and reopened items do not restart the clock.
 
--- Still waiting, and how old the oldest is.
-select count(*) as waiting, min(created_at) as oldest
-from entries
-where author_kind = 'agent' and trust in ('proposed', 'quarantined');
-```
+The capture window starts at the recorded trial start and ends just before day 14's cutoff.
+For each snapshot, observe review events up to and including its timestamp. After 168 hours an
+original capture enters the denominator. A first human review exactly at 168 hours counts toward
+clearance. Show late first reviews, eligible proposals still pending and younger pending proposals
+separately. The mean time to first review uses only proposals with an observed qualifying review.
 
-**Pass:** at least 70% of cards cleared within 7 days, and the waiting pile does not grow
-week on week. The plan caps the Digest at 10 cards a day; if agents write more than about
-70 a week, the cap or the lesson rules need tightening before step 3.
+## Decide at day 14 and update at day 21
 
-## 2. Do agents answer "why" questions better?
+At day 14 the pilot lead saves the aggregate with the release revision, client versions, date,
+sample sizes, exclusions and reasons in `bench/results/`. Use the scorecard decision on complete
+paired observations. Expand to a second team when the Sky Brain arm has fewer repeated mistakes,
+lower combined explaining, correcting and reviewing minutes per handoff, and at least 70% of
+eligible proposals received a first qualifying review within seven days.
 
-Use the step 0 benchmark (`bench/questions.jsonl`, the `why` questions) and the real work:
+If review time erases the savings or clearance falls short, revisit the review workflow in
+step 4. If agents miss approved decisions or fail to reduce repeated mistakes, inspect step 3
+handoffs. If the minimum sample is unmet or there are zero eligible proposals, extend and report
+the available sample sizes. Give any extension its own measurement window.
 
-1. **Before.** On day 0, start a fresh agent session with only the repo (no sky-brain tools).
-   Ask it 10 `why` questions from the benchmark. Score each: 2 right with the reason, 1 partly,
-   0 wrong or "I don't know". Note the minutes it spent reading files.
-2. **During.** Work as usual: claim tasks through `claim_task` (the packet comes with them),
-   send `lessons` on `report_task`, approve or reject them, and `capture` decisions as they are
-   made.
-3. **After.** On day 14, a fresh session with the sky-brain MCP connector: ask the same 10
-   questions plus 5 new `why` questions about decisions made during the two weeks. Score the
-   same way.
+On day 21, rerun the scorer with the same original capture window and the later review export.
+Publish the final clearance and record whether it changes the day-14 decision.
 
-**Pass:** the score on the 5 new questions is at least 7 of 10 with memory, and clearly above
-what the repo alone gives. If memory does not beat the repo on the new questions, the lesson
-and capture habits are the problem, not search, and step 3 waits.
+## Observed baseline and pending evidence
 
-Also count, from the audit log, how many `claim` replies carried a non-empty Relevant section,
-and read five packets by hand: were they on the task?
+Two fresh Claude Code 2.1.337 sessions recovered the correct decision with citations using
+ordinary notes on seeded-codegen revision `ee444ac` (2 of 2). Human minutes were unmeasured.
+These observations precede the two-arm pilot.
+
+The release owner needs authenticated Claude MCP and Codex sessions on the same release.
+After Claude MCP sign-in, the release owner can record the live handoff and both client versions.
+A first-time tester then follows the connection guide uncoached and records the outcome. The
+pilot lead starts the trial once these checks and the timed review pass. Human trial aggregates
+and final clearance are pending.

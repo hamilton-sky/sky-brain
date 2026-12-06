@@ -40,7 +40,7 @@ procedural), and Keepers and identity Workers look after them (`brain-model`).
 | `board` | Board: what is being done | You plan or do work | list_projects, create_project, rename_project, list_goals, get_goal, propose_goal, add_tasks, attach_document, next_task, claim_task, renew_task, release_task, report_task |
 | **Using the brain** | | | |
 | `across` | Across the brain | You need all layers together | context, search |
-| `approval` | Approval | You need the person to approve something | request_approval, approval_status, list_approvals |
+| `approval` | Approval | You need the person to approve something | request_approval, approval_status, ack_approval_notice, list_approvals |
 | `recipes` | Recipes | You want the right sequence for a common job (Keepers' recipes too) | |
 | `errors` | When things go wrong | A tool returned an error | |
 | `brain-model` | Memory types, Keepers, Workers and roles | You pick a role, sort memory, or keep the brain | whoami (menu), role |

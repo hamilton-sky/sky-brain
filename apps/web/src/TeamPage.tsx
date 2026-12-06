@@ -10,7 +10,10 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, type Hat, type Me, type WorkspaceInvite } from "./api.ts";
 
+import { useT } from "./i18n/index.ts";
+
 export function TeamPage({ me }: { me: Me }) {
+  const t = useT();
   const workspaces = me.workspaces.filter((w) => w.role === "owner");
   const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? "");
   const [invites, setInvites] = useState<WorkspaceInvite[] | null>(null);
@@ -43,8 +46,8 @@ export function TeamPage({ me }: { me: Me }) {
   if (workspaces.length === 0) {
     return (
       <EmptyState
-        title="Owner access needed"
-        description="Only a workspace owner can invite people."
+        title={t("team.ownerRequired")}
+        description={t("team.ownerOnly")}
       />
     );
   }
@@ -65,8 +68,8 @@ export function TeamPage({ me }: { me: Me }) {
       setMessageTone(result.email_sent ? "success" : "warning");
       setMessage(
         result.email_sent
-          ? `Invitation emailed to ${result.invite.email}. They can use the link and sign in with this verified email to join.`
-          : `Invitation saved for ${result.invite.email}, but no email was sent. Configure the mail settings, then choose Send email below.`,
+          ? t("team.sentHelp", { email: result.invite.email })
+          : t("team.saved", { email: result.invite.email }),
       );
       load();
     } catch (e) {
@@ -83,7 +86,7 @@ export function TeamPage({ me }: { me: Me }) {
     try {
       const result = await api.sendInviteEmail(inviteId);
       setMessageTone("success");
-      setMessage(`Invitation emailed to ${result.invite.email}.`);
+      setMessage(t("team.sent", { email: result.invite.email }));
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -96,9 +99,9 @@ export function TeamPage({ me }: { me: Me }) {
     setError(null);
     setMessage(null);
     try {
-      await api.revokeInvite(inviteId);
-      setMessageTone("success");
-      setMessage("Invitation cancelled.");
+      const { state } = await api.revokeInvite(inviteId);
+      setMessageTone(state === "accepted" ? "warning" : "success");
+      setMessage(t(state === "accepted" ? "team.accepted" : "team.cancelled"));
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -107,13 +110,10 @@ export function TeamPage({ me }: { me: Me }) {
 
   return (
     <>
-      <PageHeader
-        title="Team"
-        description="Invite people to share this workspace. Owners can invite editors or viewers."
-      />
+      <PageHeader title={t("team.title")} description={t("team.description")} />
       {workspaces.length > 1 && (
         <Select
-          label="Workspace"
+          label={t("team.workspace")}
           value={workspaceId}
           onValueChange={setWorkspaceId}
           options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
@@ -125,9 +125,9 @@ export function TeamPage({ me }: { me: Me }) {
           void addInvite(event);
         }}
       >
-        <h2>Invite someone</h2>
+        <h2>{t("team.inviteSomeone")}</h2>
         <TextField
-          label="Email address"
+          label={t("team.email")}
           type="email"
           required
           maxLength={254}
@@ -135,19 +135,19 @@ export function TeamPage({ me }: { me: Me }) {
           onChange={(e) => setEmail(e.target.value)}
         />
         <Select
-          label="Access"
+          label={t("team.access")}
           value={role}
           onValueChange={(next) => setRole(next as "editor" | "viewer")}
           options={[
             {
               value: "editor",
-              label: "Editor: can add and change shared work",
+              label: t("team.editor"),
             },
-            { value: "viewer", label: "Viewer: can read shared work" },
+            { value: "viewer", label: t("team.viewer") },
           ]}
         />
         <fieldset className="team-identity-access">
-          <legend>Identity access</legend>
+          <legend>{t("team.identityAccess")}</legend>
           <div className="team-identity-options">
             <button
               type="button"
@@ -155,7 +155,7 @@ export function TeamPage({ me }: { me: Me }) {
               aria-pressed={identityIds.length === 0}
               onClick={() => setIdentityIds([])}
             >
-              All identities
+              {t("team.allIdentities")}
             </button>
             {identities.map((identity) => {
               const selected = identityIds.includes(identity.id);
@@ -181,36 +181,53 @@ export function TeamPage({ me }: { me: Me }) {
               );
             })}
           </div>
-          <p className="muted small">
-            Choose one or more identities, or keep All identities selected.
-          </p>
+          <p className="muted small">{t("team.identityHelp")}</p>
         </fieldset>
-        <p>
-          Invitation emails send when the server's Resend key and verified
-          sender are configured.
-        </p>
+        <p>{t("team.mailHelp")}</p>
         {error && <Alert tone="error">{error}</Alert>}
         {message && <Alert tone={messageTone}>{message}</Alert>}
         <Button type="submit" disabled={busy || !email.trim()}>
-          {busy ? "Creating…" : "Create invitation"}
+          {busy ? t("team.creating") : t("team.create")}
         </Button>
       </form>
       <section className="pf-card form">
-        <h2>Pending invitations</h2>
+        <h2>{t("team.pending")}</h2>
         {invites === null ? (
-          <p>Loading…</p>
+          <p>{t("team.loading")}</p>
         ) : invites.length === 0 ? (
-          <p>No pending invitations.</p>
+          <p>{t("team.empty")}</p>
         ) : (
           <ul>
             {invites.map((invite) => (
               <li key={invite.id} className="row">
                 <span>
-                  {invite.email} · {invite.role} · {invite.identity_ids === null ? "all identities" : invite.identity_ids.map((id) => identities.find((h) => h.id === id)?.name ?? "identity").join(", ")} · created{" "}
-                  {new Date(invite.created_at).toLocaleDateString()} ·{" "}
-                  {invite.email_sent_at
-                    ? `emailed ${new Date(invite.email_sent_at).toLocaleDateString()}`
-                    : "email not sent"}
+                  {[
+                    invite.email,
+                    t(
+                      invite.role === "editor"
+                        ? "team.editorName"
+                        : "team.viewerName",
+                    ),
+                    invite.identity_ids === null
+                      ? t("team.allIdentities")
+                      : invite.identity_ids
+                          .map(
+                            (id) =>
+                              identities.find((h) => h.id === id)?.name ??
+                              t("team.identity"),
+                          )
+                          .join(", "),
+                    t("team.createdDate", {
+                      date: new Date(invite.created_at).toLocaleDateString(),
+                    }),
+                    invite.email_sent_at
+                      ? t("team.emailedDate", {
+                          date: new Date(
+                            invite.email_sent_at,
+                          ).toLocaleDateString(),
+                        })
+                      : t("team.unsent"),
+                  ].join(" · ")}
                 </span>
                 <Button
                   variant="secondary"
@@ -218,16 +235,16 @@ export function TeamPage({ me }: { me: Me }) {
                   onClick={() => void sendEmail(invite.id)}
                 >
                   {sendingId === invite.id
-                    ? "Sending…"
+                    ? t("team.sending")
                     : invite.email_sent_at
-                      ? "Send again"
-                      : "Send email"}
+                      ? t("team.resend")
+                      : t("team.send")}
                 </Button>
                 <Button
                   variant="secondary"
                   onClick={() => void revoke(invite.id)}
                 >
-                  Cancel
+                  {t("team.cancel")}
                 </Button>
               </li>
             ))}

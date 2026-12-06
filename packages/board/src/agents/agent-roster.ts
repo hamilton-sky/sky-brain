@@ -22,9 +22,16 @@ import {
   entries,
   hats,
   members,
+  memories,
   projects,
   tasks,
 } from "@sky-brain/db/schema";
+import {
+  entryInScope,
+  entryTrustVisible,
+  memberOfEntryWorkspace,
+} from "@sky-brain/memory/entry-visibility";
+import { personOf } from "@sky-brain/kernel/actor/keys";
 import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 
 /**
@@ -91,23 +98,18 @@ const bySlug = (slug: string) => `%/${slug}`;
 /** The approved procedural entries tagged for this profile slug, in the person's brains. */
 async function skillsOf(
   db: DbOrTx,
-  person: string,
+  actor: Actor,
   slug: string,
   limit = 20,
 ): Promise<{ id: string; title: string; summary: string }[]> {
   return db
     .select({ id: entries.id, title: entries.title, summary: entries.summary })
     .from(entries)
-    .innerJoin(
-      members,
-      and(
-        eq(members.workspaceId, entries.workspaceId),
-        eq(members.userId, person),
-        insideMemberIdentity(members.identityIds, entries.captureHatId),
-      ),
-    )
+    .innerJoin(memories, eq(memories.id, entries.memoryId))
+    .innerJoin(members, memberOfEntryWorkspace(actor))
     .where(
       and(
+        entryInScope(actor),
         eq(entries.trust, "approved"),
         eq(entries.memoryType, "procedural"),
         eq(entries.forAgent, slug),
@@ -154,29 +156,16 @@ export async function profileActivity(
     .orderBy(desc(tasks.updatedAt))
     .limit(5);
 
-  const [written] = await db
-    .select({
-      waiting: sql<number>`count(*) filter (where ${entries.trust} = 'proposed')`,
-      last: max(entries.createdAt),
-    })
-    .from(entries)
-    .innerJoin(members, member(entries.workspaceId))
-    .where(
-      and(
-        eq(entries.onBehalfOf, person),
-        eq(entries.authorKind, "agent"),
-        like(entries.author, bySlug(profile.slug)),
-        insideMemberIdentity(members.identityIds, entries.captureHatId),
-      ),
-    );
+  const actor: Actor = { kind: "human", user_id: person };
+  const written = await writesBy(db, actor, profile.slug);
 
-  const last = [written?.last, ...doing.map((d) => d.since)]
+  const last = [written.last, ...doing.map((d) => d.since)]
     .filter((d): d is Date => d instanceof Date)
     .sort((a, b) => b.getTime() - a.getTime())[0];
   return {
     doing: doing.map((d) => ({ ...d, since: d.since.toISOString() })),
-    waiting: Number(written?.waiting ?? 0),
-    skills: await skillsOf(db, person, profile.slug),
+    waiting: written.waiting,
+    skills: await skillsOf(db, actor, profile.slug),
     last_at: last ? last.toISOString() : null,
   };
 }
@@ -247,9 +236,10 @@ export interface RoleCard {
 /** One of the person's profiles as a role to load: instructions, identity and skills. */
 export async function roleCard(
   db: DbOrTx,
-  person: string,
+  actor: Actor,
   slug: string,
 ): Promise<RoleCard | undefined> {
+  const person = personOf(actor);
   const [row] = await db
     .select({
       slug: agentProfiles.slug,
@@ -272,34 +262,40 @@ export async function roleCard(
     job: template?.job ?? null,
     recipe: template?.recipe ?? null,
     instructions: template?.instructions ?? [],
-    skills: await skillsOf(db, person, row.slug),
-    last_write_at: await lastWriteBy(db, person, row.slug),
+    skills: await skillsOf(db, actor, row.slug),
+    last_write_at: await lastWriteBy(db, actor, row.slug),
   };
+}
+
+/** The role's pending writes and most recent capture in the person's accessible memories. */
+async function writesBy(db: DbOrTx, actor: Actor, slug: string) {
+  const [row] = await db
+    .select({
+      waiting: sql<number>`count(*) filter (where ${entries.trust} = 'proposed')`,
+      last: max(entries.createdAt),
+    })
+    .from(entries)
+    .innerJoin(memories, eq(memories.id, entries.memoryId))
+    .innerJoin(members, memberOfEntryWorkspace(actor))
+    .where(
+      and(
+        entryInScope(actor),
+        entryTrustVisible(actor),
+        eq(entries.onBehalfOf, personOf(actor)),
+        eq(entries.authorKind, "agent"),
+        like(entries.author, bySlug(slug)),
+      ),
+    );
+
+  return { waiting: Number(row?.waiting ?? 0), last: row?.last ?? null };
 }
 
 /** The newest entry this role signed for the person (`.../<slug>`), as ISO, or null. */
 async function lastWriteBy(
   db: DbOrTx,
-  person: string,
+  actor: Actor,
   slug: string,
 ): Promise<string | null> {
-  const [row] = await db
-    .select({ last: max(entries.createdAt) })
-    .from(entries)
-    .innerJoin(
-      members,
-      and(
-        eq(members.workspaceId, entries.workspaceId),
-        eq(members.userId, person),
-        insideMemberIdentity(members.identityIds, entries.captureHatId),
-      ),
-    )
-    .where(
-      and(
-        eq(entries.onBehalfOf, person),
-        eq(entries.authorKind, "agent"),
-        like(entries.author, bySlug(slug)),
-      ),
-    );
-  return row?.last ? new Date(row.last).toISOString() : null;
+  const { last } = await writesBy(db, actor, slug);
+  return last ? new Date(last).toISOString() : null;
 }

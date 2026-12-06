@@ -40,6 +40,8 @@ import {
   type ApprovalRow,
 } from "./approvals-service.ts";
 
+import { reviewPinsCurrent } from "./review-evidence.ts";
+
 type Outcome = { row: ApprovalRow } | { refused: HttpError };
 type Human = Actor & { kind: "human" };
 interface Plan {
@@ -233,7 +235,7 @@ export async function decideApproval(
   events = new DomainEvents(),
 ): Promise<ApprovalRow> {
   const outcome: Outcome = await db.transaction(async (tx) => {
-    const { row, role } = await findApproval(tx, actor, id, true);
+    const { row, role } = await findApproval(tx, { actor }, id, true);
     assertWriter(role);
     if (row.status !== "pending") {
       throw new HttpError(
@@ -265,7 +267,10 @@ export async function decideApproval(
       const plan = planOf(row, body);
       for (const p of plan) {
         if (p.action === "skip") continue;
-        if ((await pinOf(tx, p.item)) !== p.item.pin) {
+        if (
+          (await pinOf(tx, p.item)) !== p.item.pin ||
+          !(await reviewPinsCurrent(tx, actor, row.workspaceId, p.item))
+        ) {
           return close(
             "superseded",
             new HttpError(

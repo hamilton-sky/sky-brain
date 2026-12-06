@@ -6,6 +6,7 @@ import { auditLog, goals, taskEvents, tasks } from "@sky-brain/db/schema";
 import {
   device,
   expectError,
+  expectOneClaim,
   human,
   useRunTokenFixture,
   world,
@@ -71,10 +72,7 @@ describe("the race (bar 1)", () => {
         claim(agent(w.editor, `racer-${i}`), t.id),
       ),
     );
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-    const lost = results.filter((r) => r.status !== 200);
-    expect(lost).toHaveLength(9);
-    for (const r of lost) expectError(r, 409, "already_claimed");
+    expectOneClaim(results, 9, "already_claimed");
     const evs = await events(t.id);
     expect(evs.map((e) => e.kind)).toEqual(["claimed"]);
     const [row] = await ctx.db.select().from(tasks).where(eq(tasks.id, t.id));

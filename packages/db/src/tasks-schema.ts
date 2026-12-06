@@ -27,7 +27,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { at, createdBy, id } from "./columns.ts";
+import { at, createdBy, eventDetails, id } from "./columns.ts";
 import { features, projects, workspaces } from "./schema.ts";
 
 export const goalExecutorEnum = pgEnum("goal_executor", GOAL_EXECUTORS);
@@ -185,10 +185,7 @@ export const taskEvents = pgTable(
     /** The app clock; the default is for seeds only. */
     at: at("at").notNull().defaultNow(),
     /** Ids and states only, never text. */
-    details: jsonb("details")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default({}),
+    details: eventDetails(),
   },
   (t) => [index("task_events_task_seq_idx").on(t.taskId, t.seq)],
 );

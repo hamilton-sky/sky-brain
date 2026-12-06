@@ -114,7 +114,10 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
       "you cannot approve, reject or delete. Show the person the link it returns.",
   },
   approval_status: {
-    useWhen: "checking whether the person answered an approval request.",
+    useWhen: "reading the item outcomes for an approval request.",
+  },
+  ack_approval_notice: {
+    useWhen: "you have seen a decision from approval_notices.",
   },
   list_approvals: {
     useWhen:

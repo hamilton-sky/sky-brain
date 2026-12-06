@@ -56,9 +56,7 @@ export function Projects({
     // The Keepers project has its own page (D77): the Board lists only real work.
     api.projects().then(
       (ps) =>
-        setProjects(
-          ps.filter((p) => isKeepersProject(p) === keepersOnly),
-        ),
+        setProjects(ps.filter((p) => isKeepersProject(p) === keepersOnly)),
       (e: unknown) => setError(e),
     );
   }, [keepersOnly]);
@@ -104,8 +102,8 @@ export function Projects({
       ? projects.filter((p) => p.identity_id === known)
       : projects;
   const current = keepersOnly
-    ? shown[0] ?? null
-    : shown.find((p) => p.id === selected) ?? shown[0] ?? null;
+    ? (shown[0] ?? null)
+    : (shown.find((p) => p.id === selected) ?? shown[0] ?? null);
   const writable = me.workspaces.filter(
     (w) => w.role !== "viewer" && w.identity_ids === null,
   );
@@ -121,7 +119,10 @@ export function Projects({
     <>
       <section className="toolbar">
         {keepersOnly ? (
-          <Button variant="secondary" onClick={() => navigate({ page: "board" })}>
+          <Button
+            variant="secondary"
+            onClick={() => navigate({ page: "board" })}
+          >
             {t("project.allProjects")}
           </Button>
         ) : (
@@ -155,23 +156,20 @@ export function Projects({
             options={shown.map((p) => ({ value: p.id, label: p.name }))}
           />
         )}
-        {!keepersOnly && current &&
-          canEditCurrent &&
-          !renaming &&
-          (
-            <Button
-              variant="secondary"
-              className="icon-button"
-              aria-label={t("project.rename")}
-              title={t("project.rename")}
-              onClick={() => setRenaming(true)}
-            >
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M13.5 3.5l3 3L7 16H4v-3z" />
-                <path d="M11.5 5.5l3 3" />
-              </svg>
-            </Button>
-          )}
+        {!keepersOnly && current && canEditCurrent && !renaming && (
+          <Button
+            variant="secondary"
+            className="icon-button"
+            aria-label={t("project.rename")}
+            title={t("project.rename")}
+            onClick={() => setRenaming(true)}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M13.5 3.5l3 3L7 16H4v-3z" />
+              <path d="M11.5 5.5l3 3" />
+            </svg>
+          </Button>
+        )}
         {!keepersOnly && writable.length > 0 && !adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
             {t("project.new")}

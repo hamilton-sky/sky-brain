@@ -7,7 +7,6 @@ import type { Actor } from "@sky-brain/shared/actor";
 import { AgentSlugSchema } from "@sky-brain/shared/agents";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
 import { roleCard, type RoleCard } from "@sky-brain/board/agents/agent-roster";
 import { READ } from "./tool-result.ts";
@@ -91,7 +90,7 @@ export function registerRoleTool(
           structuredContent: { error: { code: "role_bound", message: text } },
         };
       }
-      const card = await roleCard(db, personOf(actor), slug);
+      const card = await roleCard(db, actor, slug);
       if (!card) {
         const text = "No role by that name; see whoami's menu.";
         return {

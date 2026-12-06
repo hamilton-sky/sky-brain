@@ -142,8 +142,13 @@ export function agentsRouter(options: { db: Db }): Router {
   });
 
   router.get("/hats", async (req, res) => {
-    const workspaceId = typeof req.query.workspace_id === "string" ? req.query.workspace_id : undefined;
-    res.status(200).json({ hats: await listAccessibleHats(db, actorOf(req), workspaceId) });
+    const workspaceId =
+      typeof req.query.workspace_id === "string"
+        ? req.query.workspace_id
+        : undefined;
+    res
+      .status(200)
+      .json({ hats: await listAccessibleHats(db, actorOf(req), workspaceId) });
   });
 
   router.post("/hats", async (req, res) => {

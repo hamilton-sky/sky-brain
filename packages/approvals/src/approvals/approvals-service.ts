@@ -2,6 +2,7 @@
 // approve exact goals or entries; the person decides on sky-brain's own page, in their own
 // session. Every item is pinned to the state it was in when asked, so what the person saw is
 // what gets approved: a changed item makes the whole request `superseded`.
+import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Actor } from "@sky-brain/shared/actor";
 import {
   APPROVAL_CAPS,
@@ -30,6 +31,9 @@ import {
   workspaceIdentityIds,
   type MemoryRow,
 } from "@sky-brain/memory/memories";
+
+import { approvalVisibility, requesterDetails } from "./approval-visibility.ts";
+import { pinApprovedDecision } from "./review-evidence.ts";
 
 export type ApprovalRow = typeof approvalRequests.$inferSelect;
 
@@ -153,7 +157,7 @@ async function resolveItems(
       found.push({
         workspaceId: goal.workspaceId,
         role,
-        item: { ...ref, pin: (await goalPin(db, ref.id))! },
+        item: { kind: "goal", id: ref.id, pin: (await goalPin(db, ref.id))! },
       });
     } else {
       const { entry, role } = await findEntry(db, actor, ref.id);
@@ -180,13 +184,43 @@ async function resolveItems(
       if (ref.save_to !== undefined) {
         await assertTarget(db, actor, entry.workspaceId, ref.save_to);
       }
-      const { save_to, memory_type, ...rest } = ref;
+      const { save_to, memory_type, revises, contradicts, ...rest } = ref;
+      if (
+        (revises || contradicts) &&
+        (entry.trust !== "proposed" || entry.kind !== "decision")
+      ) {
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Only a proposed decision can revise or contradict an approved decision.",
+        );
+      }
+      const revision = revises
+        ? await pinApprovedDecision(
+            db,
+            actor,
+            entry.workspaceId,
+            entry.id,
+            revises,
+          )
+        : undefined;
+      const conflict = contradicts
+        ? await pinApprovedDecision(
+            db,
+            actor,
+            entry.workspaceId,
+            entry.id,
+            contradicts,
+          )
+        : undefined;
       found.push({
         workspaceId: entry.workspaceId,
         role,
         item: {
           ...rest,
-          pin: (await entryPin(db, ref.id))!,
+          pin: `${entry.trust}|v${entry.version}`,
+          ...(revision ? { revises: revision } : {}),
+          ...(conflict ? { contradicts: conflict } : {}),
           ...(save_to === undefined ? {} : { saveTo: save_to }),
           ...(memory_type === undefined ? {} : { memoryType: memory_type }),
           ...(retype ? { retype } : {}),
@@ -215,11 +249,12 @@ async function resolveItems(
 
 export async function createApproval(
   db: Db,
-  actor: Actor,
+  ctx: CallContext,
   body: ApprovalCreateRequest,
   assertWriter: (role: Role) => void,
   now: Date,
 ): Promise<ApprovalRow> {
+  const { actor } = ctx;
   const { workspaceId, role, pinned } = await resolveItems(
     db,
     actor,
@@ -246,6 +281,7 @@ export async function createApproval(
       "Too many approval requests are waiting; let the person answer them first.",
     );
   }
+  const requester = requesterDetails(ctx);
   return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(approvalRequests)
@@ -254,6 +290,11 @@ export async function createApproval(
         authorKind: actor.kind,
         author,
         onBehalfOf: personOf(actor),
+        ...(requester && actor.kind === "agent" && {
+          requesterClientId: requester.requester_client_id,
+          requesterProfileId: requester.requester_profile_id,
+          requesterHatId: actor.hat?.id ?? null,
+        }),
         reason: body.reason,
         items: pinned,
         createdAt: now,
@@ -266,7 +307,11 @@ export async function createApproval(
       actor: who.actor,
       action: "approval.request",
       targetId: row!.id,
-      details: { ...who.details, items: pinned.length },
+      details: {
+        ...who.details,
+        ...requester,
+        items: pinned.length,
+      },
     });
     return row!;
   });
@@ -275,41 +320,25 @@ export async function createApproval(
 /** One request the caller may see: their person is a member of its brain. Else 404. */
 export async function findApproval(
   db: DbOrTx,
-  actor: Actor,
+  ctx: CallContext,
   id: string,
   forUpdate = false,
-): Promise<{ row: ApprovalRow; role: Role }> {
+): Promise<{ row: ApprovalRow; role: Role; requester: boolean }> {
   const query = db
     .select()
     .from(approvalRequests)
     .where(eq(approvalRequests.id, id));
   const [row] = await (forUpdate ? query.for("update") : query);
   if (!row) throw notFound();
-  const role = await memberRole(db, row.workspaceId, actor);
+  const role = await memberRole(db, row.workspaceId, ctx.actor);
   if (!role) throw notFound();
-  if (!(await canSeeApproval(db, actor, row))) throw notFound();
-  return { row, role };
-}
-
-/** An identity-scoped member sees an approval only when every pinned item is in scope. */
-async function canSeeApproval(
-  db: Db,
-  actor: Actor,
-  request: ApprovalRow,
-): Promise<boolean> {
-  for (const item of request.items) {
-    try {
-      if (item.kind === "goal") await findGoal(db, actor, item.id);
-      else await findEntry(db, actor, item.id);
-    } catch {
-      return false;
-    }
-  }
-  return true;
+  const visibility = await approvalVisibility(db, ctx, row);
+  if (!visibility) throw notFound();
+  return { ...visibility, role };
 }
 
 /** Requests in every brain the person is a member of that match `where`, newest first. */
-function listInBrains(db: Db, actor: Actor, where: SQL | undefined) {
+function listInBrains(db: Db, ctx: CallContext, where: SQL | undefined) {
   return db
     .select({ request: approvalRequests })
     .from(approvalRequests)
@@ -317,16 +346,17 @@ function listInBrains(db: Db, actor: Actor, where: SQL | undefined) {
       members,
       and(
         eq(members.workspaceId, approvalRequests.workspaceId),
-        eq(members.userId, personOf(actor)),
+        eq(members.userId, personOf(ctx.actor)),
       ),
     )
     .where(where)
     .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
     .limit(200)
     .then(async (rows) => {
-      const visible: ApprovalRow[] = [];
+      const visible = [];
       for (const { request } of rows) {
-        if (await canSeeApproval(db, actor, request)) visible.push(request);
+        const visibility = await approvalVisibility(db, ctx, request);
+        if (visibility) visible.push(visibility);
         if (visible.length === 50) break;
       }
       return visible;
@@ -334,14 +364,10 @@ function listInBrains(db: Db, actor: Actor, where: SQL | undefined) {
 }
 
 /** Pending requests in every brain the person is a member of, newest first. */
-export function listPending(
-  db: Db,
-  actor: Actor,
-  now: Date,
-): Promise<ApprovalRow[]> {
+export function listPending(db: Db, ctx: CallContext, now: Date) {
   return listInBrains(
     db,
-    actor,
+    ctx,
     and(
       eq(approvalRequests.status, "pending"),
       gt(approvalRequests.expiresAt, now),
@@ -353,15 +379,10 @@ export function listPending(
  * Every request made in the last `hours` in the person's brains, whatever its status (D74), so
  * an agent that lost a request's id (a new chat) can still find out what the person answered.
  */
-export function listRecent(
-  db: Db,
-  actor: Actor,
-  now: Date,
-  hours: number,
-): Promise<ApprovalRow[]> {
+export function listRecent(db: Db, ctx: CallContext, now: Date, hours: number) {
   return listInBrains(
     db,
-    actor,
+    ctx,
     gt(approvalRequests.createdAt, new Date(now.getTime() - hours * 3_600_000)),
   );
 }

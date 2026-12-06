@@ -87,9 +87,18 @@ export async function createInvite(
     const found = await db
       .select({ id: hats.id, name: hats.name })
       .from(hats)
-      .where(and(eq(hats.workspaceId, body.workspace_id), inArray(hats.id, identityIds)));
+      .where(
+        and(
+          eq(hats.workspaceId, body.workspace_id),
+          inArray(hats.id, identityIds),
+        ),
+      );
     if (found.length !== identityIds.length) {
-      throw new HttpError(404, "no_such_identity", "One or more identities do not belong to this workspace.");
+      throw new HttpError(
+        404,
+        "no_such_identity",
+        "One or more identities do not belong to this workspace.",
+      );
     }
     identityNames = found.map((identity) => identity.name);
   }
@@ -206,19 +215,23 @@ export async function pendingInviteForOwner(
       "This invitation is no longer pending.",
     );
   }
-    const identityNames = result.invite.identityIds
+  const identityNames = result.invite.identityIds
     ? await db
         .select({ name: hats.name })
         .from(hats)
-          .where(
-            and(
-              eq(hats.workspaceId, result.invite.workspaceId),
-              inArray(hats.id, result.invite.identityIds),
-            ),
-          )
+        .where(
+          and(
+            eq(hats.workspaceId, result.invite.workspaceId),
+            inArray(hats.id, result.invite.identityIds),
+          ),
+        )
         .then((rows) => rows.map((identity) => identity.name))
     : null;
-  return { row: result.invite, workspaceName: result.workspaceName, identityNames };
+  return {
+    row: result.invite,
+    workspaceName: result.workspaceName,
+    identityNames,
+  };
 }
 
 /** Records successful delivery; a failed send leaves this unset so the owner can retry. */
@@ -265,7 +278,7 @@ export async function revokeInvite(
   ctx: CallContext,
   rawId: unknown,
   now: Date,
-): Promise<{ invite: WorkspaceInvite }> {
+): Promise<{ invite: WorkspaceInvite; state: "accepted" | "cancelled" }> {
   const parsed = IdSchema.safeParse(rawId);
   if (!parsed.success)
     throw new HttpError(404, "not_found", "No such invitation.");
@@ -278,24 +291,23 @@ export async function revokeInvite(
   if (!found) throw new HttpError(404, "not_found", "No such invitation.");
   await ownerWorkspace(db, ctx, found.workspaceId);
   return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(invites)
+      .where(eq(invites.id, found.id))
+      .for("update");
+    if (!current) throw new HttpError(404, "not_found", "No such invitation.");
+    if (current.acceptedAt || current.revokedAt) {
+      return {
+        invite: wire(current),
+        state: current.acceptedAt ? "accepted" : "cancelled",
+      };
+    }
     const [revoked] = await tx
       .update(invites)
       .set({ revokedAt: now })
-      .where(
-        and(
-          eq(invites.id, found.id),
-          isNull(invites.acceptedAt),
-          isNull(invites.revokedAt),
-        ),
-      )
+      .where(eq(invites.id, current.id))
       .returning();
-    if (!revoked) {
-      throw new HttpError(
-        409,
-        "invite_not_pending",
-        "This invitation is no longer pending.",
-      );
-    }
     const who = auditActor(ctx.actor);
     await writeAudit(tx, {
       workspaceId: found.workspaceId,
@@ -304,6 +316,6 @@ export async function revokeInvite(
       targetId: found.id,
       details: { ...who.details },
     });
-    return { invite: wire(revoked) };
+    return { invite: wire(revoked!), state: "cancelled" };
   });
 }

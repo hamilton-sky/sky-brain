@@ -6,7 +6,13 @@ import { Alert, Button, EmptyState, Skeleton } from "panel-frame-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { approvalsApi, type Approval } from "./api.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
-import { bulkPlan, type BulkPlan, type Choices } from "./approvalDecision.ts";
+import { reviewGroups } from "./approvalReview.ts";
+import {
+  bulkPlan,
+  initialChoices,
+  type BulkPlan,
+  type Choices,
+} from "./approvalDecision.ts";
 import { useT, type T } from "./i18n/index.ts";
 import { useErrorText } from "./i18n/errors.ts";
 
@@ -132,10 +138,14 @@ export function Approvals() {
     const timer = setInterval(load, POLL_MS);
     return () => clearInterval(timer);
   }, [load]);
-  const onChoices = useCallback(
-    (id: string, c: Choices) => setChoices((p) => ({ ...p, [id]: c })),
-    [],
-  );
+  const updateChoices = (
+    approval: Approval,
+    update: (choices: Choices) => Choices,
+  ) =>
+    setChoices((previous) => ({
+      ...previous,
+      [approval.id]: update(previous[approval.id] ?? initialChoices(approval)),
+    }));
   const onDecided = useCallback(
     (done: Approval) =>
       setList((l) => l && l.map((x) => (x.id === done.id ? done : x))),
@@ -158,6 +168,27 @@ export function Approvals() {
     );
   }
   const many = list.filter((a) => a.status === "pending").length > 1;
+  const groups = reviewGroups(list);
+  const split = new Set(
+    groups.flatMap((group) =>
+      group.items.length > 1 || group.conflict
+        ? group.items.map(({ approval }) => approval.id)
+        : [],
+    ),
+  );
+  const rendered = new Set<string>();
+  const renderCard = (approval: Approval, items?: Approval["items"]) => (
+    <ApprovalCard
+      key={approval.id}
+      approval={approval}
+      shownItems={items}
+      onDecided={onDecided}
+      reviewChoices={choices[approval.id] ?? initialChoices(approval)}
+      onChoices={(_, update) => updateChoices(approval, update)}
+      busy={busy}
+      onBusy={setBusy}
+    />
+  );
   return (
     <div className={many ? "approvals-with-bar" : undefined}>
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
@@ -168,15 +199,31 @@ export function Approvals() {
         busy={busy}
         setBusy={setBusy}
       />
-      {list.map((a) => (
-        <ApprovalCard
-          key={a.id}
-          approval={a}
-          onDecided={onDecided}
-          onChoices={onChoices}
-          busy={busy}
-        />
-      ))}
+      {groups.map((group) => {
+        const { approval, item } = group.items[0]!;
+        if (group.items.length === 1) {
+          if (split.has(approval.id) && approval.items.length > 1) {
+            return <div key={group.key}>{renderCard(approval, [item])}</div>;
+          }
+          if (rendered.has(approval.id)) return null;
+          rendered.add(approval.id);
+          return renderCard(approval);
+        }
+        return (
+          <details className="approval-group" key={group.key}>
+            <summary>
+              <strong dir="auto">{item.title}</strong>{" "}
+              <span>
+                {t("approval.repeated", { count: group.items.length })}
+              </span>
+              {group.conflict && <strong>{t("approval.conflict")}</strong>}
+            </summary>
+            {group.items.map(({ approval, item }) =>
+              renderCard(approval, [item]),
+            )}
+          </details>
+        );
+      })}
     </div>
   );
 }

@@ -137,10 +137,13 @@ describe("item by item", () => {
     expect((await entry(c.id)).trust).toBe("rejected");
     const [g] = await db.select().from(goals).where(eq(goals.id, goal.id));
     expect(g!.status).toBe("cancelled");
-    // The agent reads the same outcomes.
-    const seen = await server.as(aliceAgent).get(`/api/v1/approvals/${id}`);
-    expect(seen.body.approval.items[1].outcome).toBe("skipped");
-    expect(seen.body.approval.targets).toEqual([]);
+    const legacy = await server.as(aliceAgent).get(`/api/v1/approvals/${id}`);
+    expect(legacy.status).toBe(404);
+    const listed = await server
+      .as(aliceAgent)
+      .get("/api/v1/approvals?since_hours=1");
+    expect(listed.status).toBe(200);
+    expect(listed.body.approvals).toEqual([]);
   });
 
   it("rejecting every picked item makes the request rejected", async () => {
