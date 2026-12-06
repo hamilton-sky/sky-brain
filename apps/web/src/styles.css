@@ -56,6 +56,38 @@
   flex-direction: column;
   gap: 12px;
 }
+.team-identity-access {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.team-identity-access legend {
+  padding: 0;
+  font-weight: 600;
+}
+.team-identity-access p {
+  margin: 0;
+}
+.team-identity-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.team-identity-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.team-identity-chip[aria-pressed="true"] {
+  --mt: var(--pf-accent);
+  color: var(--pf-text);
+}
+.team-identity-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

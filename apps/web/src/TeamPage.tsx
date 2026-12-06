@@ -15,7 +15,7 @@ export function TeamPage({ me }: { me: Me }) {
   const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? "");
   const [invites, setInvites] = useState<WorkspaceInvite[] | null>(null);
   const [identities, setIdentities] = useState<Hat[]>([]);
-  const [identityId, setIdentityId] = useState("all");
+  const [identityIds, setIdentityIds] = useState<string[]>([]);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"editor" | "viewer">("editor");
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export function TeamPage({ me }: { me: Me }) {
   }, [workspaceId]);
   useEffect(load, [load]);
   useEffect(() => {
-    setIdentityId("all");
+    setIdentityIds([]);
     api.hats(workspaceId).then(setIdentities, () => setIdentities([]));
   }, [workspaceId]);
 
@@ -59,7 +59,7 @@ export function TeamPage({ me }: { me: Me }) {
         workspaceId,
         email,
         role,
-        identityId === "all" ? null : [identityId],
+        identityIds.length === 0 ? null : identityIds,
       );
       setEmail("");
       setMessageTone(result.email_sent ? "success" : "warning");
@@ -146,18 +146,45 @@ export function TeamPage({ me }: { me: Me }) {
             { value: "viewer", label: "Viewer: can read shared work" },
           ]}
         />
-        <Select
-          label="Identity access"
-          value={identityId}
-          onValueChange={setIdentityId}
-          options={[
-            { value: "all", label: "All identities (whole workspace)" },
-            ...identities.map((identity) => ({
-              value: identity.id,
-              label: identity.name,
-            })),
-          ]}
-        />
+        <fieldset className="team-identity-access">
+          <legend>Identity access</legend>
+          <div className="team-identity-options">
+            <button
+              type="button"
+              className="mt-chip mt-all team-identity-chip"
+              aria-pressed={identityIds.length === 0}
+              onClick={() => setIdentityIds([])}
+            >
+              All identities
+            </button>
+            {identities.map((identity) => {
+              const selected = identityIds.includes(identity.id);
+              const atLimit = identityIds.length >= 20;
+              return (
+                <button
+                  key={identity.id}
+                  type="button"
+                  className="mt-chip mt-all team-identity-chip"
+                  aria-pressed={selected}
+                  disabled={!selected && atLimit}
+                  onClick={() =>
+                    setIdentityIds((current) =>
+                      current.includes(identity.id)
+                        ? current.filter((id) => id !== identity.id)
+                        : [...current, identity.id],
+                    )
+                  }
+                >
+                  {selected && <span aria-hidden="true">✓</span>}
+                  {identity.name}
+                </button>
+              );
+            })}
+          </div>
+          <p className="muted small">
+            Choose one or more identities, or keep All identities selected.
+          </p>
+        </fieldset>
         <p>
           Invitation emails send when the server's Resend key and verified
           sender are configured.
