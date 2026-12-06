@@ -10,6 +10,7 @@ import {
   type AuthTestServer,
   type Browser,
 } from "../testing/auth-harness.ts";
+import { followOAuthSignIn } from "../testing/oauth-browser.ts";
 import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
 
 // Made-up client_id URLs: the fake CIMD fetch serves these documents and answers 404 for any
@@ -113,26 +114,7 @@ async function authorizeAndSignIn(b: Browser, o: FlowOptions = {}) {
   const { verifier, challenge } = pkce();
   const state = randomBytes(8).toString("hex");
   const auth = await b.request(authorizePath(o, challenge, state));
-  const toSignIn = pathOf(auth.next);
-  expect(toSignIn.startsWith("/sign-in?")).toBe(true);
-  const start = await b.request(
-    "/api/auth/sign-in/social",
-    json({
-      provider: "perminister",
-      callbackURL: "/",
-      errorCallbackURL: "/sign-in",
-      oauth_query: queryOf(toSignIn),
-    }),
-  );
-  expect(start.status).toBe(200);
-  const back = await b.request(server.approve(start.body.url as string));
-  const done = await b.request(back.next!);
-  // The callback answers 302 `Location: /` with a JSON body whose `url` is where the flow goes
-  // on (map.md, spike quirks), so the body's `url` comes first.
-  const landed =
-    done.body?.redirect === true && typeof done.body.url === "string"
-      ? (done.body.url as string)
-      : done.next;
+  const landed = await followOAuthSignIn(server, b, pathOf(auth.next));
   return { verifier, state, landed: pathOf(landed) };
 }
 
