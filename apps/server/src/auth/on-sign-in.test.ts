@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { invites, members, user, workspaces } from "@sky-brain/db/schema";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { acceptReceivedInvite } from "@sky-brain/board/workspaces/invites-use-cases";
@@ -22,12 +22,16 @@ let server: AuthTestServer;
 
 beforeAll(async () => {
   db = await createTestDb();
-  server = await startAuthTestServer({ db });
-});
-
-afterAll(async () => {
-  if (server) await server.close();
-  if (db) await closeTestDb(db);
+  try {
+    server = await startAuthTestServer({ db });
+  } catch (error) {
+    await closeTestDb(db);
+    throw error;
+  }
+  return async () => {
+    await server.close();
+    await closeTestDb(db);
+  };
 });
 
 /** One whole sign-in in a fresh browser. */
