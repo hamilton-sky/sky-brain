@@ -83,7 +83,8 @@ export function setApiWorkspace(workspaceId: string): void {
   activeWorkspaceId = workspaceId;
 }
 
-const ACCOUNT_OR_GLOBAL = /^\/api\/v1\/(?:me|book|push)(?:[/?]|$)/;
+const ACCOUNT_OR_GLOBAL =
+  /^\/api\/v1\/(?:me|book|push|agents\/disconnect)(?:[/?]|$)/;
 
 export async function request<T>(
   method: "GET" | "POST" | "PATCH" | "DELETE",
@@ -307,6 +308,8 @@ export const api = {
     ).then((r) => r.activity),
   deleteAgentProfile: (id: string) =>
     request<null>("DELETE", `/api/v1/agents/profiles/${id}`),
+  disconnectApp: (client_id: string) =>
+    request<null>("POST", "/api/v1/agents/disconnect", { client_id }),
   setAppRoles: (client_id: string, profile_ids: string[]) =>
     request<unknown>("POST", "/api/v1/agents/bind", { client_id, profile_ids }),
   hats: (workspaceId?: string) =>

@@ -9,12 +9,14 @@ import { api, type Hat } from "./api.ts";
 import { useT } from "./i18n/index.ts";
 import { useErrorText } from "./i18n/errors.ts";
 import { toSlug } from "./identitySlug.ts";
+import { matchesSearch } from "./SearchTabs.tsx";
 
 /** Quick-add identities; their name and line are `identity.<slug>` in the catalog. */
 const EXAMPLES = ["family", "work", "friends", "health"] as const;
 
 export function HatsCard(props: {
   hats: Hat[];
+  query: string;
   onChange: () => void;
   canManage: boolean;
 }) {
@@ -25,17 +27,18 @@ export function HatsCard(props: {
   const run = (p: Promise<unknown>) =>
     p.then(props.onChange, (e: unknown) => setError(e));
   const unused = EXAMPLES.filter((x) => !props.hats.some((h) => h.slug === x));
+  const shown = props.hats.filter((hat) =>
+    matchesSearch(props.query, hat.name, hat.slug, hat.description),
+  );
   return (
     <Card>
-      <div className="section-head">
-        <h2>{t("identities.title")}</h2>
-        {props.canManage && !adding && (
+      {props.canManage && !adding && (
+        <div className="section-head">
           <Button variant="secondary" onClick={() => setAdding(true)}>
             {t("identities.new")}
           </Button>
-        )}
-      </div>
-      <p className="muted">{t("identities.about")}</p>
+        </div>
+      )}
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {props.canManage && adding && (
         <NewHat
@@ -45,10 +48,12 @@ export function HatsCard(props: {
           }}
         />
       )}
-      {props.hats.length === 0 && (
-        <p className="muted">{t("identities.none")}</p>
+      {shown.length === 0 && (
+        <p className="muted" role="status">
+          {t(props.query.trim() ? "agents.noMatches" : "identities.none")}
+        </p>
       )}
-      {props.hats.map((h) => (
+      {shown.map((h) => (
         <div className="item-row" key={h.id}>
           <span className="row">
             <strong dir="auto">{h.name}</strong>
@@ -65,7 +70,7 @@ export function HatsCard(props: {
           )}
         </div>
       ))}
-      {props.canManage && (
+      {props.canManage && !props.query.trim() && (
         <QuickAdd
           items={unused.map((x) => ({
             key: x,

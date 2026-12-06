@@ -73,5 +73,15 @@ export const agents: MessageCatalog<AgentsKey> = {
   "apps.alwaysRole": "دائمًا {name}: كل كتابة تُوقَّع بذلك.",
   "apps.worksAs": "يعمل بصفة {list}: كل كتابة تُوقَّع بالدور الذي قام بها.",
   "apps.actsAs": "يعمل بصفة",
-  "apps.addRoleFirst": "أضِف دورًا في الأعلى أولًا.",
+  "agents.search.roles": "البحث في الأدوار",
+  "agents.search.identities": "البحث في الهويات",
+  "agents.search.apps": "البحث في التطبيقات المتصلة",
+  "agents.noMatches": "لا توجد نتائج مطابقة.",
+  "apps.disconnect": "قطع الاتصال",
+  "apps.disconnecting": "جارٍ قطع الاتصال…",
+  "apps.disconnectConnection": "قطع اتصال {name} الذي ينتهي معرّفه بـ {id}",
+  "apps.disconnectTitle": "هل تريد قطع اتصال {name}؟",
+  "apps.disconnectScope":
+    "سيفقد هذا الاتصال إمكانية الوصول إلى كل الأدمغة في حسابك.",
+  "apps.addRoleFirst": "أضف دورًا في علامة تبويب الأدوار أولًا.",
 };

@@ -77,5 +77,16 @@ export const agents: MessageCatalog<AgentsKey> = {
   "apps.worksAs":
     "Работает как {list}: каждая запись подписана ролью, которая её сделала.",
   "apps.actsAs": "Действует как",
-  "apps.addRoleFirst": "Сначала добавьте роль выше.",
+  "agents.search.roles": "Поиск ролей",
+  "agents.search.identities": "Поиск идентичностей",
+  "agents.search.apps": "Поиск подключённых приложений",
+  "agents.noMatches": "Совпадений нет.",
+  "apps.disconnect": "Отключить",
+  "apps.disconnecting": "Отключение…",
+  "apps.disconnectConnection":
+    "Отключить {name}, идентификатор подключения оканчивается на {id}",
+  "apps.disconnectTitle": "Отключить {name}?",
+  "apps.disconnectScope":
+    "Это подключение потеряет доступ ко всем мозгам в вашем аккаунте.",
+  "apps.addRoleFirst": "Сначала добавьте роль на вкладке «Роли».",
 };

@@ -77,5 +77,15 @@ export const agents: MessageCatalog<AgentsKey> = {
   "apps.worksAs":
     "Trabaja como {list}: cada escritura va firmada por el rol que la hace.",
   "apps.actsAs": "Actúa como",
-  "apps.addRoleFirst": "Primero añade un rol arriba.",
+  "agents.search.roles": "Buscar roles",
+  "agents.search.identities": "Buscar identidades",
+  "agents.search.apps": "Buscar aplicaciones conectadas",
+  "agents.noMatches": "No hay coincidencias.",
+  "apps.disconnect": "Desconectar",
+  "apps.disconnecting": "Desconectando…",
+  "apps.disconnectConnection": "Desconectar {name}, conexión terminada en {id}",
+  "apps.disconnectTitle": "¿Desconectar {name}?",
+  "apps.disconnectScope":
+    "Esta conexión perderá el acceso a todos los cerebros de tu cuenta.",
+  "apps.addRoleFirst": "Añade primero un rol en la pestaña Roles.",
 };
