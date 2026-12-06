@@ -191,4 +191,12 @@ export const brain: MessageCatalog<BrainKey> = {
   "book.description":
     "Как ваших агентов учат пользоваться вашим мозгом: те же главы, что читают они.",
   "book.chapters": "Главы",
+  "book.search": "Поиск по книге",
+  "book.clearSearch": "Очистить поиск",
+  "book.results": "Результаты поиска по книге",
+  "book.searchLoading": "Загрузка глав…",
+  "book.searchFailed": "Не удалось загрузить главы для поиска.",
+  "book.searchRetry": "Повторить",
+  "book.noMatches": "Нет глав, соответствующих запросу «{query}».",
+  "book.matchCount": "Найдено глав: {count}",
 };

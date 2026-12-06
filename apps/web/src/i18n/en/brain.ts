@@ -159,4 +159,15 @@ export const brain = {
   "book.description":
     "How your agents are taught to use your brain: the same chapters they read.",
   "book.chapters": "Chapters",
+  "book.search": "Search the Book",
+  "book.clearSearch": "Clear search",
+  "book.results": "Book search results",
+  "book.searchLoading": "Loading chapters…",
+  "book.searchFailed": "Couldn’t load the chapters for search.",
+  "book.searchRetry": "Try again",
+  "book.noMatches": "No chapters match “{query}”.",
+  "book.matchCount": {
+    one: "{count} matching chapter",
+    other: "{count} matching chapters",
+  },
 } as const satisfies MessageCatalog;

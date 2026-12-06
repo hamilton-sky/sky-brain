@@ -140,8 +140,16 @@ export const en = {
     "Allow only apps you trust. They will use sky-brain as you, with the access above.",
   unknownAddress: "an unknown address",
   signInOnly: "your sign-in only",
-  maybeSignedOut: "You may not be signed in. Start again from your app.",
-  consentFailed: "That did not work. Start again from your app.",
+  consentSaving: "Saving your choice…",
+  consentReturning: "Returning to your app…",
+  consentExpired:
+    "This connection request has expired or is invalid. Start a new connection from your app.",
+  consentBrainUnavailable:
+    "Your access to that brain has changed. Choose an available brain.",
+  consentSignIn: "Sign in again",
+  consentRetry: "Retry",
+  maybeSignedOut: "Sign in again to finish connecting this app.",
+  consentFailed: "We couldn’t complete the connection. Try again.",
   language: "Language",
   theme: "Theme",
   themeSystem: "System",

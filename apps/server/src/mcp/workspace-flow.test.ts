@@ -11,6 +11,7 @@ import {
   mcpPost,
   rpcResult,
   signInAndGetToken,
+  SCOPE,
   useMcpFlowFixture,
 } from "./test/flow.ts";
 
@@ -73,6 +74,7 @@ describe("OAuth workspace selection", () => {
           });
           expect(response.status).toBe(400);
           expect(response.body.error).toBe("invalid_request");
+          expect(response.body.code).toBe("workspace_unavailable");
         }
         return shared!.id;
       },
@@ -174,5 +176,55 @@ describe("OAuth workspace selection", () => {
     expect(
       (await mcpPost(server, original.accessToken, "tools/list", {})).status,
     ).toBe(200);
+  });
+
+  it("returns a JSON callback for a ChatGPT-shaped client approving a shared brain", async () => {
+    const { server, db } = fixture;
+    const account = {
+      subjectId: "chatgpt-consent",
+      email: "chatgpt-consent@example.test",
+    };
+    const personal = await signInAndGetToken(server, { account });
+    const who = await callWhoami(server, personal.accessToken);
+    const [shared] = await db
+      .insert(workspaces)
+      .values({ name: "ChatGPT sharing fixture" })
+      .returning({ id: workspaces.id });
+    await db.insert(members).values([
+      { workspaceId: shared!.id, userId: "other-owner", role: "owner" },
+      { workspaceId: shared!.id, userId: who.user_id, role: "viewer" },
+    ]);
+    const redirectUri =
+      "https://chatgpt.example.test/connector/oauth/callback?channel=mcp";
+    const registration = await server
+      .browser()
+      .request("/api/auth/oauth2/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_name: "ChatGPT (test)",
+          redirect_uris: [redirectUri],
+          token_endpoint_auth_method: "none",
+          grant_types: ["authorization_code", "refresh_token"],
+          response_types: ["code"],
+          scope: SCOPE,
+        }),
+      });
+    expect(registration.status).toBe(201);
+    const grant = await signInAndGetToken(server, {
+      account,
+      clientId: registration.body.client_id as string,
+      redirectUri,
+      chooseWorkspace: () => Promise.resolve(shared!.id),
+      onConsent: (response) => {
+        expect(response.status).toBe(200);
+        expect(response.body.redirect).toBe(true);
+        const url = new URL(response.body.url as string);
+        expect(url.origin + url.pathname).toBe(redirectUri.split("?")[0]);
+        expect(url.searchParams.get("channel")).toBe("mcp");
+        expect(url.searchParams.has("code")).toBe(true);
+      },
+    });
+    expect(decodeJwt(grant.accessToken).workspace_id).toBe(shared!.id);
   });
 });

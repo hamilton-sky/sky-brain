@@ -49,7 +49,7 @@ describe("page language", () => {
   it("pages: with no pick the browser's language decides, else English", async () => {
     const he = await page("/consent", { "accept-language": "he-IL,en;q=0.5" });
     expect(he.text).toContain('<html lang="he" dir="rtl">');
-    expect(he.text).toContain('data-failed="זה לא הצליח');
+    expect(he.text).toContain('data-failed="לא הצלחנו להשלים את החיבור');
 
     const other = await page("/consent", {
       cookie: "sky-brain-lang=xx",

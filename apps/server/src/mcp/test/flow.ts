@@ -11,6 +11,7 @@ import {
   type PerministerAccount,
 } from "../../testing/auth-harness.ts";
 
+import { followOAuthSignIn } from "../../testing/oauth-browser.ts";
 import { closeTestDb, createTestDb, type Db } from "../../testing/harness.ts";
 
 // Made-up client_id URLs: the fake CIMD fetch serves these documents and answers 404 for any
@@ -78,10 +79,8 @@ export function decodeJwt(jwt: string): Record<string, unknown> {
   ) as Record<string, unknown>;
 }
 
-/** Better Auth's `{redirect, url}` answer, or a token answer: the fields the flow reads. */
+/** The token response fields the flow reads. */
 interface FlowBody {
-  redirect?: unknown;
-  url?: unknown;
   access_token?: unknown;
   refresh_token?: unknown;
 }
@@ -113,6 +112,7 @@ export interface FlowOptions {
   clientId?: string;
   clientSecret?: string;
   redirectUri?: string;
+  onConsent?: (response: BrowserResponse) => void;
   chooseWorkspace?: (browser: Browser, consentPath: string) => Promise<string>;
 }
 
@@ -144,34 +144,8 @@ export async function signInAndGetToken(
     resource: `${server.url}/mcp`,
   });
   const authorize = await b.request(`/api/auth/oauth2/authorize?${q}`);
-  const toSignIn = pathOf(authorize.next);
-  expect(toSignIn.startsWith("/sign-in?")).toBe(true);
-
-  const start = await b.request(
-    "/api/auth/sign-in/social",
-    json({
-      provider: "perminister",
-      callbackURL: "/",
-      errorCallbackURL: "/sign-in",
-      oauth_query: queryOf(toSignIn),
-    }),
-  );
-  expect(start.status).toBe(200);
-  const startUrl = bodyOf(start).url as string;
-  expect(startUrl.startsWith(`${server.perministerUrl}/oauth/authorize?`)).toBe(
-    true,
-  );
-  const back = await b.request(server.approve(startUrl));
-  const callback = pathOf(back.next);
-  expect(callback.startsWith("/api/auth/callback/perminister?")).toBe(true);
-  const done = await b.request(callback);
-  // The callback answers 302 `Location: /` with a JSON body whose `url` is where the flow goes
-  // on (learnings 04), so the body's `url` comes first.
-  const doneBody = bodyOf(done);
   const landed = pathOf(
-    doneBody.redirect === true && typeof doneBody.url === "string"
-      ? doneBody.url
-      : done.next,
+    await followOAuthSignIn(server, b, pathOf(authorize.next)),
   );
 
   let redirect = landed;
@@ -179,14 +153,21 @@ export async function signInAndGetToken(
     const workspaceId = await o.chooseWorkspace?.(b, redirect);
     const answer = json({ accept: true, oauth_query: queryOf(redirect) });
     const headers = new Headers(answer.headers);
+    headers.set("accept", "application/json");
+    headers.set("origin", server.url);
     if (workspaceId) headers.set("x-sky-brain-consent-workspace", workspaceId);
     const consent = await b.request("/api/auth/oauth2/consent", {
       ...answer,
       headers,
     });
+    o.onConsent?.(consent);
     redirect = pathOf(consent.next);
   }
-  expect(redirect.startsWith(`${redirectUri}?`)).toBe(true);
+  const returned = new URL(redirect);
+  const expected = new URL(redirectUri);
+  expect(returned.origin + returned.pathname).toBe(
+    expected.origin + expected.pathname,
+  );
   const params = new URL(redirect).searchParams;
   expect(params.get("state")).toBe(state);
   const code = params.get("code");

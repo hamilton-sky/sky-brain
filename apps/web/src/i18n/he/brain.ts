@@ -176,4 +176,12 @@ export const brain: MessageCatalog<BrainKey> = {
   "book.description":
     "איך הסוכנים לומדים להשתמש במוח שלך: אותם פרקים שהם קוראים.",
   "book.chapters": "פרקים",
+  "book.search": "חיפוש בספר",
+  "book.clearSearch": "ניקוי החיפוש",
+  "book.results": "תוצאות חיפוש בספר",
+  "book.searchLoading": "הפרקים נטענים…",
+  "book.searchFailed": "לא ניתן היה לטעון את הפרקים לחיפוש.",
+  "book.searchRetry": "ניסיון נוסף",
+  "book.noMatches": "לא נמצאו פרקים התואמים ל־״{query}״.",
+  "book.matchCount": { one: "נמצא פרק אחד", other: "נמצאו {count} פרקים" },
 };

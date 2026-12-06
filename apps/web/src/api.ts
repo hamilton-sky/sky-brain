@@ -84,7 +84,7 @@ export function setApiWorkspace(workspaceId: string): void {
 }
 
 const ACCOUNT_OR_GLOBAL =
-  /^\/api\/v1\/(?:me|book|push|agents\/disconnect)(?:[/?]|$)/;
+  /^\/api\/v1\/(?:me|push|agents\/disconnect)(?:[/?]|$)/;
 
 export async function request<T>(
   method: "GET" | "POST" | "PATCH" | "DELETE",
@@ -127,10 +127,16 @@ export async function request<T>(
   return parsed as T;
 }
 
+export interface BookChapter {
+  id: string;
+  title: string;
+  markdown: string;
+}
+
 export interface BookPage {
   id: string;
   markdown: string;
-  chapters: { id: string; title: string }[];
+  chapters: Omit<BookChapter, "markdown">[];
 }
 
 export const api = {
@@ -206,6 +212,11 @@ export const api = {
   /** The brain book (D46): the contents (no id) or one chapter, as markdown. */
   book: (id?: string) =>
     request<BookPage>("GET", id ? `/api/v1/book/${id}` : "/api/v1/book"),
+  bookSearchIndex: () =>
+    request<{ chapters: BookChapter[] }>(
+      "GET",
+      "/api/v1/book/search/index",
+    ).then((result) => result.chapters),
   renameProject: (projectId: string, name: string) =>
     request<{ project: Project }>(
       "POST",

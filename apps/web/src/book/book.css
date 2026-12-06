@@ -19,6 +19,7 @@
   background: none;
   color: var(--pf-muted);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 .book-chapter:hover {
@@ -59,4 +60,50 @@
   .book-chapter {
     white-space: nowrap;
   }
+}
+
+.book-search {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-inline-size: 36rem;
+  margin-block-end: 1rem;
+}
+
+.book-search .pf-field {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.book-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.book-results {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.book-result-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-result-list li {
+  padding: 0.75rem;
+  border: 1px solid var(--pf-border);
+  border-radius: 8px;
+}
+
+.book-result-list a {
+  color: var(--pf-accent);
+  font-weight: 600;
+}
+
+.book-result-list p {
+  margin-block: 0.25rem 0;
 }

@@ -24,8 +24,15 @@ export const style =
 .facts dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .brain-choice { display: grid; gap: 6px; }
 .brain-choice label { font-size: 13px; color: var(--muted); }
+.brain-select { position: relative; }
+.brain-select::after {
+  content: ""; position: absolute; inset-inline-end: 17px; top: 50%; width: 8px; height: 8px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-70%) rotate(45deg); pointer-events: none; color: var(--muted);
+}
 .brain-choice select {
-  width: 100%; min-height: 44px; padding: 8px 12px;
+  appearance: none; -webkit-appearance: none;
+  width: 100%; min-height: 44px; padding-block: 8px; padding-inline: 12px 38px;
   font: inherit; color: var(--text); background: var(--card-bg);
   border: 1px solid var(--ghost-border); border-radius: 8px;
 }
@@ -35,6 +42,7 @@ export const style =
 .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 #status { min-height: 1.2em; font-size: 13px; color: var(--muted); text-align: center; }
 #status:empty { display: none; }
+.recovery { display: flex; justify-content: center; }
 .fine { font-size: 13px; color: var(--muted); text-align: center; }
 @media (max-width: 400px) {
   .card { padding: 22px 18px; }
