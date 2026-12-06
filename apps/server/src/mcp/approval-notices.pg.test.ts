@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { closeDb, createPostgresDb } from "@sky-brain/db/client";
 import { approvalRequests } from "@sky-brain/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
   startAuthTestServer,
@@ -18,8 +18,16 @@ import {
 it("preserves approved and acknowledged state across servers and concurrent PostgreSQL calls", async () => {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error("TEST_DATABASE_URL is required.");
-  const db = createPostgresDb(url);
+  const sharedDb = createPostgresDb(url);
   const accountId = randomUUID();
+  const authSchema = `notice_test_${accountId.replaceAll("-", "")}`;
+  const isolatedUrl = new URL(url);
+  const pgOptions = isolatedUrl.searchParams.get("options");
+  isolatedUrl.searchParams.set(
+    "options",
+    [pgOptions, `-csearch_path=${authSchema},public`].filter(Boolean).join(" "),
+  );
+  const db = createPostgresDb(isolatedUrl.href);
   const account = { subjectId: accountId, email: `${accountId}@example.test` };
   const options = {
     db,
@@ -28,6 +36,11 @@ it("preserves approved and acknowledged state across servers and concurrent Post
   };
   let server: AuthTestServer | undefined;
   try {
+    // Restarted servers share this run's keyring. Other fixtures may use a different secret.
+    await sharedDb.execute(sql`create schema ${sql.identifier(authSchema)}`);
+    await sharedDb.execute(
+      sql`create table ${sql.identifier(authSchema)}.jwks (like public.jwks including all)`,
+    );
     server = await startAuthTestServer(options);
     const { accessToken, browser } = await signInAndGetToken(server, {
       account,
@@ -98,7 +111,17 @@ it("preserves approved and acknowledged state across servers and concurrent Post
     });
     expect(rpcResult(response).result.content).toHaveLength(1);
   } finally {
-    await server?.close();
-    await closeDb(db);
+    try {
+      await server?.close();
+      await closeDb(db);
+      await sharedDb.execute(
+        sql`drop table if exists ${sql.identifier(authSchema)}.jwks`,
+      );
+      await sharedDb.execute(
+        sql`drop schema if exists ${sql.identifier(authSchema)}`,
+      );
+    } finally {
+      await closeDb(sharedDb);
+    }
   }
 }, 60_000);
