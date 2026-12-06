@@ -1,7 +1,7 @@
 # Connect to sky-brain
 
-How to set up sign-in for the production deploy at `https://sky-brain.vercel.app`, and how
-each client connects to its MCP endpoint, `https://sky-brain.vercel.app/mcp`.
+How to set up sign-in for the production deploy at `https://www.sky-ai-brain.com`, and how
+each client connects to its MCP endpoint, `https://www.sky-ai-brain.com/mcp`.
 
 Hosting is Vercel + Nanogres (`docs/DECISIONS.md` D16). People sign in with Perminister.
 Anyone Perminister has given access to the `sky-brain` product gets in; everyone else sees
@@ -11,9 +11,9 @@ Anyone Perminister has given access to the `sky-brain` product gets in; everyone
 
 1. In Perminister, open the `hamilton-sky` organization
    (`e3541747-bfab-4fd0-b900-809aa29a099c`), product `sky-brain`, App clients.
-2. Create the production client with app origin `https://sky-brain.vercel.app` and
+2. Create the production client with app origin `https://www.sky-ai-brain.com` and
    self-registration off. The callback path is fixed at `/auth/perminister/callback`, so
-   Perminister sends people back to `https://sky-brain.vercel.app/auth/perminister/callback`.
+   Perminister sends people back to `https://www.sky-ai-brain.com/auth/perminister/callback`.
 3. Copy the client's id and secret straight into Vercel (section 2). Perminister hands them
    out already named `PERMINISTER_APP_CLIENT_ID` and `PERMINISTER_APP_CLIENT_SECRET`, and shows the
    secret once. Never paste it into the repo, a chat or a log.
@@ -29,7 +29,7 @@ They are never committed.
 
 | Variable                        | Value                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------- |
-| `PUBLIC_URL`                    | `https://sky-brain.vercel.app`                                                |
+| `PUBLIC_URL`                    | `https://www.sky-ai-brain.com`                                                |
 | `BETTER_AUTH_SECRET`            | a new random value of at least 32 characters (`openssl rand -base64 32`)      |
 | `DATABASE_URL`                  | Nanogres app role, PgBouncer port 6432 (already set by D16)                   |
 | `MIGRATION_DATABASE_URL`        | Nanogres migrate role, port 6433 (already set by D16); used only by the build |
@@ -54,9 +54,9 @@ links to sign-in; the invited person must use the same verified email address.
 
 Then redeploy, and check:
 
-- `https://sky-brain.vercel.app/healthz` answers 200.
-- `https://sky-brain.vercel.app/.well-known/oauth-protected-resource/mcp` shows `resource`
-  `https://sky-brain.vercel.app/mcp`. The bare `/.well-known/oauth-protected-resource` answers
+- `https://www.sky-ai-brain.com/healthz` answers 200.
+- `https://www.sky-ai-brain.com/.well-known/oauth-protected-resource/mcp` shows `resource`
+  `https://www.sky-ai-brain.com/mcp`. The bare `/.well-known/oauth-protected-resource` answers
   the same.
 
 Preview deployments share the settings, but sign-in works only on the production URL: the
@@ -67,10 +67,10 @@ Perminister client and `PUBLIC_URL` both name it.
 ### claude.ai
 
 1. Settings → Connectors → Add custom connector.
-2. URL `https://sky-brain.vercel.app/mcp`. Leave the client ID and secret empty.
+2. URL `https://www.sky-ai-brain.com/mcp`. Leave the client ID and secret empty.
 3. Connect, sign in with Perminister, then Allow on the consent page.
 4. In a chat, ask Claude to call `whoami`. It answers with your email and workspaces.
-5. Optional: on https://sky-brain.vercel.app open **Agents**, add a role (say Product owner) and
+5. Optional: on https://www.sky-ai-brain.com open **Agents**, add a role (say Product owner) and
    pick it next to Claude. From the next call on, everything this app writes is signed with that
    role, and `whoami` shows it.
 
@@ -79,22 +79,22 @@ The Claude phone app shows the same connector.
 ### Claude Code
 
 ```sh
-claude mcp add --transport http sky-brain https://sky-brain.vercel.app/mcp
+claude mcp add --transport http sky-brain https://www.sky-ai-brain.com/mcp
 ```
 
 Then run `/mcp` inside Claude Code, pick sky-brain and sign in.
 
-Cloud sessions: add `sky-brain.vercel.app` to the environment's allowed domains first.
+Cloud sessions: add `www.sky-ai-brain.com` to the environment's allowed domains first.
 
 ### Codex CLI
 
-Try the same URL, `https://sky-brain.vercel.app/mcp`. Sky-brain supports both CIMD and Dynamic
+Try the same URL, `https://www.sky-ai-brain.com/mcp`. Sky-brain supports both CIMD and Dynamic
 Client Registration (DCR), so the client can register itself and the person only signs in and
 approves consent.
 
 ### Muse
 
-Add sky-brain as a custom connector with URL `https://sky-brain.vercel.app/mcp`. Muse registers
+Add sky-brain as a custom connector with URL `https://www.sky-ai-brain.com/mcp`. Muse registers
 itself through DCR; do not paste a client ID by hand. Sign in with Perminister, approve consent,
 then ask Muse to call `whoami`. Its agent shows as `mcp/<the host Muse returns to>` (D50), whatever
 name it gave itself.
@@ -107,7 +107,7 @@ decision. Use its actual decision and source when testing with project data.
 
 | Step | Next action | Expected evidence |
 | --- | --- | --- |
-| Connect | Connect Claude Code and Codex using the MCP URL in section 3. In Codex CLI, add it with `codex mcp add sky-brain --url https://sky-brain.vercel.app/mcp` and complete OAuth. Ask both clients to call `whoami`. | Both see the same workspace and their agent identities differ. |
+| Connect | Connect Claude Code and Codex using the MCP URL in section 3. In Codex CLI, add it with `codex mcp add sky-brain --url https://www.sky-ai-brain.com/mcp` and complete OAuth. Ask both clients to call `whoami`. | Both see the same workspace and their agent identities differ. |
 | Capture in Claude | Ask Claude to use `capture` with kind `decision`, a descriptive title, the decision and reason in the body, a concise summary and the supporting URL in `refs`. Ask it to capture a conflicting decision under the same topic with a draft source. | Each capture has its own entry ID and proposed trust. |
 | Request review | Ask Claude to use `request_approval` for the intended decision and give you the returned link. | The request is pending and the link opens the review in Sky Brain. |
 | Review in the app | Open the link, expand **Proposal details**, check the rationale against the source and approve the intended decision. Leave the conflicting capture pending. | The intended decision shows approved and the conflicting capture remains proposed. |
@@ -160,8 +160,8 @@ Without all three settings the server still starts, but there is no Perminister 
 
 ## Troubleshooting
 
-- `curl -i -X POST https://sky-brain.vercel.app/mcp` must answer `401` with a header
-  `www-authenticate: Bearer resource_metadata="https://sky-brain.vercel.app/.well-known/oauth-protected-resource/mcp"`.
+- `curl -i -X POST https://www.sky-ai-brain.com/mcp` must answer `401` with a header
+  `www-authenticate: Bearer resource_metadata="https://www.sky-ai-brain.com/.well-known/oauth-protected-resource/mcp"`.
 - "No access" after sign-in: Perminister signed the person in but has not given them access to
   the `sky-brain` product, or their account has no email. Give them access in Perminister and
   have them sign in again.
