@@ -54,12 +54,12 @@ The human-memory research behind this is [docs/vision/HUMAN-MEMORY.md](docs/visi
 
 ### What we have (23 Nov 2026)
 
-Live at https://sky-brain.vercel.app, on Vercel with Postgres on Nanogres (D16).
+Live at https://www.sky-ai-brain.com, on Vercel with Postgres on Nanogres (D16).
 
 | Part | State |
 |---|---|
 | Sign-in with Perminister, one workspace per person (D17) | ✅ Built |
-| Invites to another person's workspace | 🟡 Owners can invite editors/viewers and cancel pending invites; email sends through Resend when configured. The invitee joins at sign-in with the matching verified email. |
+| Invites to another person's workspace | 🟡 Owners can invite editors/viewers and cancel pending invites; email sends through Resend when configured. The recipient signs in with the invited verified email and chooses whether to join. Owners can see who has access on the Team page. |
 | MCP connector at `/mcp` (OAuth 2.1, CIMD, PKCE) with `whoami` | ✅ Built; claude.ai and the phone app verified, Claude Code and Codex not yet |
 | Task board v1 (D20): goals, task DAG, claims with leases, ten MCP board tools, web page with Approve | ✅ Built |
 | Device login and run tokens for headless agents (Pathly) | 🟡 Partly built: the API works, but there is no browser page to approve a device code |
@@ -115,8 +115,8 @@ This is what sky-brain is for once the memory steps land. Today only the board w
 
 | Who | How | State |
 |---|---|---|
-| You and your team, on web or phone | Sign in with Perminister at https://sky-brain.vercel.app | Live |
-| claude.ai, Claude desktop, Claude phone app | Add the custom connector `https://sky-brain.vercel.app/mcp` | Live (claude.ai and phone app verified) |
+| You and your team, on web or phone | Sign in with Perminister at https://www.sky-ai-brain.com | Live |
+| claude.ai, Claude desktop, Claude phone app | Add the custom connector `https://www.sky-ai-brain.com/mcp` | Live (claude.ai and phone app verified) |
 | Claude Code and Codex CLIs | Add the same MCP server | Built, not yet verified |
 | Pathly | Device login and run tokens; its client lives in pathly-adapters | Server API built (no device approval page yet), client not started |
 
