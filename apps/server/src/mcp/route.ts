@@ -13,7 +13,14 @@ import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import type { Push } from "@sky-brain/approvals/push/push";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import { boundHat, withHat } from "@sky-brain/board/agents/hats";
+import { ownedHat } from "@sky-brain/board/agents/agent-roster";
+import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { appRoles, withProfile } from "@sky-brain/board/agents/profiles";
+import { withWorkspace } from "@sky-brain/kernel/scope/selected-workspace";
+import {
+  MCP_WORKSPACE_CLAIM,
+  resolveMcpWorkspace,
+} from "../auth/mcp-workspace.ts";
 import { actorFromMcpClaims } from "./actor.ts";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { mcpServerFactory } from "./server.ts";
@@ -60,34 +67,61 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
         },
       },
     );
+  const forbidden = (message: string) =>
+    Response.json(
+      { jsonrpc: "2.0", error: { code: -32000, message }, id: null },
+      { status: 403 },
+    );
   const handler = requireMcpAuth(
     o.auth,
     async (request, claims) => {
       const client = await actorFromMcpClaims(o.db, claims);
       if (!client) return unauthorized();
-      // The role and the hat come from the person's own bindings on the server, never from
-      // the client (hard rule 2).
       const person = personOf(client);
-      const azp = claims.azp as string;
-      // One role is a fixed role; several are the roles its writes may be signed with (D69).
-      const roles = await appRoles(o.db, person, azp);
-      const actor = withHat(
-        withProfile(client, roles.length === 1 ? roles[0] : undefined),
-        await boundHat(o.db, person, azp),
+      const workspaceId = await resolveMcpWorkspace(
+        o.db,
+        person,
+        claims[MCP_WORKSPACE_CLAIM],
       );
-      const app =
-        client.kind === "agent"
-          ? { clientAgentId: client.agent_id, roles }
-          : undefined;
-      const scope = typeof claims.scope === "string" ? claims.scope : "";
-      // Never the raw token: tools get the actor, the client and the scopes only.
-      return mcp.fetch(request, {
-        authInfo: {
-          token: "",
-          clientId: claims.azp as string,
-          scopes: scope.split(" ").filter(Boolean),
-          extra: { actor, app },
-        },
+      if (!workspaceId) return unauthorized();
+      return withWorkspace(workspaceId, async () => {
+        // The role and the hat come from the person's own bindings on the server, never from
+        // the client (hard rule 2).
+        const azp = claims.azp as string;
+        // One role is a fixed role; several are the roles its writes may be signed with (D69).
+        let roles;
+        try {
+          roles = await appRoles(o.db, person, azp);
+        } catch (error) {
+          if (error instanceof HttpError && error.status === 403) {
+            return forbidden(error.message);
+          }
+          throw error;
+        }
+        const identity = await boundHat(o.db, person, azp);
+        if (identity && !(await ownedHat(o.db, person, identity.id))) {
+          return forbidden(
+            "This app's bound identity is unavailable in this brain.",
+          );
+        }
+        const actor = withHat(
+          withProfile(client, roles.length === 1 ? roles[0] : undefined),
+          identity,
+        );
+        const app =
+          client.kind === "agent"
+            ? { clientAgentId: client.agent_id, roles }
+            : undefined;
+        const scope = typeof claims.scope === "string" ? claims.scope : "";
+        // Never the raw token: tools get the actor, the client and the scopes only.
+        return mcp.fetch(request, {
+          authInfo: {
+            token: "",
+            clientId: claims.azp as string,
+            scopes: scope.split(" ").filter(Boolean),
+            extra: { actor, app },
+          },
+        });
       });
     },
     { resource, issuer: `${o.publicUrl}/api/auth` },

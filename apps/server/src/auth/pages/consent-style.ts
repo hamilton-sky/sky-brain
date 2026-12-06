@@ -22,6 +22,14 @@ export const style =
 .facts div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .facts dt { font-size: 13px; color: var(--muted); }
 .facts dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.brain-choice { display: grid; gap: 6px; }
+.brain-choice label { font-size: 13px; color: var(--muted); }
+.brain-choice select {
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  font: inherit; color: var(--text); background: var(--card-bg);
+  border: 1px solid var(--ghost-border); border-radius: 8px;
+}
+.brain-choice select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .actions .btn { width: 100%; }
 .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }

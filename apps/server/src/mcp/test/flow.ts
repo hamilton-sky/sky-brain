@@ -83,6 +83,7 @@ interface FlowBody {
   redirect?: unknown;
   url?: unknown;
   access_token?: unknown;
+  refresh_token?: unknown;
 }
 
 function bodyOf(res: BrowserResponse): FlowBody {
@@ -111,6 +112,7 @@ export interface FlowOptions {
   account: PerministerAccount;
   clientId?: string;
   redirectUri?: string;
+  chooseWorkspace?: (browser: Browser, consentPath: string) => Promise<string>;
 }
 
 /** Steps 1 to 5 for one person: returns the token response and the steps' answers. */
@@ -173,10 +175,14 @@ export async function signInAndGetToken(
 
   let redirect = landed;
   if (redirect.startsWith("/consent?")) {
-    const consent = await b.request(
-      "/api/auth/oauth2/consent",
-      json({ accept: true, oauth_query: queryOf(redirect) }),
-    );
+    const workspaceId = await o.chooseWorkspace?.(b, redirect);
+    const answer = json({ accept: true, oauth_query: queryOf(redirect) });
+    const headers = new Headers(answer.headers);
+    if (workspaceId) headers.set("x-sky-brain-consent-workspace", workspaceId);
+    const consent = await b.request("/api/auth/oauth2/consent", {
+      ...answer,
+      headers,
+    });
     redirect = pathOf(consent.next);
   }
   expect(redirect.startsWith(`${redirectUri}?`)).toBe(true);
@@ -201,6 +207,7 @@ export async function signInAndGetToken(
   expect(typeof accessToken).toBe("string");
   return {
     accessToken: accessToken as string,
+    refreshToken: bodyOf(token).refresh_token as string,
     landed,
     browser: b,
   };

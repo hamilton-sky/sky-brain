@@ -16,6 +16,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { DbOrTx } from "@sky-brain/db/client";
+import { inSelectedProfileWorkspace } from "@sky-brain/board/agents/profiles";
 import { agentProfiles } from "@sky-brain/db/schema";
 
 /** What route.ts learns from the person's bindings for this app. */
@@ -67,6 +68,7 @@ export async function signAs(
         and(
           eq(agentProfiles.userId, actor.on_behalf_of),
           eq(agentProfiles.slug, slug),
+          inSelectedProfileWorkspace(db, actor.on_behalf_of),
         ),
       )
       .limit(1);
