@@ -146,3 +146,4 @@ export * from "./push-schema.ts";
 export * from "./keepers-schema.ts";
 // A person's own interface choices, such as the language (D78).
 export * from "./settings-schema.ts";
+export * from "./mcp-connection-schema.ts";

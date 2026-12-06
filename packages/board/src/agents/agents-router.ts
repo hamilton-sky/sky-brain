@@ -4,6 +4,7 @@
 // or hat.
 import {
   AgentBindRequestSchema,
+  AppDisconnectRequestSchema,
   AgentProfileCreateRequestSchema,
   AgentProfileUpdateRequestSchema,
 } from "@sky-brain/shared/agents";
@@ -21,6 +22,7 @@ import type { Db } from "@sky-brain/db/client";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { validate } from "@sky-brain/kernel/http/validate";
 import { ownWorkspace } from "@sky-brain/memory/memories";
+import { disconnectApp } from "./connected-apps.ts";
 import { bindHat, createHat, deleteHat, listAccessibleHats } from "./hats.ts";
 import { ownedHat, profileActivity, setProfileHat } from "./agent-roster.ts";
 import {
@@ -117,6 +119,14 @@ export function agentsRouter(options: { db: Db }): Router {
     const id = validate(IdSchema, req.params.id);
     if (!(await deleteProfile(db, personOf(actorOf(req)), id))) {
       throw new HttpError(404, "not_found", "No such profile.");
+    }
+    res.status(204).end();
+  });
+
+  router.post("/disconnect", async (req, res) => {
+    const { client_id } = validate(AppDisconnectRequestSchema, req.body);
+    if (!(await disconnectApp(db, personOf(actorOf(req)), client_id))) {
+      throw new HttpError(404, "not_found", "You have not connected that app.");
     }
     res.status(204).end();
   });

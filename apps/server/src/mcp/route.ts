@@ -13,11 +13,13 @@ import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
 import type { Push } from "@sky-brain/approvals/push/push";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import { boundHat, withHat } from "@sky-brain/board/agents/hats";
+import { mcpConnectionGeneration } from "@sky-brain/board/agents/connected-apps";
 import { ownedHat } from "@sky-brain/board/agents/agent-roster";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { appRoles, withProfile } from "@sky-brain/board/agents/profiles";
 import { withWorkspace } from "@sky-brain/kernel/scope/selected-workspace";
 import {
+  MCP_GENERATION_CLAIM,
   MCP_WORKSPACE_CLAIM,
   resolveMcpWorkspace,
 } from "../auth/mcp-workspace.ts";
@@ -78,6 +80,13 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
       const client = await actorFromMcpClaims(o.db, claims);
       if (!client) return unauthorized();
       const person = personOf(client);
+      const azp = claims.azp as string;
+      if (
+        (await mcpConnectionGeneration(o.db, person, azp)) !==
+        claims[MCP_GENERATION_CLAIM]
+      ) {
+        return unauthorized();
+      }
       const workspaceId = await resolveMcpWorkspace(
         o.db,
         person,
@@ -87,7 +96,6 @@ export function mountMcp(app: express.Express, o: McpRouteOptions): void {
       return withWorkspace(workspaceId, async () => {
         // The role and the hat come from the person's own bindings on the server, never from
         // the client (hard rule 2).
-        const azp = claims.azp as string;
         // One role is a fixed role; several are the roles its writes may be signed with (D69).
         let roles;
         try {

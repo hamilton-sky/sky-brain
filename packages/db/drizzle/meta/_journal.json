@@ -204,6 +204,13 @@
       "when": 1796551917795,
       "tag": "0028_approval-notices",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796564594827,
+      "tag": "0029_mcp-connection-generations",
+      "breakpoints": true
     }
   ]
 }
