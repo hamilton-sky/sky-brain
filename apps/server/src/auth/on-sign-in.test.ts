@@ -204,14 +204,12 @@ describe("onSignIn", () => {
       name: "Already in",
       members: [{ userId: "direct-user", role: "viewer" }],
     });
-    await db
-      .insert(user)
-      .values({
-        id: "direct-user",
-        name: "Direct",
-        email: "direct@example.com",
-        emailVerified: true,
-      });
+    await db.insert(user).values({
+      id: "direct-user",
+      name: "Direct",
+      email: "direct@example.com",
+      emailVerified: true,
+    });
     const [invitation] = await db
       .insert(invites)
       .values({

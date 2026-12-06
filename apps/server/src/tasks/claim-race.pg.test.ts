@@ -146,14 +146,12 @@ it.each(["accept", "cancel"] as const)(
   async (first) => {
     const owner = randomUUID();
     const who = { userId: randomUUID(), email: `${randomUUID()}@example.test` };
-    await db
-      .insert(user)
-      .values({
-        id: who.userId,
-        name: "Recipient",
-        email: who.email,
-        emailVerified: true,
-      });
+    await db.insert(user).values({
+      id: who.userId,
+      name: "Recipient",
+      email: who.email,
+      emailVerified: true,
+    });
     const { id: workspaceId } = await seedWorkspace(db, {
       name: "Shared invitations",
       members: [{ userId: owner, role: "owner" }],
