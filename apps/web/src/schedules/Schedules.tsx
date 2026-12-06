@@ -1,6 +1,4 @@
-// The Keepers page (D65, D77; once "Schedules"): the heartbeat's health, and one card per Keeper with its mode (Ask
-// me, On its own, Off), its schedule, its last and next run, and the jobs waiting for the
-// person's Approve. sky-brain never runs a Keeper: the person's routine picks jobs up, a few times a day.
+// The Keepers page groups schedule and mode controls, waiting jobs and the heartbeat.
 import {
   Alert,
   Badge,
@@ -23,6 +21,7 @@ import {
   type KeeperGoalsState,
   useKeeperGoals,
 } from "./KeeperJobs.tsx";
+import { matchesSearch, SearchTabs } from "../SearchTabs.tsx";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { keepersApi, type KeepersView, type KeeperWire } from "./keepersApi.ts";
 import { ScheduleEditor } from "./ScheduleEditor.tsx";
@@ -30,6 +29,7 @@ import { formatWhen, scheduleText } from "./scheduleText.ts";
 import "./schedules.css";
 
 const MODES: KeeperMode[] = ["ask", "auto", "off"];
+type KeepersTab = "keepers" | "waiting" | "heartbeat";
 
 /** An agent reads this, so it stays English in every language. */
 const ROUTINE = `Four times a day (03:05, 08:05, 13:05, 18:05): call the sky-brain tool keeper_heartbeat. For each job in "ready", claim it with claim_task, follow the book recipe its body names, and report it with report_task. If nothing is ready, stop. Never approve anything: jobs waiting for me stay waiting.`;
@@ -177,25 +177,59 @@ function KeeperCard(props: {
         )}
       </dl>
       <KeeperJobsRow goal={goal} k={k} onOpen={jobs.setOpen} />
-      {k.waiting.map((job) => (
-        <div key={job.task_id} className="row waiting-job">
-          <span dir="auto">{job.title}</span>
-          {canWrite && (
-            <>
-              <Button onClick={() => run(keepersApi.approve(job.task_id))}>
-                {t("keepers.approve")}
-              </Button>
-              <Button
-                variant="quiet"
-                onClick={() => run(keepersApi.skip(job.task_id))}
-              >
-                {t("keepers.skip")}
-              </Button>
-            </>
-          )}
-        </div>
-      ))}
     </Card>
+  );
+}
+
+function WaitingJobs({
+  keepers,
+  query,
+  run,
+  canWrite,
+}: {
+  keepers: KeeperWire[];
+  query: string;
+  run: (p: Promise<KeepersView>) => void;
+  canWrite: boolean;
+}) {
+  const t = useT();
+  const waiting = keepers.flatMap((keeper) => {
+    const name = roleName(keeper.keeper, keeper.name, t);
+    const jobs = keeper.waiting.filter((job) =>
+      matchesSearch(query, name, job.title),
+    );
+    return jobs.length ? [{ keeper: keeper.keeper, name, jobs }] : [];
+  });
+  if (!keepers.some((keeper) => keeper.waiting.length)) {
+    return <p className="muted">{t("keepers.waitingEmpty")}</p>;
+  }
+  if (!waiting.length) return <p className="muted">{t("keepers.noMatches")}</p>;
+  return (
+    <div className="keeper-grid">
+      {waiting.map(({ keeper, name, jobs }) => (
+        <Card key={keeper} className="keeper-card">
+          <h2>{name}</h2>
+          {jobs.map((job) => (
+            <div key={job.task_id} className="row waiting-job">
+              <span dir="auto">{job.title}</span>
+              {canWrite && (
+                <>
+                  <Button onClick={() => run(keepersApi.approve(job.task_id))}>
+                    {t("keepers.approve")}
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    onClick={() => run(keepersApi.skip(job.task_id))}
+                  >
+                    {t("keepers.skip")}
+                  </Button>
+                </>
+              )}
+            </div>
+          ))}
+        </Card>
+      ))}
+    </div>
   );
 }
 
@@ -208,6 +242,13 @@ export function Schedules({
   onOpened: () => void;
   canWrite: boolean;
 }) {
+  const t = useT();
+  const { language } = useLocale();
+  const [tab, setTab] = useState<KeepersTab>("keepers");
+  const [queries, setQueries] = useState<Partial<Record<KeepersTab, string>>>(
+    {},
+  );
+  const query = queries[tab] ?? "";
   const jobs = useKeeperGoals(goal, onOpened);
   const { reload } = jobs;
   const [view, setView] = useState<KeepersView | null>(null);
@@ -247,20 +288,67 @@ export function Schedules({
       <Skeleton className="loading" />
     );
   }
+  const shownKeepers = view.keepers.filter((keeper) =>
+    matchesSearch(
+      query,
+      roleName(keeper.keeper, keeper.name, t),
+      t(`keeper.${keeper.keeper}.job`),
+      t(
+        `keeperState.${keeperState(jobs.standing[keeper.keeper], keeper.mode, keeper.paused)}`,
+      ),
+      t(`keepers.mode.${keeper.mode}`),
+      scheduleText(keeper.schedule, t, language),
+    ),
+  );
   return (
     <div className="schedules">
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
-      <Heartbeat at={view.heartbeat_at} />
-      {view.keepers.map((k) => (
-        <KeeperCard
-          key={k.keeper}
-          k={k}
-          timeZone={view.time_zone}
-          run={run}
-          jobs={jobs}
-          canWrite={canWrite}
-        />
-      ))}
+      <SearchTabs
+        tabs={[
+          ["keepers", t("nav.keepers")],
+          ["waiting", t("keepers.waitingTab")],
+          ["heartbeat", t("keepers.heartbeat")],
+        ]}
+        value={tab}
+        onChange={setTab}
+        tabLabel={t("nav.keepers")}
+        searchLabel={t(
+          tab === "waiting" ? "keepers.searchJobs" : "keepers.searchKeepers",
+        )}
+        query={query}
+        onQueryChange={(value) =>
+          setQueries((current) => ({ ...current, [tab]: value }))
+        }
+        searchable={tab !== "heartbeat"}
+      >
+        {tab === "heartbeat" ? (
+          <Heartbeat at={view.heartbeat_at} />
+        ) : tab === "waiting" ? (
+          <WaitingJobs
+            keepers={view.keepers}
+            query={query}
+            run={run}
+            canWrite={canWrite}
+          />
+        ) : shownKeepers.length ? (
+          <div className="keeper-grid">
+            {shownKeepers.map((k) => (
+              <KeeperCard
+                key={k.keeper}
+                k={k}
+                timeZone={view.time_zone}
+                run={run}
+                jobs={jobs}
+                canWrite={canWrite}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="muted">
+            {t(view.keepers.length ? "keepers.noMatches" : "keepers.empty")}
+          </p>
+        )}
+      </SearchTabs>
       <KeeperJobsDialog state={jobs} canWrite={canWrite} />
     </div>
   );

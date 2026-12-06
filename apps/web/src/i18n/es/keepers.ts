@@ -2,6 +2,12 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { KeepersKey } from "../en/index.ts";
 
 export const keepers: MessageCatalog<KeepersKey> = {
+  "keepers.waitingTab": "Pendientes de aprobación",
+  "keepers.searchKeepers": "Buscar guardianes",
+  "keepers.searchJobs": "Buscar trabajos pendientes",
+  "keepers.waitingEmpty": "No hay trabajos pendientes de aprobación.",
+  "keepers.empty": "No hay guardianes disponibles.",
+  "keepers.noMatches": "Ningún resultado coincide con tu búsqueda.",
   "keepers.heartbeat": "Latido",
   "keepers.never": "Nunca",
   "keepers.stale": "Sin señal",

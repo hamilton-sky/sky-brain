@@ -3,6 +3,12 @@
 import type { MessageCatalog } from "panel-frame-ui";
 
 export const keepers = {
+  "keepers.waitingTab": "Waiting for approval",
+  "keepers.searchKeepers": "Search Keepers",
+  "keepers.searchJobs": "Search waiting jobs",
+  "keepers.waitingEmpty": "No jobs are waiting for approval.",
+  "keepers.empty": "No Keepers are available.",
+  "keepers.noMatches": "No results match your search.",
   "keepers.heartbeat": "Heartbeat",
   "keepers.never": "Never",
   "keepers.stale": "Stale",

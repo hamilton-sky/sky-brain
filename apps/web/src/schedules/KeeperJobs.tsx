@@ -24,7 +24,7 @@ export function useKeeperGoals(
   onOpened?: () => void,
 ): KeeperGoalsState {
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [open, setOpen] = useState<string | null>(openGoal ?? null);
+  const [open, setOpen] = useState<string | null>(null);
   const reload = useCallback(() => {
     api
       .projects()
@@ -42,7 +42,7 @@ export function useKeeperGoals(
   useEffect(() => {
     if (opened) onOpened?.();
   }, [opened, onOpened]);
-  return { standing, open, setOpen, reload };
+  return { standing, open: opened ? openGoal : open, setOpen, reload };
 }
 
 function jobsLine(goal: Goal, k: KeeperWire, t: T): string {
@@ -97,6 +97,7 @@ export function KeeperJobsDialog({
   };
   return (
     <GoalPanel
+      key={goal.id}
       goal={goal}
       now={new Date()}
       onClose={close}
