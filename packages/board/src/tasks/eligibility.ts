@@ -1,3 +1,4 @@
+import { selectedWorkspace } from "@sky-brain/kernel/scope/selected-workspace";
 // The one condition that says a task may be taken now (cloud-task-board spec.md Stories "A worker
 // pulls, claims and reports", Design). Ready lists by it and claim updates by it, so the two can
 // never disagree. Every time comparison uses the app clock, passed in, never SQL `now()`.
@@ -37,7 +38,9 @@ export const liveTextHash = sql<string>`encode(sha256(convert_to('[' || to_json(
 
 /** A condition on `tasks`, for a `WHERE` of a select or an update of that table. */
 export function eligibleTask({ person, now, runScope }: Eligibility): SQL {
+  const workspace = selectedWorkspace();
   return and(
+    workspace ? eq(tasks.workspaceId, workspace) : undefined,
     // The caller's person is a member of the task's workspace.
     sql`exists (select 1 from ${members} where ${members.workspaceId} = ${tasks.workspaceId} and ${members.userId} = ${person})`,
     ...(runScope

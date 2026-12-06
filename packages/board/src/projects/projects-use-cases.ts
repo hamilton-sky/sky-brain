@@ -1,3 +1,4 @@
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 // Project use cases behind `/api/v1/projects` and the project tools: list the projects of the
 // caller's workspaces (an agent under an identity: only that identity's and shared ones, D80), and
 // create or rename one. People and their agents may (D45); a rename keeps
@@ -35,10 +36,7 @@ export async function listProjects(
     .from(projects)
     .innerJoin(
       members,
-      and(
-        eq(members.workspaceId, projects.workspaceId),
-        eq(members.userId, person),
-      ),
+      and(eq(members.workspaceId, projects.workspaceId), membershipFor(person)),
     )
     .where(
       and(

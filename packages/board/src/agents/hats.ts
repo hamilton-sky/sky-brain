@@ -1,3 +1,4 @@
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 // Hats (D30, D42): the queries. A hat belongs to one brain (workspace); a person manages the
 // hats of the brain they own and binds the apps they connected to one. Every query filters by
 // that workspace or by the person (hard rule 4).
@@ -56,7 +57,7 @@ export async function listAccessibleHats(
       members,
       and(
         eq(members.workspaceId, hats.workspaceId),
-        eq(members.userId, personOf(actor)),
+        membershipFor(personOf(actor)),
       ),
     )
     .where(

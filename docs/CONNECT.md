@@ -19,7 +19,8 @@ Anyone Perminister has given access to the `sky-brain` product gets in; everyone
    secret once. Never paste it into the repo, a chat or a log.
 
 To let someone in, give them access to the `sky-brain` product in Perminister. A sky-brain
-invite for their email is accepted at their next sign-in.
+invitation appears after sign-in. The recipient can accept it to open the shared brain, or continue with their own brain.
+Choose the intended brain during MCP authorization. Reconnect to choose a different brain.
 
 ## 2. Set the Vercel environment variables
 

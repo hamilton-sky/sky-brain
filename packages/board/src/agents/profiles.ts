@@ -1,3 +1,9 @@
+import {
+  membershipFor,
+  selectedWorkspace,
+} from "@sky-brain/kernel/scope/selected-workspace";
+import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
+import { HttpError } from "@sky-brain/kernel/http/http-error";
 // Agent profiles and bindings (D25 part 1): the queries, each filtered by the owning person
 // (hard rule 4 holds per person here, because a profile belongs to a person, not a workspace).
 import type { AgentProfileRef } from "@sky-brain/shared/actor";
@@ -7,11 +13,13 @@ import type {
   ConnectedApp,
 } from "@sky-brain/shared/agents";
 import type { Actor } from "@sky-brain/shared/actor";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import {
   agentBindings,
   agentProfiles,
+  hats,
+  members,
   hatBindings,
   oauthClient,
   oauthConsent,
@@ -197,13 +205,29 @@ export function bindApp(
   return setAppRoles(db, person, clientId, profileId ? [profileId] : []);
 }
 
+/** Account-wide roles have no hat. An identity-bound role must be visible in this brain. */
+export function inSelectedProfileWorkspace(db: DbOrTx, person: string) {
+  if (!selectedWorkspace()) return undefined;
+  const visible = db
+    .select({ id: hats.id })
+    .from(hats)
+    .innerJoin(members, eq(members.workspaceId, hats.workspaceId))
+    .where(
+      and(
+        membershipFor(person),
+        insideMemberIdentity(members.identityIds, hats.id),
+      ),
+    );
+  return or(isNull(agentProfiles.hatId), inArray(agentProfiles.hatId, visible));
+}
+
 /** Every role the person allowed this app (D69), oldest first; empty for the Guest agent. */
 export async function appRoles(
   db: DbOrTx,
   person: string,
   clientId: string,
 ): Promise<AgentProfileRef[]> {
-  return db
+  const roles = await db
     .select({
       id: agentProfiles.id,
       slug: agentProfiles.slug,
@@ -221,9 +245,29 @@ export async function appRoles(
       and(
         eq(agentBindings.userId, person),
         eq(agentBindings.clientId, clientId),
+        inSelectedProfileWorkspace(db, person),
       ),
     )
     .orderBy(asc(agentProfiles.createdAt), asc(agentProfiles.slug));
+  if (selectedWorkspace() && !roles.length) {
+    const [bound] = await db
+      .select({ id: agentBindings.profileId })
+      .from(agentBindings)
+      .where(
+        and(
+          eq(agentBindings.userId, person),
+          eq(agentBindings.clientId, clientId),
+        ),
+      )
+      .limit(1);
+    if (bound)
+      throw new HttpError(
+        403,
+        "forbidden",
+        "The connected roles are unavailable in this brain.",
+      );
+  }
+  return roles;
 }
 
 /**

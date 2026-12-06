@@ -1,7 +1,12 @@
+import { memberRole } from "@sky-brain/kernel/scope/member-role";
+import { withWorkspace } from "@sky-brain/kernel/scope/selected-workspace";
+import { HttpError } from "@sky-brain/kernel/http/http-error";
+import { z } from "zod";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import {
   actorMiddleware,
+  actorOf,
   type ActorResolver,
 } from "@sky-brain/kernel/actor/middleware";
 import type { Auth } from "./auth/auth.ts";
@@ -32,7 +37,10 @@ import { tasksRouter } from "@sky-brain/board/tasks/tasks-router";
 import { subscribeKeepers } from "@sky-brain/board/keepers/keeper-events";
 import { keepersRouter } from "@sky-brain/board/keepers/keepers-router";
 import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
-import { invitesRouter } from "@sky-brain/board/workspaces/invites-router";
+import {
+  invitesRouter,
+  receivedInvitesRouter,
+} from "@sky-brain/board/workspaces/invites-router";
 import type { InviteEmailSender } from "./email/invite-email.ts";
 
 export interface AppOptions {
@@ -145,7 +153,7 @@ export function createApp(options: AppOptions): express.Express {
 
   // Before /api/v1, the /api 404, express.static and the catch-all, which would shadow it.
   if (options.auth) {
-    mountAuth(app, options.auth.instance);
+    mountAuth(app, options.auth.instance, db);
     mountMcp(app, {
       auth: options.auth.instance,
       db,
@@ -183,12 +191,29 @@ export function createApp(options: AppOptions): express.Express {
     requireJsonWrites(),
     express.json({ limit: "64kb" }),
     verbMiddleware(),
+    async (req, _res, next) => {
+      const workspace = req.get("x-sky-brain-workspace");
+      if (workspace === undefined) return next();
+      const actor = actorOf(req);
+      if (
+        actor.kind !== "human" ||
+        !z.uuid().safeParse(workspace).success ||
+        !(await memberRole(db, workspace, actor))
+      ) {
+        throw new HttpError(404, "not_found", "No such brain.");
+      }
+      withWorkspace(workspace, next);
+    },
   );
 
   app.use("/api/v1/devices", devicesRouter({ db, now }));
   app.use("/api/v1/run-tokens", mintRouter({ db, now }));
 
   app.use("/api/v1/me", meRouter({ db, limiter: boardLimiter }));
+  app.use(
+    "/api/v1/me/invites",
+    receivedInvitesRouter({ db, limiter: boardLimiter, now }),
+  );
   app.use("/api/v1/agents", agentsRouter({ db }));
   app.use("/api/v1/projects", projectsRouter({ db, limiter: boardLimiter }));
   app.use(

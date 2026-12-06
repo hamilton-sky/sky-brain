@@ -26,7 +26,7 @@ import { detectInjection } from "@sky-brain/kernel/guards/quarantine";
 import {
   defaultMemory,
   findMemory,
-  ownWorkspace,
+  defaultWorkspace,
   workspaceIdentityIds,
   workspaceRoles,
   type MemoryRow,
@@ -139,7 +139,8 @@ async function captureTarget(
     memory = found.memory;
     role = found.role;
   } else {
-    const workspaceId = body.workspace_id ?? (await ownWorkspace(db, actor));
+    const workspaceId =
+      body.workspace_id ?? (await defaultWorkspace(db, actor));
     const roles = await workspaceRoles(db, actor, workspaceId);
     memory = await defaultMemory(db, workspaceId, "short");
     role = roles.get(workspaceId)!;

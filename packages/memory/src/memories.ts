@@ -1,3 +1,7 @@
+import {
+  membershipFor,
+  selectedWorkspace,
+} from "@sky-brain/kernel/scope/selected-workspace";
 // Memories: the containers of a brain (MEMORY-SCHEMA.md § 2). Each brain has exactly one About
 // me (core), made with its default Inbox and its first part of Long-term memory (named "Long-term memory", D71)
 // when the workspace is made. Who may read
@@ -54,7 +58,7 @@ export async function workspaceRoles(
     .from(members)
     .where(
       and(
-        eq(members.userId, personOf(actor)),
+        membershipFor(personOf(actor)),
         workspaceId ? eq(members.workspaceId, workspaceId) : undefined,
       ),
     );
@@ -74,10 +78,7 @@ export async function workspaceIdentityIds(
     .select({ identityIds: members.identityIds })
     .from(members)
     .where(
-      and(
-        eq(members.userId, personOf(actor)),
-        eq(members.workspaceId, workspaceId),
-      ),
+      and(membershipFor(personOf(actor)), eq(members.workspaceId, workspaceId)),
     );
   if (!row) throw new HttpError(404, "not_found", "No such workspace.");
   return row.identityIds;
@@ -91,7 +92,7 @@ function memberMemories(db: DbOrTx, actor: Actor) {
       members,
       and(
         eq(members.workspaceId, memories.workspaceId),
-        eq(members.userId, personOf(actor)),
+        membershipFor(personOf(actor)),
       ),
     );
 }
@@ -136,11 +137,19 @@ export async function ownWorkspace(db: DbOrTx, actor: Actor): Promise<string> {
   const [row] = await db
     .select({ workspaceId: members.workspaceId })
     .from(members)
-    .where(and(eq(members.userId, personOf(actor)), eq(members.role, "owner")))
+    .where(and(membershipFor(personOf(actor)), eq(members.role, "owner")))
     .orderBy(asc(members.createdAt))
     .limit(1);
   if (!row) throw new HttpError(404, "not_found", "No brain of your own.");
   return row.workspaceId;
+}
+
+/** Ordinary writes default to the selected brain, then check their required role. */
+export async function defaultWorkspace(
+  db: DbOrTx,
+  actor: Actor,
+): Promise<string> {
+  return selectedWorkspace() ?? ownWorkspace(db, actor);
 }
 
 /** The default memory of a layer in a workspace (made at sign-in or by migration 0008). */

@@ -1,3 +1,4 @@
+import { membershipFor } from "../scope/selected-workspace.ts";
 // `POST /api/v1/run-tokens` (cloud-task-board spec.md Routes): a device token mints a run token
 // for one project. Check order: actor (app), body (app), verb (app: only a device token reaches
 // here), the rate limit per actor and device (429), request shape, then the project and membership (404), then the role (403
@@ -59,7 +60,7 @@ export function mintRouter(options: MintRouterOptions): Router {
         members,
         and(
           eq(members.workspaceId, projects.workspaceId),
-          eq(members.userId, personOf(actor)),
+          membershipFor(personOf(actor)),
         ),
       )
       .where(

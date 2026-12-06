@@ -1,3 +1,4 @@
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
@@ -48,7 +49,7 @@ export async function approvalNotices(
         members,
         and(
           eq(members.workspaceId, requests.workspaceId),
-          eq(members.userId, personOf(ctx.actor)),
+          membershipFor(personOf(ctx.actor)),
         ),
       )
       .where(and(scope, after))

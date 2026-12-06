@@ -1,5 +1,5 @@
-// The `whoami` tool (spec.md Interfaces -> whoami): the caller's email and every workspace they
-// are a member of. Identity comes from the verified token only, never from the arguments.
+// The `whoami` tool (spec.md Interfaces -> whoami): the caller's email and the workspace of
+// this connection. Identity comes from the verified token only, never from the arguments.
 import type { Actor, AgentProfileRef, HatRef } from "@sky-brain/shared/actor";
 import type { AgentMenu } from "@sky-brain/shared/agents";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -9,6 +9,7 @@ import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
 import type { AppSigning } from "./role-signing.ts";
 import { hats, members, user, workspaces } from "@sky-brain/db/schema";
+import { membershipFor } from "@sky-brain/kernel/scope/selected-workspace";
 import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 
 export interface Whoami {
@@ -57,7 +58,7 @@ async function hatsFor(db: Db, actor: Actor & { kind: "agent" }) {
     .innerJoin(members, eq(members.workspaceId, hats.workspaceId))
     .where(
       and(
-        eq(members.userId, actor.on_behalf_of),
+        membershipFor(actor.on_behalf_of),
         insideMemberIdentity(members.identityIds, hats.id),
       ),
     )
@@ -85,7 +86,7 @@ export async function whoami(
     })
     .from(members)
     .innerJoin(workspaces, eq(workspaces.id, members.workspaceId))
-    .where(eq(members.userId, person))
+    .where(membershipFor(person))
     .orderBy(asc(workspaces.createdAt), asc(workspaces.id));
   // A token outliving its user names nobody: an error, not an empty identity.
   if (!row) throw new Error("No such user.");
@@ -124,7 +125,7 @@ export function registerWhoami(
       title: "Who am I",
       description:
         "Connection check: returns the email of the person this connection acts for and " +
-        "every sky-brain workspace they belong to, with their role in each, and the agent profile " +
+        "the sky-brain workspace this connection can access, with their role, and the agent profile " +
         "(role) the person bound this app to, or null for the Guest agent, and `agent.roles`: the " +
         "roles this app may sign its writes with by passing `role` (empty: any); and the person's " +
         "identities (Parent, Husband, Engineer...) with the identity this app is bound to, if any; " +

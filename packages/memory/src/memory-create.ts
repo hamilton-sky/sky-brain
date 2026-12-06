@@ -10,7 +10,7 @@ import { and, eq } from "drizzle-orm";
 import { assertCanWrite } from "@sky-brain/kernel/policy/policy";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import {
-  ownWorkspace,
+  defaultWorkspace,
   workspaceIdentityIds,
   workspaceRoles,
   type MemoryRow,
@@ -22,7 +22,7 @@ export async function createMemory(
   body: MemoryCreateRequest,
   t: Date,
 ): Promise<MemoryRow> {
-  const workspaceId = body.workspace_id ?? (await ownWorkspace(db, actor));
+  const workspaceId = body.workspace_id ?? (await defaultWorkspace(db, actor));
   const role = (await workspaceRoles(db, actor, workspaceId)).get(workspaceId);
   assertCanWrite(role);
   const allowed = await workspaceIdentityIds(db, actor, workspaceId);

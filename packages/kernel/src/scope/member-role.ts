@@ -1,3 +1,4 @@
+import { membershipFor } from "../scope/selected-workspace.ts";
 // The role of the human, or of the person an agent acts for, in one workspace.
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
@@ -16,10 +17,7 @@ export async function memberRole(
     .select({ role: members.role })
     .from(members)
     .where(
-      and(
-        eq(members.workspaceId, workspaceId),
-        eq(members.userId, personOf(actor)),
-      ),
+      and(eq(members.workspaceId, workspaceId), membershipFor(personOf(actor))),
     );
   return row?.role;
 }

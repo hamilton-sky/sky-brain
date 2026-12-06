@@ -123,7 +123,7 @@ export function registerEverydayTools(
         "The check-in of the person's heartbeat routine (D65). Queues the Keeper jobs " +
         "whose schedule is due, in each Keeper's mode, and returns the jobs ready to claim " +
         "(ready, with the Keepers project id) and how many wait for the person's Approve. " +
-        "workspace_id defaults to the person's own brain.",
+        "workspace_id defaults to the brain chosen for this connection.",
       inputSchema: HeartbeatRequestSchema,
       annotations: WRITE,
     },
