@@ -54,6 +54,9 @@
   margin: 0;
   font-size: 22px;
   letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bv-title p {
   margin: 4px 0 0;
@@ -442,6 +445,7 @@ body:has(.brand-live :focus-visible) .pf-tooltip {
   }
   .bv-title {
     inset-inline-start: 16px;
+    inset-inline-end: 110px;
     top: 12px;
   }
 }

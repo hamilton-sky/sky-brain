@@ -47,7 +47,13 @@ interface BrainCanvas extends HTMLCanvasElement {
 const SPLIT_AFTER_MS = 900;
 const REFRESH_MS = 20_000;
 
-export function BrainView({ onClose }: { onClose: () => void }) {
+export function BrainView({
+  name,
+  onClose,
+}: {
+  name: string;
+  onClose: () => void;
+}) {
   const canvas = useRef<BrainCanvas>(null);
   const [data, setData] = useState<BrainData | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -186,7 +192,7 @@ export function BrainView({ onClose }: { onClose: () => void }) {
       className={`${focused ? "bv bv-focused" : split ? "bv bv-split" : "bv"}${sheet.up ? " bv-sheet-up" : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label={t("brain.title")}
+      aria-label={name}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           if (focused) setFocus(false);
@@ -248,11 +254,10 @@ export function BrainView({ onClose }: { onClose: () => void }) {
           />
         )}
         <div className="bv-title">
-          <h2>
-            {focused
-              ? t("brain.focusTitle", { part: partName(picked, t) })
-              : t("brain.title")}
-          </h2>
+          <h2 title={name}>{name}</h2>
+          {focused && (
+            <p>{t("brain.focusTitle", { part: partName(picked, t) })}</p>
+          )}
           <p>
             {t(
               focused

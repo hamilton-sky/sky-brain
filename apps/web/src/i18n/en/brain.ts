@@ -3,6 +3,24 @@
 import type { MessageCatalog } from "panel-frame-ui";
 
 export const brain = {
+  "chooseBrain.title": "Choose a brain",
+  "chooseBrain.description":
+    "Open your personal brain or a shared brain you can access.",
+  "chooseBrain.personal": "Personal brain",
+  "chooseBrain.shared": "Shared brain",
+  "chooseBrain.current": "Open now",
+  "chooseBrain.continuePersonal": "Continue to my brain",
+  "chooseBrain.open": "Open brain",
+  "chooseBrain.invitations": "Invitations",
+  "chooseBrain.invitedBy": "Invited by {name}",
+  "chooseBrain.acceptOpen": "Accept and open shared brain",
+  "chooseBrain.invitesError": "Invitations couldn’t be loaded.",
+  "chooseBrain.retry": "Try again",
+  "chooseBrain.empty": "You don’t have a brain or an invitation yet.",
+  "chooseBrain.acceptError": "Couldn’t open the shared brain. Try again.",
+  "chooseBrain.active": "Active brain: {name}. Switch brain",
+  "chooseBrain.activeWithInvites":
+    "Active brain: {name}. Switch brain or view invitations",
   "partAbout.core":
     "Who you are: languages, values, how you like to work. Only you write here, and every agent reads it first.",
   "partAbout.work":

@@ -2,6 +2,25 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { BrainKey } from "../en/index.ts";
 
 export const brain: MessageCatalog<BrainKey> = {
+  "chooseBrain.title": "בחירת מוח",
+  "chooseBrain.description":
+    "אפשר לפתוח את המוח האישי או מוח משותף שיש לך גישה אליו.",
+  "chooseBrain.personal": "מוח אישי",
+  "chooseBrain.shared": "מוח משותף",
+  "chooseBrain.current": "פתוח כעת",
+  "chooseBrain.continuePersonal": "המשך למוח שלי",
+  "chooseBrain.open": "פתיחת המוח",
+  "chooseBrain.invitations": "הזמנות",
+  "chooseBrain.invitedBy": "הזמנה מאת {name}",
+  "chooseBrain.acceptOpen": "אישור ההזמנה ופתיחת המוח המשותף",
+  "chooseBrain.invitesError": "לא ניתן היה לטעון את ההזמנות.",
+  "chooseBrain.retry": "ניסיון נוסף",
+  "chooseBrain.empty": "עדיין אין לך מוח או הזמנה.",
+  "chooseBrain.acceptError":
+    "לא ניתן היה לפתוח את המוח המשותף. אפשר לנסות שוב.",
+  "chooseBrain.active": "המוח הפעיל: {name}. החלפת מוח",
+  "chooseBrain.activeWithInvites":
+    "המוח הפעיל: {name}. החלפת מוח או צפייה בהזמנות",
   "partAbout.core":
     "הזהות שלך: שפות, ערכים, דרך העבודה המועדפת. הכתיבה כאן שמורה לך בלבד, וכל סוכן קורא את זה ראשון.",
   "partAbout.work":

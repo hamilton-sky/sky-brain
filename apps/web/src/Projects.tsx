@@ -12,9 +12,6 @@ import { useT } from "./i18n/index.ts";
 import { useErrorText } from "./i18n/errors.ts";
 import { navigate } from "./router.ts";
 
-const PROJECT_KEY = "sky-brain.project";
-const IDENTITY_KEY = "sky-brain.identity";
-
 function stored(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -43,9 +40,16 @@ export function Projects({
 }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [identities, setIdentities] = useState<Hat[]>([]);
+  const scope = `${me.user_id}.${me.workspaces[0]?.id}`;
+  const projectKey = `sky-brain.project.${scope}`;
+  const identityKey = `sky-brain.identity.${scope}`;
   // "" is every identity.
-  const [identity, setIdentity] = useState(stored(IDENTITY_KEY) ?? "");
-  const [selected, setSelected] = useState<string | null>(stored(PROJECT_KEY));
+  const [identity, setIdentity] = useState(
+    () => stored(identityKey) ?? stored("sky-brain.identity") ?? "",
+  );
+  const [selected, setSelected] = useState(
+    () => stored(projectKey) ?? stored("sky-brain.project"),
+  );
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -112,7 +116,7 @@ export function Projects({
   );
   const pick = (id: string) => {
     setSelected(id);
-    store(PROJECT_KEY, id);
+    store(projectKey, id);
   };
 
   return (
@@ -140,7 +144,7 @@ export function Projects({
             onValueChange={(v) => {
               const next = v === "all" ? "" : v;
               setIdentity(next);
-              store(IDENTITY_KEY, next);
+              store(identityKey, next);
             }}
             options={[
               { value: "all", label: t("project.allIdentities") },

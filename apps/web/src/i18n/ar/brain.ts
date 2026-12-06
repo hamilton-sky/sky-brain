@@ -2,6 +2,24 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { BrainKey } from "../en/index.ts";
 
 export const brain: MessageCatalog<BrainKey> = {
+  "chooseBrain.title": "اختيار دماغ",
+  "chooseBrain.description":
+    "يمكنك فتح دماغك الشخصي أو دماغ مشترك يمكنك الوصول إليه.",
+  "chooseBrain.personal": "دماغ شخصي",
+  "chooseBrain.shared": "دماغ مشترك",
+  "chooseBrain.current": "مفتوح الآن",
+  "chooseBrain.continuePersonal": "المتابعة إلى دماغي",
+  "chooseBrain.open": "فتح الدماغ",
+  "chooseBrain.invitations": "الدعوات",
+  "chooseBrain.invitedBy": "دعوة من {name}",
+  "chooseBrain.acceptOpen": "قبول الدعوة وفتح الدماغ المشترك",
+  "chooseBrain.invitesError": "تعذّر تحميل الدعوات.",
+  "chooseBrain.retry": "إعادة المحاولة",
+  "chooseBrain.empty": "ليس لديك دماغ أو دعوة بعد.",
+  "chooseBrain.acceptError": "تعذّر فتح الدماغ المشترك. حاول مرة أخرى.",
+  "chooseBrain.active": "الدماغ النشط: {name}. تبديل الدماغ",
+  "chooseBrain.activeWithInvites":
+    "الدماغ النشط: {name}. تبديل الدماغ أو عرض الدعوات",
   "partAbout.core":
     "هويتك: اللغات والقيم وطريقة عملك المفضلة. الكتابة هنا لك وحدك، وكل وكيل يقرؤها أولًا.",
   "partAbout.work":
