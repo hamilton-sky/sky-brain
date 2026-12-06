@@ -80,6 +80,7 @@ export async function mcpConsentReference(
   if (choice) {
     throw new APIError("BAD_REQUEST", {
       error: "invalid_request",
+      code: "workspace_unavailable",
       error_description: "Choose a brain you belong to before connecting.",
     });
   }

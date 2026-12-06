@@ -142,9 +142,17 @@ export const es: PageWords = {
     "Permite solo aplicaciones de confianza. Usarán sky-brain en tu nombre, con el acceso indicado arriba.",
   unknownAddress: "una dirección desconocida",
   signInOnly: "solo tu inicio de sesión",
+  consentSaving: "Guardando tu elección…",
+  consentReturning: "Volviendo a tu aplicación…",
+  consentExpired:
+    "La solicitud de conexión ha caducado o no es válida. Inicia una nueva conexión desde tu aplicación.",
+  consentBrainUnavailable:
+    "Tu acceso a ese cerebro ha cambiado. Elige uno que esté disponible.",
+  consentSignIn: "Volver a iniciar sesión",
+  consentRetry: "Reintentar",
   maybeSignedOut:
-    "Puede que no hayas iniciado sesión. Empieza de nuevo desde tu aplicación.",
-  consentFailed: "No funcionó. Empieza de nuevo desde tu aplicación.",
+    "Vuelve a iniciar sesión para terminar de conectar esta aplicación.",
+  consentFailed: "No se pudo completar la conexión. Inténtalo de nuevo.",
   language: "Idioma",
   theme: "Tema",
   themeSystem: "Sistema",

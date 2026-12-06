@@ -113,6 +113,7 @@ export interface FlowOptions {
   clientId?: string;
   clientSecret?: string;
   redirectUri?: string;
+  onConsent?: (response: BrowserResponse) => void;
   chooseWorkspace?: (browser: Browser, consentPath: string) => Promise<string>;
 }
 
@@ -179,14 +180,21 @@ export async function signInAndGetToken(
     const workspaceId = await o.chooseWorkspace?.(b, redirect);
     const answer = json({ accept: true, oauth_query: queryOf(redirect) });
     const headers = new Headers(answer.headers);
+    headers.set("accept", "application/json");
+    headers.set("origin", server.url);
     if (workspaceId) headers.set("x-sky-brain-consent-workspace", workspaceId);
     const consent = await b.request("/api/auth/oauth2/consent", {
       ...answer,
       headers,
     });
+    o.onConsent?.(consent);
     redirect = pathOf(consent.next);
   }
-  expect(redirect.startsWith(`${redirectUri}?`)).toBe(true);
+  const returned = new URL(redirect);
+  const expected = new URL(redirectUri);
+  expect(returned.origin + returned.pathname).toBe(
+    expected.origin + expected.pathname,
+  );
   const params = new URL(redirect).searchParams;
   expect(params.get("state")).toBe(state);
   const code = params.get("code");

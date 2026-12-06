@@ -3,6 +3,7 @@
 // the fake Perminister sign-in and the consent page. These tests pin that behaviour, so a Better
 // Auth upgrade that breaks claude.ai or Claude Code fails `pnpm test`.
 import { createHash, randomBytes } from "node:crypto";
+import { Script } from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   startAuthTestServer,
@@ -367,6 +368,21 @@ describe("oauth", () => {
 });
 
 describe("consent", () => {
+  it("consent: a signed request without a session returns unauthorized for sign-in recovery", async () => {
+    const { landed } = await authorizeAndSignIn(server.browser(), {
+      prompt: "consent",
+    });
+    expect(landed).toMatch(/^\/consent\?/);
+    const response = await server
+      .browser()
+      .request(
+        "/api/auth/oauth2/consent",
+        json({ accept: true, oauth_query: queryOf(landed) }),
+      );
+    expect(response.status).toBe(401);
+    expect(response.next).toBeNull();
+  });
+
   it("consent: Deny returns access_denied to the client", async () => {
     const b = server.browser();
     // prompt=consent asks again even if this person allowed this client before.
@@ -401,6 +417,9 @@ describe("pages", () => {
     }
     expect(res.text).toMatch(/<button[^>]*id="allow"/);
     expect(res.text).toMatch(/<button[^>]*id="deny"/);
+    expect(res.text).toContain('id="resume-sign-in"');
+    expect(res.text).toContain('id="retry"');
+    expect(res.text).toContain('role="status"');
     expect(res.text).toContain(
       '<script src="/auth-pages/consent.js" defer></script>',
     );
@@ -421,6 +440,7 @@ describe("pages", () => {
       expect(script.text).toContain(needle);
     }
     expect(script.text).not.toContain("innerHTML");
+    expect(() => new Script(script.text)).not.toThrow();
   });
 
   it("pages: the consent page links its own stylesheet and has no inline style", async () => {
