@@ -5,7 +5,7 @@ import type { Role } from "@sky-brain/shared/enums";
 import { eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { goals, projects, taskDeps, tasks } from "@sky-brain/db/schema";
-import { memberRole } from "@sky-brain/kernel/scope/member-role";
+import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { behindWall } from "@sky-brain/kernel/scope/identity-wall";
 import { liveTextHash } from "./eligibility.ts";
 import { goalNotFound } from "./goals-service.ts";
@@ -45,8 +45,12 @@ export async function findTask(
   ) {
     throw goalNotFound();
   }
-  const role = await memberRole(db, row.task.workspaceId, actor);
-  if (!role) throw goalNotFound();
+  let role: Role;
+  try {
+    role = (await resolveScope(db, actor, { project_id: row.task.projectId })).role;
+  } catch {
+    throw goalNotFound();
+  }
   // The text as it is now, so `pinned` on the wire agrees with ready and claim.
   return { task: { ...row.task, textHash: row.liveHash }, role };
 }

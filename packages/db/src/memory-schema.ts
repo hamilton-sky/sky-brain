@@ -132,6 +132,8 @@ export const entries = pgTable(
     workspaceId: uuid("workspace_id").notNull(),
     memoryId: uuid("memory_id").notNull(),
     layer: memoryLayerEnum("layer").notNull(),
+    /** Identity currently attached to this entry version; used for identity-scoped sharing. */
+    captureHatId: uuid("capture_hat_id"),
     trust: trustLevelEnum("trust").notNull(),
     version: integer("version").notNull().default(1),
     ...entryText(),

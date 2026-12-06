@@ -10,7 +10,7 @@ import type {
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { entries, goals } from "@sky-brain/db/schema";
-import { listMemories } from "@sky-brain/memory/memories";
+import { listMemories, workspaceIdentityIds } from "@sky-brain/memory/memories";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
 import { pinOf, type ApprovalRow } from "./approvals-service.ts";
 
@@ -27,9 +27,15 @@ async function targetsFor(
   if (!can(actor, "approve")) return [];
   if (!canWrite(await memberRole(db, workspaceId, actor))) return [];
   const rows = await listMemories(db, actor, workspaceId);
+  const allowed = await workspaceIdentityIds(db, actor, workspaceId);
   const order = { core: 0, long: 1, short: 2 } as const;
   return rows
-    .filter((m) => m.layer !== "working")
+    .filter(
+      (m) =>
+        m.layer !== "working" &&
+        (allowed === null ||
+          (m.identity_id !== null && allowed.includes(m.identity_id))),
+    )
     .map((m) => ({
       id: m.id,
       name: m.name,

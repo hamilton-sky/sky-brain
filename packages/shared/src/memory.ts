@@ -115,6 +115,8 @@ const memoryName = z
 export const CaptureRequestSchema = z.strictObject({
   memory_id: IdSchema.optional(),
   workspace_id: IdSchema.optional(),
+  /** Selects the identity for a capture into a shared Inbox or Notebook. */
+  identity_id: IdSchema.optional(),
   kind: z.enum(KNOWLEDGE_KINDS),
   topic: z.enum(ENTRY_TOPICS).optional(),
   title,
@@ -188,6 +190,7 @@ export type SearchQuery = z.infer<typeof SearchQuerySchema>;
  */
 export const MemoryCreateRequestSchema = z.strictObject({
   workspace_id: IdSchema.optional(),
+  identity_id: IdSchema.optional(),
   layer: z.enum(["long", "short"]),
   name: memoryName,
 });
@@ -204,6 +207,7 @@ export interface Memory {
   layer: MemoryLayer;
   name: string;
   is_default: boolean;
+  identity_id: string | null;
   created_at: string;
 }
 

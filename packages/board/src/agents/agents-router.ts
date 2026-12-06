@@ -21,7 +21,7 @@ import type { Db } from "@sky-brain/db/client";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { validate } from "@sky-brain/kernel/http/validate";
 import { ownWorkspace } from "@sky-brain/memory/memories";
-import { bindHat, createHat, deleteHat, listHats } from "./hats.ts";
+import { bindHat, createHat, deleteHat, listAccessibleHats } from "./hats.ts";
 import { ownedHat, profileActivity, setProfileHat } from "./agent-roster.ts";
 import {
   createProfile,
@@ -142,8 +142,8 @@ export function agentsRouter(options: { db: Db }): Router {
   });
 
   router.get("/hats", async (req, res) => {
-    const ws = await ownWorkspace(db, actorOf(req));
-    res.status(200).json({ hats: await listHats(db, ws) });
+    const workspaceId = typeof req.query.workspace_id === "string" ? req.query.workspace_id : undefined;
+    res.status(200).json({ hats: await listAccessibleHats(db, actorOf(req), workspaceId) });
   });
 
   router.post("/hats", async (req, res) => {

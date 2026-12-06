@@ -25,7 +25,11 @@ import { findEntry } from "@sky-brain/memory/entries-service";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
 import { findGoal } from "@sky-brain/board/tasks/goals-service";
 import { assertDoneGoal } from "@sky-brain/board/tasks/goal-archive";
-import { findMemory, type MemoryRow } from "@sky-brain/memory/memories";
+import {
+  findMemory,
+  workspaceIdentityIds,
+  type MemoryRow,
+} from "@sky-brain/memory/memories";
 
 export type ApprovalRow = typeof approvalRequests.$inferSelect;
 
@@ -79,6 +83,18 @@ export async function assertTarget(
       400,
       "invalid_request",
       "No such memory in this brain to keep it in.",
+      { field: "save_to" },
+    );
+  }
+  const allowed = await workspaceIdentityIds(db, actor, workspaceId);
+  if (
+    allowed !== null &&
+    (memory.hatId === null || !allowed.includes(memory.hatId))
+  ) {
+    throw new HttpError(
+      400,
+      "invalid_request",
+      "You can only file entries in a memory for an identity you were invited to.",
       { field: "save_to" },
     );
   }
@@ -271,7 +287,25 @@ export async function findApproval(
   if (!row) throw notFound();
   const role = await memberRole(db, row.workspaceId, actor);
   if (!role) throw notFound();
+  if (!(await canSeeApproval(db, actor, row))) throw notFound();
   return { row, role };
+}
+
+/** An identity-scoped member sees an approval only when every pinned item is in scope. */
+async function canSeeApproval(
+  db: Db,
+  actor: Actor,
+  request: ApprovalRow,
+): Promise<boolean> {
+  for (const item of request.items) {
+    try {
+      if (item.kind === "goal") await findGoal(db, actor, item.id);
+      else await findEntry(db, actor, item.id);
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Requests in every brain the person is a member of that match `where`, newest first. */
@@ -288,8 +322,15 @@ function listInBrains(db: Db, actor: Actor, where: SQL | undefined) {
     )
     .where(where)
     .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
-    .limit(50)
-    .then((rows) => rows.map((r) => r.request));
+    .limit(200)
+    .then(async (rows) => {
+      const visible: ApprovalRow[] = [];
+      for (const { request } of rows) {
+        if (await canSeeApproval(db, actor, request)) visible.push(request);
+        if (visible.length === 50) break;
+      }
+      return visible;
+    });
 }
 
 /** Pending requests in every brain the person is a member of, newest first. */

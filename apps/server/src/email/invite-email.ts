@@ -3,6 +3,7 @@ export interface InviteEmail {
   to: string;
   workspaceName: string;
   role: "editor" | "viewer";
+  identityNames?: string[] | null;
   signInUrl: string;
   idempotencyKey: string;
 }
@@ -39,8 +40,12 @@ export function inviteEmailSenderFromEnv(
 
   return async (message) => {
     const subject = "You’re invited to Sky-Brain";
+    const scope = message.identityNames
+      ? `Access is limited to: ${message.identityNames.join(", ")}.`
+      : "The invitation gives access to the whole workspace.";
     const text = [
       `You were invited to join ${message.workspaceName} as a ${message.role}.`,
+      scope,
       "",
       `To join, sign in with this email address: ${message.to}`,
       message.signInUrl,
@@ -50,6 +55,7 @@ export function inviteEmailSenderFromEnv(
     ].join("\n");
     const html = [
       `<p>You were invited to join <strong>${escapeHtml(message.workspaceName)}</strong> as a ${message.role}.</p>`,
+      `<p>${escapeHtml(scope)}</p>`,
       `<p>To join, sign in with this email address: <strong>${escapeHtml(message.to)}</strong>.</p>`,
       `<p><a href="${escapeHtml(message.signInUrl)}">Sign in to Sky-Brain</a></p>`,
       "<p>If you are already signed in to Sky-Brain, sign out first, then sign in with this email.</p>",

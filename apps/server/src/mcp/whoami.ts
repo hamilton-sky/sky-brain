@@ -9,11 +9,17 @@ import { personOf } from "@sky-brain/kernel/actor/keys";
 import type { Db } from "@sky-brain/db/client";
 import type { AppSigning } from "./role-signing.ts";
 import { hats, members, user, workspaces } from "@sky-brain/db/schema";
+import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 
 export interface Whoami {
   email: string;
   user_id: string;
-  workspaces: { id: string; name: string; role: string }[];
+  workspaces: {
+    id: string;
+    name: string;
+    role: string;
+    identity_ids: string[] | null;
+  }[];
   /**
    * For an agent: its id, its fixed role (null: none), and the roles its writes may be signed
    * with by passing `role` (D69); empty means any role of the person's.
@@ -50,7 +56,10 @@ async function hatsFor(db: Db, actor: Actor & { kind: "agent" }) {
     .from(hats)
     .innerJoin(members, eq(members.workspaceId, hats.workspaceId))
     .where(
-      and(eq(members.userId, actor.on_behalf_of), eq(members.role, "owner")),
+      and(
+        eq(members.userId, actor.on_behalf_of),
+        insideMemberIdentity(members.identityIds, hats.id),
+      ),
     )
     .orderBy(asc(hats.createdAt), asc(hats.slug));
   return actor.hat ? rows.filter((h) => h.id === actor.hat!.id) : rows;
@@ -68,7 +77,12 @@ export async function whoami(
     .where(eq(user.id, person));
   // Filtered by this person's membership only (hard rule 4).
   const rows = await db
-    .select({ id: workspaces.id, name: workspaces.name, role: members.role })
+    .select({
+      id: workspaces.id,
+      name: workspaces.name,
+      role: members.role,
+      identity_ids: members.identityIds,
+    })
     .from(members)
     .innerJoin(workspaces, eq(workspaces.id, members.workspaceId))
     .where(eq(members.userId, person))

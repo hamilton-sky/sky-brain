@@ -4,9 +4,11 @@
 import type { HatRef } from "@sky-brain/shared/actor";
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Hat, HatCreateRequest } from "@sky-brain/shared/hats";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { personOf } from "@sky-brain/kernel/actor/keys";
+import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { hatBindings, hats, memories, projects } from "@sky-brain/db/schema";
+import { hatBindings, hats, invites, members, memories, projects } from "@sky-brain/db/schema";
 import { hasConsented } from "./profiles.ts";
 
 type HatRow = typeof hats.$inferSelect;
@@ -32,6 +34,32 @@ export async function listHats(
     .where(eq(hats.workspaceId, workspaceId))
     .orderBy(asc(hats.createdAt), asc(hats.slug));
   return rows.map(toWire);
+}
+
+/** The identity names visible to a member, optionally limited to one workspace. */
+export async function listAccessibleHats(
+  db: DbOrTx,
+  actor: Actor,
+  workspaceId?: string,
+): Promise<Hat[]> {
+  const rows = await db
+    .select({ hat: hats })
+    .from(hats)
+    .innerJoin(
+      members,
+      and(
+        eq(members.workspaceId, hats.workspaceId),
+        eq(members.userId, personOf(actor)),
+      ),
+    )
+    .where(
+      and(
+        workspaceId ? eq(hats.workspaceId, workspaceId) : undefined,
+        insideMemberIdentity(members.identityIds, hats.id),
+      ),
+    )
+    .orderBy(asc(hats.createdAt), asc(hats.slug));
+  return rows.map(({ hat }) => toWire(hat));
 }
 
 /** Undefined when the brain already has a hat with that slug. */
@@ -81,6 +109,17 @@ export async function deleteHat(
     )
     .limit(1);
   if (project) return "in_use";
+  const [memberGrant] = await db
+    .select({ userId: members.userId })
+    .from(members)
+    .where(sql`${hatId} = any(${members.identityIds})`)
+    .limit(1);
+  const [inviteGrant] = await db
+    .select({ id: invites.id })
+    .from(invites)
+    .where(sql`${hatId} = any(${invites.identityIds})`)
+    .limit(1);
+  if (memberGrant || inviteGrant) return "in_use";
   const rows = await db
     .delete(hats)
     .where(and(eq(hats.id, hatId), eq(hats.workspaceId, workspaceId)))

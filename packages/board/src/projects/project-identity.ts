@@ -16,6 +16,7 @@ import type { Db, DbOrTx } from "@sky-brain/db/client";
 import { hats, projects } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { wallOf } from "@sky-brain/kernel/scope/identity-wall";
+import { workspaceIdentityIds } from "@sky-brain/memory/memories";
 import { findWritableProject, toWireProject } from "./project-rows.ts";
 
 /** 404 unless the identity is one of this workspace's (hard rule 4). */
@@ -73,6 +74,18 @@ export async function setProjectIdentity(
   const found = await findWritableProject(db, actor, rawId);
   if (body.identity_id !== null) {
     await assertIdentityOf(db, found.workspaceId, body.identity_id);
+  }
+  const allowed = await workspaceIdentityIds(db, actor, found.workspaceId);
+  if (
+    allowed !== null &&
+    (body.identity_id === null || !allowed.includes(body.identity_id))
+  ) {
+    throw new HttpError(
+      404,
+      "no_such_identity",
+      "You cannot move a project outside the identity you were invited to.",
+      { field: "identity_id" },
+    );
   }
   const row = await db.transaction(async (tx) => {
     const [moved] = await tx

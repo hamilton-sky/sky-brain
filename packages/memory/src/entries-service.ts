@@ -16,8 +16,9 @@ import { and, asc, eq } from "drizzle-orm";
 import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { entries, entryVersions, members } from "@sky-brain/db/schema";
+import { entries, entryVersions, hats, members } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
+import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 import {
   heldBecause,
   refuseSecrets,
@@ -27,6 +28,7 @@ import {
   defaultMemory,
   findMemory,
   ownWorkspace,
+  workspaceIdentityIds,
   workspaceRoles,
   type MemoryRow,
 } from "./memories.ts";
@@ -121,7 +123,9 @@ async function captureTarget(
   db: DbOrTx,
   actor: Actor,
   body: CaptureRequest,
-): Promise<{ memory: MemoryRow; role: Role }> {
+): Promise<{ memory: MemoryRow; role: Role; captureHatId: string | null }> {
+  let memory: MemoryRow;
+  let role: Role;
   if (body.memory_id) {
     const found = await findMemory(db, actor, body.memory_id);
     if (body.workspace_id && body.workspace_id !== found.memory.workspaceId) {
@@ -134,14 +138,52 @@ async function captureTarget(
         },
       );
     }
-    return found;
+    memory = found.memory;
+    role = found.role;
+  } else {
+    const workspaceId = body.workspace_id ?? (await ownWorkspace(db, actor));
+    const roles = await workspaceRoles(db, actor, workspaceId);
+    memory = await defaultMemory(db, workspaceId, "short");
+    role = roles.get(workspaceId)!;
   }
-  const workspaceId = body.workspace_id ?? (await ownWorkspace(db, actor));
-  const roles = await workspaceRoles(db, actor, workspaceId);
-  return {
-    memory: await defaultMemory(db, workspaceId, "short"),
-    role: roles.get(workspaceId)!,
-  };
+  const allowed = await workspaceIdentityIds(db, actor, memory.workspaceId);
+  const actorHat = actor.kind === "agent" ? actor.hat?.id : undefined;
+  let captureHatId = actorHat ?? body.identity_id ?? memory.hatId;
+  if (actorHat && body.identity_id && body.identity_id !== actorHat) {
+    throw new HttpError(404, "no_such_identity", "No such identity.", {
+      field: "identity_id",
+    });
+  }
+  if (memory.hatId && captureHatId && memory.hatId !== captureHatId) {
+    throw new HttpError(400, "invalid_request", "The memory belongs to another identity.", {
+      field: "identity_id",
+    });
+  }
+  if (allowed !== null) {
+    captureHatId ??= allowed.length === 1 ? allowed[0] : null;
+    if (!captureHatId || !allowed.includes(captureHatId)) {
+      throw new HttpError(404, "no_such_identity", "Choose an identity you were invited to.", {
+        field: "identity_id",
+      });
+    }
+  }
+  if (captureHatId) {
+    const [identity] = await db
+      .select({ id: hats.id })
+      .from(hats)
+      .where(
+        and(
+          eq(hats.id, captureHatId),
+          eq(hats.workspaceId, memory.workspaceId),
+        ),
+      );
+    if (!identity) {
+      throw new HttpError(404, "no_such_identity", "No such identity.", {
+        field: "identity_id",
+      });
+    }
+  }
+  return { memory, role, captureHatId };
 }
 
 /** Join condition: the caller's membership row in the entry's workspace (hard rule 4). */
@@ -149,6 +191,7 @@ export const memberOfEntryWorkspace = (actor: Actor) =>
   and(
     eq(members.workspaceId, entries.workspaceId),
     eq(members.userId, personOf(actor)),
+    insideMemberIdentity(members.identityIds, entries.captureHatId),
   );
 
 /**
@@ -161,7 +204,7 @@ export async function captureInTx(
   body: CaptureRequest,
   now: Date,
 ): Promise<EntryRow> {
-  const { memory, role } = await captureTarget(tx, actor, body);
+  const { memory, role, captureHatId } = await captureTarget(tx, actor, body);
   assertMayWrite(actor, memory, role);
   if (actor.kind === "agent" && memory.layer !== "short") {
     throw new HttpError(
@@ -210,6 +253,7 @@ export async function captureInTx(
       workspaceId: memory.workspaceId,
       memoryId: memory.id,
       layer: memory.layer,
+      captureHatId,
       kind: body.kind,
       topic: body.topic ?? null,
       memoryType: body.memory_type ?? null,
@@ -234,7 +278,7 @@ export async function captureInTx(
   await tx.insert(entryVersions).values({
     ...versionOf(row!, now),
     // Encoding context (D30): the hat of the binding that wrote it, provenance only.
-    captureHatId: actor.kind === "agent" ? (actor.hat?.id ?? null) : null,
+    captureHatId,
   });
   const who = auditActor(actor);
   await writeAudit(tx, {

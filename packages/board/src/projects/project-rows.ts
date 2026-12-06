@@ -41,9 +41,7 @@ export async function findWritableProject(
     .where(eq(projects.id, id.data));
   if (!found || behindWall(actor, found.hatId)) throw notFound();
   // Membership is checked on the project's own workspace: another workspace is a 404.
-  const scope = await resolveScope(db, actor, {
-    workspace_id: found.workspaceId,
-  });
+  const scope = await resolveScope(db, actor, { project_id: found.id });
   assertCanWrite(scope.role);
   return found;
 }

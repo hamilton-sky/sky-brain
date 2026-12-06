@@ -1,5 +1,5 @@
 // Workspace invitations: only a human owner can create, list or revoke them.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import { auditActor, personOf } from "@sky-brain/kernel/actor/keys";
 import { personFor } from "@sky-brain/kernel/policy/policy";
@@ -7,7 +7,7 @@ import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db } from "@sky-brain/db/client";
-import { invites, members, user, workspaces } from "@sky-brain/db/schema";
+import { hats, invites, members, user, workspaces } from "@sky-brain/db/schema";
 import type {
   InviteCreateRequest,
   WorkspaceInvite,
@@ -22,6 +22,7 @@ function wire(row: InviteRow): WorkspaceInvite {
     workspace_id: row.workspaceId,
     email: row.email,
     role: row.role as "editor" | "viewer",
+    identity_ids: row.identityIds,
     created_at: row.createdAt.toISOString(),
     email_sent_at: row.emailSentAt?.toISOString() ?? null,
   };
@@ -69,13 +70,29 @@ export async function createInvite(
   ctx: CallContext,
   body: InviteCreateRequest,
   now: Date,
-): Promise<{ invite: WorkspaceInvite; workspaceName: string }> {
+): Promise<{
+  invite: WorkspaceInvite;
+  workspaceName: string;
+  identityNames: string[] | null;
+}> {
   const inviter = await ownerWorkspace(db, ctx, body.workspace_id);
   const [workspace] = await db
     .select({ name: workspaces.name })
     .from(workspaces)
     .where(eq(workspaces.id, body.workspace_id));
   if (!workspace) throw new HttpError(404, "not_found", "No such workspace.");
+  const identityIds = body.identity_ids ?? null;
+  let identityNames: string[] | null = null;
+  if (identityIds) {
+    const found = await db
+      .select({ id: hats.id, name: hats.name })
+      .from(hats)
+      .where(and(eq(hats.workspaceId, body.workspace_id), inArray(hats.id, identityIds)));
+    if (found.length !== identityIds.length) {
+      throw new HttpError(404, "no_such_identity", "One or more identities do not belong to this workspace.");
+    }
+    identityNames = found.map((identity) => identity.name);
+  }
   const row = await db.transaction(async (tx) => {
     // Serialize duplicate invites for the same workspace and address.
     await tx.execute(
@@ -128,6 +145,7 @@ export async function createInvite(
           .set({
             email: body.email,
             role: body.role,
+            identityIds,
             invitedBy: inviter,
             createdAt: now,
             acceptedAt: null,
@@ -142,6 +160,7 @@ export async function createInvite(
             workspaceId: body.workspace_id,
             email: body.email,
             role: body.role,
+            identityIds,
             invitedBy: inviter,
             createdAt: now,
           })
@@ -152,11 +171,11 @@ export async function createInvite(
       actor: who.actor,
       action: "invite.create",
       targetId: created!.id,
-      details: { ...who.details, role: body.role },
+      details: { ...who.details, role: body.role, identity_ids: identityIds },
     });
     return created!;
   });
-  return { invite: wire(row), workspaceName: workspace.name };
+  return { invite: wire(row), workspaceName: workspace.name, identityNames };
 }
 
 /** A pending invitation and its workspace name, visible only to that workspace's owner. */
@@ -164,7 +183,11 @@ export async function pendingInviteForOwner(
   db: Db,
   ctx: CallContext,
   rawId: unknown,
-): Promise<{ row: InviteRow; workspaceName: string }> {
+): Promise<{
+  row: InviteRow;
+  workspaceName: string;
+  identityNames: string[] | null;
+}> {
   const parsed = IdSchema.safeParse(rawId);
   if (!parsed.success)
     throw new HttpError(404, "not_found", "No such invitation.");
@@ -183,7 +206,19 @@ export async function pendingInviteForOwner(
       "This invitation is no longer pending.",
     );
   }
-  return { row: result.invite, workspaceName: result.workspaceName };
+    const identityNames = result.invite.identityIds
+    ? await db
+        .select({ name: hats.name })
+        .from(hats)
+          .where(
+            and(
+              eq(hats.workspaceId, result.invite.workspaceId),
+              inArray(hats.id, result.invite.identityIds),
+            ),
+          )
+        .then((rows) => rows.map((identity) => identity.name))
+    : null;
+  return { row: result.invite, workspaceName: result.workspaceName, identityNames };
 }
 
 /** Records successful delivery; a failed send leaves this unset so the owner can retry. */

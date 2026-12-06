@@ -31,6 +31,8 @@ export const members = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
     role: roleEnum("role").notNull(),
+    /** Null grants the whole workspace; otherwise access is limited to these identities. */
+    identityIds: uuid("identity_ids").array(),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
@@ -45,6 +47,8 @@ export const invites = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
     role: roleEnum("role").notNull(),
+    /** Null grants the whole workspace; otherwise the invite grants only these identities. */
+    identityIds: uuid("identity_ids").array(),
     invitedBy: text("invited_by").notNull(),
     createdAt: createdAt(),
     acceptedAt: at("accepted_at"),

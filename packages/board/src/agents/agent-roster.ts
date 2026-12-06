@@ -22,19 +22,27 @@ import {
   entries,
   hats,
   members,
+  projects,
   tasks,
 } from "@sky-brain/db/schema";
+import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 
 /**
- * The hats of the brains a person owns, oldest first, optionally narrowed (by id or slug). Hard
- * rule 4: never another person's hat. Also the hat lens's lookup (apps/server mcp/hat-lens.ts).
+ * The hats a person can access, oldest first, optionally narrowed (by id or slug). Hard rule 4:
+ * never another person's hat. Identity-scoped members see only their granted identities.
  */
 export function hatsOwnedBy(db: DbOrTx, person: string, narrow?: SQL) {
   return db
     .select({ id: hats.id, slug: hats.slug, name: hats.name })
     .from(hats)
     .innerJoin(members, eq(members.workspaceId, hats.workspaceId))
-    .where(and(eq(members.userId, person), eq(members.role, "owner"), narrow))
+    .where(
+      and(
+        eq(members.userId, person),
+        insideMemberIdentity(members.identityIds, hats.id),
+        narrow,
+      ),
+    )
     .orderBy(asc(hats.createdAt), asc(hats.slug));
 }
 
@@ -95,6 +103,7 @@ async function skillsOf(
       and(
         eq(members.workspaceId, entries.workspaceId),
         eq(members.userId, person),
+        insideMemberIdentity(members.identityIds, entries.captureHatId),
       ),
     )
     .where(
@@ -133,11 +142,13 @@ export async function profileActivity(
     })
     .from(tasks)
     .innerJoin(members, member(tasks.workspaceId))
+    .innerJoin(projects, eq(projects.id, tasks.projectId))
     .where(
       and(
         eq(tasks.status, "in_progress"),
         eq(tasks.holderPerson, person),
         like(tasks.holderActor, bySlug(profile.slug)),
+        insideMemberIdentity(members.identityIds, projects.hatId),
       ),
     )
     .orderBy(desc(tasks.updatedAt))
@@ -155,6 +166,7 @@ export async function profileActivity(
         eq(entries.onBehalfOf, person),
         eq(entries.authorKind, "agent"),
         like(entries.author, bySlug(profile.slug)),
+        insideMemberIdentity(members.identityIds, entries.captureHatId),
       ),
     );
 
@@ -279,6 +291,7 @@ async function lastWriteBy(
       and(
         eq(members.workspaceId, entries.workspaceId),
         eq(members.userId, person),
+        insideMemberIdentity(members.identityIds, entries.captureHatId),
       ),
     )
     .where(

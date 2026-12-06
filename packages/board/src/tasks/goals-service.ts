@@ -33,7 +33,7 @@ import {
   tasks,
 } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
-import { memberRole } from "@sky-brain/kernel/scope/member-role";
+import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { behindWall, insideWall } from "@sky-brain/kernel/scope/identity-wall";
 import { liveTextHash } from "./eligibility.ts";
 import { countTasks, toWireGoal, toWireTask, type GoalRow } from "./wire.ts";
@@ -71,9 +71,12 @@ export async function findGoal(
   ) {
     throw goalNotFound();
   }
-  const role = await memberRole(db, goal.workspaceId, actor);
-  if (!role) throw goalNotFound();
-  return { goal, role };
+  try {
+    const scope = await resolveScope(db, actor, { project_id: goal.projectId });
+    return { goal, role: scope.role };
+  } catch {
+    throw goalNotFound();
+  }
 }
 
 /** Agents never see held tasks. */

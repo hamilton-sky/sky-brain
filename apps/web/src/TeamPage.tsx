@@ -8,12 +8,14 @@ import {
   TextField,
 } from "panel-frame-ui";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type Me, type WorkspaceInvite } from "./api.ts";
+import { api, type Hat, type Me, type WorkspaceInvite } from "./api.ts";
 
 export function TeamPage({ me }: { me: Me }) {
   const workspaces = me.workspaces.filter((w) => w.role === "owner");
   const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? "");
   const [invites, setInvites] = useState<WorkspaceInvite[] | null>(null);
+  const [identities, setIdentities] = useState<Hat[]>([]);
+  const [identityId, setIdentityId] = useState("all");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"editor" | "viewer">("editor");
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,10 @@ export function TeamPage({ me }: { me: Me }) {
     });
   }, [workspaceId]);
   useEffect(load, [load]);
+  useEffect(() => {
+    setIdentityId("all");
+    api.hats(workspaceId).then(setIdentities, () => setIdentities([]));
+  }, [workspaceId]);
 
   if (workspaces.length === 0) {
     return (
@@ -49,7 +55,12 @@ export function TeamPage({ me }: { me: Me }) {
     setError(null);
     setMessage(null);
     try {
-      const result = await api.createInvite(workspaceId, email, role);
+      const result = await api.createInvite(
+        workspaceId,
+        email,
+        role,
+        identityId === "all" ? null : [identityId],
+      );
       setEmail("");
       setMessageTone(result.email_sent ? "success" : "warning");
       setMessage(
@@ -135,6 +146,18 @@ export function TeamPage({ me }: { me: Me }) {
             { value: "viewer", label: "Viewer: can read shared work" },
           ]}
         />
+        <Select
+          label="Identity access"
+          value={identityId}
+          onValueChange={setIdentityId}
+          options={[
+            { value: "all", label: "All identities (whole workspace)" },
+            ...identities.map((identity) => ({
+              value: identity.id,
+              label: identity.name,
+            })),
+          ]}
+        />
         <p>
           Invitation emails send when the server's Resend key and verified
           sender are configured.
@@ -156,7 +179,7 @@ export function TeamPage({ me }: { me: Me }) {
             {invites.map((invite) => (
               <li key={invite.id} className="row">
                 <span>
-                  {invite.email} · {invite.role} · created{" "}
+                  {invite.email} · {invite.role} · {invite.identity_ids === null ? "all identities" : invite.identity_ids.map((id) => identities.find((h) => h.id === id)?.name ?? "identity").join(", ")} · created{" "}
                   {new Date(invite.created_at).toLocaleDateString()} ·{" "}
                   {invite.email_sent_at
                     ? `emailed ${new Date(invite.email_sent_at).toLocaleDateString()}`

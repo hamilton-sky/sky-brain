@@ -5,9 +5,16 @@ import type { MemoryCreateRequest } from "@sky-brain/shared/memory";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db } from "@sky-brain/db/client";
-import { memories } from "@sky-brain/db/schema";
+import { hats, memories } from "@sky-brain/db/schema";
+import { and, eq } from "drizzle-orm";
 import { assertCanWrite } from "@sky-brain/kernel/policy/policy";
-import { ownWorkspace, workspaceRoles, type MemoryRow } from "./memories.ts";
+import { HttpError } from "@sky-brain/kernel/http/http-error";
+import {
+  ownWorkspace,
+  workspaceIdentityIds,
+  workspaceRoles,
+  type MemoryRow,
+} from "./memories.ts";
 
 export async function createMemory(
   db: Db,
@@ -18,6 +25,29 @@ export async function createMemory(
   const workspaceId = body.workspace_id ?? (await ownWorkspace(db, actor));
   const role = (await workspaceRoles(db, actor, workspaceId)).get(workspaceId);
   assertCanWrite(role);
+  const allowed = await workspaceIdentityIds(db, actor, workspaceId);
+  const identityId =
+    body.identity_id ??
+    (allowed !== null && allowed.length === 1 ? allowed[0] : null);
+  if (allowed !== null && (!identityId || !allowed.includes(identityId))) {
+    throw new HttpError(
+      404,
+      "no_such_identity",
+      "Choose an identity you were invited to.",
+      { field: "identity_id" },
+    );
+  }
+  if (identityId) {
+    const [identity] = await db
+      .select({ id: hats.id })
+      .from(hats)
+      .where(and(eq(hats.id, identityId), eq(hats.workspaceId, workspaceId)));
+    if (!identity) {
+      throw new HttpError(404, "no_such_identity", "No such identity.", {
+        field: "identity_id",
+      });
+    }
+  }
   return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(memories)
@@ -25,6 +55,7 @@ export async function createMemory(
         workspaceId,
         layer: body.layer,
         name: body.name,
+        hatId: identityId,
         createdAt: t,
       })
       .returning();

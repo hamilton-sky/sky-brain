@@ -19,6 +19,7 @@ import { members, projects } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { resolveScope } from "@sky-brain/kernel/scope/resolve-scope";
 import { insideWall } from "@sky-brain/kernel/scope/identity-wall";
+import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 import { identityForNewProject } from "./project-identity.ts";
 import { findWritableProject, toWireProject } from "./project-rows.ts";
 
@@ -45,6 +46,7 @@ export async function listProjects(
           ? undefined
           : eq(projects.workspaceId, workspaceId),
         insideWall(ctx.actor, projects.hatId),
+        insideMemberIdentity(members.identityIds, projects.hatId),
       ),
     )
     .orderBy(asc(projects.createdAt), asc(projects.id));

@@ -38,6 +38,7 @@ export function memoryWire(row: MemoryRow): Memory {
     layer: row.layer,
     name: row.name,
     is_default: row.isDefault,
+    identity_id: row.hatId,
     created_at: row.createdAt.toISOString(),
   };
 }
@@ -63,6 +64,25 @@ export async function workspaceRoles(
   return new Map(rows.map((r) => [r.workspaceId, r.role]));
 }
 
+/** The identities a membership can access; null means workspace-wide access. */
+export async function workspaceIdentityIds(
+  db: DbOrTx,
+  actor: Actor,
+  workspaceId: string,
+): Promise<string[] | null> {
+  const [row] = await db
+    .select({ identityIds: members.identityIds })
+    .from(members)
+    .where(
+      and(
+        eq(members.userId, personOf(actor)),
+        eq(members.workspaceId, workspaceId),
+      ),
+    );
+  if (!row) throw new HttpError(404, "not_found", "No such workspace.");
+  return row.identityIds;
+}
+
 /** About me is the owner's alone: a member who is not the owner never sees it. */
 function mayReadMemory(layer: MemoryLayer, role: Role): boolean {
   return layer !== "core" || role === "owner";
@@ -77,15 +97,25 @@ export async function listMemories(
   const roles = await workspaceRoles(db, actor, workspaceId);
   if (roles.size === 0) return [];
   const rows = await db
-    .select()
+    .select({ memory: memories, role: members.role, identityIds: members.identityIds })
     .from(memories)
+    .innerJoin(
+      members,
+      and(
+        eq(members.workspaceId, memories.workspaceId),
+        eq(members.userId, personOf(actor)),
+      ),
+    )
     .where(inArray(memories.workspaceId, [...roles.keys()]))
     .orderBy(asc(memories.createdAt), asc(memories.layer));
   return rows.filter(
-    (m) =>
-      mayReadMemory(m.layer, roles.get(m.workspaceId)!) &&
-      memoryRowInHat(actor, m),
-  );
+    ({ memory, role, identityIds }) =>
+      mayReadMemory(memory.layer, role) &&
+      memoryRowInHat(actor, memory) &&
+      (identityIds === null ||
+        memory.hatId === null ||
+        identityIds.includes(memory.hatId)),
+  ).map(({ memory }) => memory);
 }
 
 /** One memory the caller may read, with their role there; 404 otherwise. */
@@ -95,7 +125,11 @@ export async function findMemory(
   memoryId: string,
 ): Promise<{ memory: MemoryRow; role: Role }> {
   const [row] = await db
-    .select({ memory: memories, role: members.role })
+    .select({
+      memory: memories,
+      role: members.role,
+      identityIds: members.identityIds,
+    })
     .from(memories)
     .innerJoin(
       members,
@@ -108,7 +142,10 @@ export async function findMemory(
   if (
     !row ||
     !mayReadMemory(row.memory.layer, row.role) ||
-    !memoryRowInHat(actor, row.memory)
+    !memoryRowInHat(actor, row.memory) ||
+    (row.identityIds !== null &&
+      row.memory.hatId !== null &&
+      !row.identityIds.includes(row.memory.hatId))
   ) {
     throw new HttpError(404, "not_found", "No such memory.");
   }

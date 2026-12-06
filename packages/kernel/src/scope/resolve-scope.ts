@@ -4,12 +4,13 @@
 import type { Actor } from "@sky-brain/shared/actor";
 import type { Role } from "@sky-brain/shared/enums";
 import type { ScopeRef } from "@sky-brain/shared/scope";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { personOf } from "../actor/keys.ts";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { features, members, projects, workspaces } from "@sky-brain/db/schema";
 import { HttpError } from "../http/http-error.ts";
 import { behindWall } from "./identity-wall.ts";
+import { insideMemberIdentity } from "./member-identity.ts";
 
 export interface ResolvedScope {
   workspaceId: string;
@@ -34,7 +35,7 @@ export async function resolveScope(
         members,
         and(eq(members.workspaceId, workspaces.id), eq(members.userId, person)),
       )
-      .where(eq(workspaces.id, ref.workspace_id));
+      .where(and(eq(workspaces.id, ref.workspace_id), isNull(members.identityIds)));
     if (row) {
       found = { ...row, projectId: null, featureId: null, level: "workspace" };
     }
@@ -54,7 +55,12 @@ export async function resolveScope(
           eq(members.userId, person),
         ),
       )
-      .where(eq(projects.id, ref.project_id));
+      .where(
+        and(
+          eq(projects.id, ref.project_id),
+          insideMemberIdentity(members.identityIds, projects.hatId),
+        ),
+      );
     if (row && !behindWall(actor, row.hatId)) {
       found = {
         workspaceId: row.workspaceId,
@@ -82,7 +88,12 @@ export async function resolveScope(
           eq(members.userId, person),
         ),
       )
-      .where(eq(features.id, ref.feature_id));
+      .where(
+        and(
+          eq(features.id, ref.feature_id),
+          insideMemberIdentity(members.identityIds, projects.hatId),
+        ),
+      );
     if (row && !behindWall(actor, row.hatId)) {
       found = {
         workspaceId: row.workspaceId,

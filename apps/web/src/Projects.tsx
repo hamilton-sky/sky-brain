@@ -106,7 +106,12 @@ export function Projects({
   const current = keepersOnly
     ? shown[0] ?? null
     : shown.find((p) => p.id === selected) ?? shown[0] ?? null;
-  const writable = me.workspaces.filter((w) => w.role !== "viewer");
+  const writable = me.workspaces.filter(
+    (w) => w.role !== "viewer" && w.identity_ids === null,
+  );
+  const canEditCurrent = me.workspaces.some(
+    (w) => w.id === current?.workspace_id && w.role !== "viewer",
+  );
   const pick = (id: string) => {
     setSelected(id);
     store(PROJECT_KEY, id);
@@ -151,8 +156,9 @@ export function Projects({
           />
         )}
         {!keepersOnly && current &&
+          canEditCurrent &&
           !renaming &&
-          writable.some((w) => w.id === current.workspace_id) && (
+          (
             <Button
               variant="secondary"
               className="icon-button"

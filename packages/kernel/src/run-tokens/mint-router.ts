@@ -18,6 +18,7 @@ import type { Db } from "@sky-brain/db/client";
 import { devices, members, projects, runTokens } from "@sky-brain/db/schema";
 import { createRateLimiter } from "../guards/ratelimit.ts";
 import { HttpError } from "../http/http-error.ts";
+import { insideMemberIdentity } from "../scope/member-identity.ts";
 import { validate } from "../http/validate.ts";
 import { hashSecretToken, newSecretToken } from "./secret-token.ts";
 
@@ -61,7 +62,12 @@ export function mintRouter(options: MintRouterOptions): Router {
           eq(members.userId, personOf(actor)),
         ),
       )
-      .where(eq(projects.id, body.project_id));
+      .where(
+        and(
+          eq(projects.id, body.project_id),
+          insideMemberIdentity(members.identityIds, projects.hatId),
+        ),
+      );
     if (!scope) throw new HttpError(404, "not_found", "No such project.");
 
     const memberCanWrite = canWrite(scope.role);

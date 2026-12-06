@@ -40,6 +40,7 @@ export async function onSignIn(
         id: invites.id,
         workspaceId: invites.workspaceId,
         role: invites.role,
+        identityIds: invites.identityIds,
       })
       .from(invites)
       .where(
@@ -50,15 +51,26 @@ export async function onSignIn(
         ),
       );
     for (const invite of pending) {
-      // A role the person already holds there is kept.
-      await tx
-        .insert(members)
-        .values({
-          workspaceId: invite.workspaceId,
-          userId: who.userId,
-          role: invite.role,
-        })
-        .onConflictDoNothing();
+      const [membership] = await tx
+        .select()
+        .from(members)
+        .where(
+          and(
+            eq(members.workspaceId, invite.workspaceId),
+            eq(members.userId, who.userId),
+          ),
+        );
+      if (!membership) {
+        await tx
+          .insert(members)
+          .values({
+            workspaceId: invite.workspaceId,
+            userId: who.userId,
+            role: invite.role,
+            identityIds: invite.identityIds,
+          })
+          .onConflictDoNothing();
+      }
       await tx
         .update(invites)
         .set({ acceptedAt: new Date() })

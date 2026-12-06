@@ -16,6 +16,14 @@ export const InviteCreateRequestSchema = z.strictObject({
     .max(254)
     .transform((email) => email.toLowerCase()),
   role: z.enum(["editor", "viewer"]),
+  /** Omit or pass null for the whole workspace; an array scopes access to those identities. */
+  identity_ids: z
+    .array(IdSchema)
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, "Duplicate identity.")
+    .nullable()
+    .optional(),
 });
 export type InviteCreateRequest = z.infer<typeof InviteCreateRequestSchema>;
 
@@ -24,6 +32,7 @@ export interface WorkspaceInvite {
   workspace_id: string;
   email: string;
   role: Extract<Role, "editor" | "viewer">;
+  identity_ids: string[] | null;
   created_at: string;
   email_sent_at: string | null;
 }

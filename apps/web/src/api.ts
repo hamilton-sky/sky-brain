@@ -26,7 +26,12 @@ export interface Me {
   kind: "human" | "agent";
   email: string;
   user_id: string;
-  workspaces: { id: string; name: string; role: string }[];
+  workspaces: {
+    id: string;
+    name: string;
+    role: string;
+    identity_ids: string[] | null;
+  }[];
   /** A person's own choices (D78); absent for an agent. */
   settings?: PersonSettings;
 }
@@ -117,11 +122,12 @@ export const api = {
     workspace_id: string,
     email: string,
     role: "editor" | "viewer",
+    identity_ids: string[] | null = null,
   ) =>
     request<{ invite: WorkspaceInvite; email_sent: boolean }>(
       "POST",
       "/api/v1/invites",
-      { workspace_id, email, role },
+      { workspace_id, email, role, identity_ids },
     ),
   sendInviteEmail: (inviteId: string) =>
     request<{ invite: WorkspaceInvite; email_sent: boolean }>(
@@ -261,8 +267,13 @@ export const api = {
     request<null>("DELETE", `/api/v1/agents/profiles/${id}`),
   setAppRoles: (client_id: string, profile_ids: string[]) =>
     request<unknown>("POST", "/api/v1/agents/bind", { client_id, profile_ids }),
-  hats: () =>
-    request<{ hats: Hat[] }>("GET", "/api/v1/agents/hats").then((r) => r.hats),
+  hats: (workspaceId?: string) =>
+    request<{ hats: Hat[] }>(
+      "GET",
+      workspaceId
+        ? `/api/v1/agents/hats?workspace_id=${encodeURIComponent(workspaceId)}`
+        : "/api/v1/agents/hats",
+    ).then((r) => r.hats),
   createHat: (slug: string, name: string, description: string) =>
     request<{ hat: Hat }>("POST", "/api/v1/agents/hats", {
       slug,

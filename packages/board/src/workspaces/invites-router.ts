@@ -23,6 +23,7 @@ interface InviteMail {
   to: string;
   workspaceName: string;
   role: "editor" | "viewer";
+  identityNames?: string[] | null;
   signInUrl: string;
   idempotencyKey: string;
 }
@@ -58,6 +59,7 @@ export function invitesRouter(options: {
           to: invite.email,
           workspaceName: created.workspaceName,
           role: invite.role,
+          identityNames: created.identityNames,
           signInUrl: new URL("/sign-in", options.publicUrl).toString(),
           idempotencyKey: randomUUID(),
         });
@@ -87,6 +89,7 @@ export function invitesRouter(options: {
         to: found.row.email,
         workspaceName: found.workspaceName,
         role: found.row.role as "editor" | "viewer",
+        identityNames: found.identityNames,
         signInUrl: new URL("/sign-in", options.publicUrl).toString(),
         idempotencyKey: randomUUID(),
       });
