@@ -2,6 +2,7 @@
 // did not mark is rejected, and a request with nothing picked stays waiting.
 import { describe, expect, it } from "vitest";
 import type { Approval, ApprovalItem } from "./api.ts";
+import { reviewGroups, revisionChanges } from "./approvalReview.ts";
 import {
   bulkPlan,
   decisionItems,
@@ -104,5 +105,80 @@ describe("approve all", () => {
   it("skips requests already decided on the page", () => {
     const done = { ...r1, status: "approved" as const };
     expect(bulkPlan([done, r2], {}).send.map((s) => s.id)).toEqual(["r2"]);
+  });
+});
+
+describe("the review queue", () => {
+  const base = item("delimiter", {
+    version_pin: "proposed|v1",
+    operation: "approve",
+  });
+  const proposal = (id: string, extra: Partial<ApprovalItem> = {}) =>
+    request(id, [{ ...base, ...extra }]);
+
+  it("groups exact proposals across requests and promotes only explicit conflicts", () => {
+    const conflict = {
+      id: "approved",
+      title: "Approved policy",
+      body: "Use CSV",
+    };
+    const queue = [
+      proposal("first"),
+      proposal("destination", { save_to: "other" }),
+      proposal("operation", { operation: "file" }),
+      proposal("version", { version_pin: "proposed|v2" }),
+      proposal("edit", { revision: { previous: "CSV", proposed: "TSV" } }),
+      proposal("repeat"),
+      proposal("conflict", { conflict }),
+    ];
+    expect(
+      reviewGroups(queue).map((group) =>
+        group.items.map(({ approval }) => approval.id),
+      ),
+    ).toEqual([
+      ["conflict"],
+      ["first", "repeat"],
+      ["destination"],
+      ["operation"],
+      ["version"],
+      ["edit"],
+    ]);
+  });
+
+  it("keeps choices for repeated items independent and excludes newly stale choices", () => {
+    const first = proposal("first");
+    const second = proposal("second");
+    const stale = proposal("stale", { changed: true });
+    const choices = Object.fromEntries(
+      [first, second, stale].map((a) => [a.id, initialChoices(first)]),
+    );
+    choices.second!.actions.delimiter = "reject";
+    expect(bulkPlan([first, second, stale], choices).send).toEqual([
+      { id: "first", items: [{ id: "delimiter", action: "approve" }] },
+      { id: "second", items: [{ id: "delimiter", action: "reject" }] },
+    ]);
+  });
+
+  it("identifies complete added and removed lines, including pure insertions and deletions", () => {
+    expect(
+      revisionChanges({
+        previous: "Keep\nRemove\nEnd",
+        proposed: "Keep\nAdd\nEnd",
+      }),
+    ).toEqual({ removed: "Remove", added: "Add" });
+    expect(
+      revisionChanges({
+        previous: "one\nsame\ntwo",
+        proposed: "three\nsame\nfour",
+      }),
+    ).toEqual({ removed: "one\ntwo", added: "three\nfour" });
+    expect(revisionChanges({ previous: "", proposed: "Add" })).toEqual({
+      removed: "",
+      added: "Add",
+    });
+    expect(revisionChanges({ previous: "Remove", proposed: "" })).toEqual({
+      removed: "Remove",
+      added: "",
+    });
   });
 });

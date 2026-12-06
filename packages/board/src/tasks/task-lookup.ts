@@ -47,7 +47,8 @@ export async function findTask(
   }
   let role: Role;
   try {
-    role = (await resolveScope(db, actor, { project_id: row.task.projectId })).role;
+    role = (await resolveScope(db, actor, { project_id: row.task.projectId }))
+      .role;
   } catch {
     throw goalNotFound();
   }

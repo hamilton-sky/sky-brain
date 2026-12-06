@@ -2,7 +2,7 @@
 // what to reject, leave the rest as it is. An entry they approve can be kept where the agent
 // suggested or in another memory: Self-memory, a notebook in Long-term memory, or left in the Inbox.
 import { Alert, Badge, Button, Card, Select } from "panel-frame-ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ApiError,
   approvalsApi,
@@ -12,12 +12,14 @@ import {
   type ItemDecision,
 } from "./api.ts";
 import {
+  actionOf,
   countOf,
   decisionItems,
   initialChoices,
   type Action,
   type Choices,
 } from "./approvalDecision.ts";
+import { ReviewEvidence } from "./ApprovalReviewEvidence.tsx";
 import { MemoryTypeChip } from "./MemoryTypeChip.tsx";
 import type { MemoryType } from "./memoryType.ts";
 import { useT, type T } from "./i18n/index.ts";
@@ -121,7 +123,9 @@ function ItemRow(props: {
             </Badge>
           )}
         </div>
+        <ReviewEvidence item={item} />
         {props.pending &&
+          !item.changed &&
           action === "approve" &&
           item.kind === "entry" &&
           !item.retype &&
@@ -187,8 +191,10 @@ function summaryLabel(approve: number, reject: number, t: T): string {
 export function ApprovalCard(props: {
   approval: Approval;
   onDecided: (a: Approval) => void;
-  /** Told the person's current picks, for the page's "Approve all". */
-  onChoices?: (id: string, c: Choices) => void;
+  shownItems?: ApprovalItem[];
+  reviewChoices?: Choices;
+  onChoices?: (id: string, update: (choices: Choices) => Choices) => void;
+  onBusy?: (busy: boolean) => void;
   /** The page is sending every request at once. */
   busy?: boolean;
 }) {
@@ -203,30 +209,35 @@ export function ApprovalCard(props: {
   const [error, setError] = useState<unknown>(null);
   const t = useT();
   const errorText = useErrorText();
-  const [choices, setChoices] = useState<Choices>(() =>
+  const [localChoices, setLocalChoices] = useState(() =>
     initialChoices(approval),
   );
-  const { onChoices } = props;
-  // The Approvals page reads every card's picks for "Approve all" (D72).
-  useEffect(() => {
-    onChoices?.(approval.id, choices);
-  }, [onChoices, approval.id, choices]);
-  const { actions, targets, types } = choices;
+  const choices = props.reviewChoices ?? localChoices;
+  const setChoices = (update: (choices: Choices) => Choices) => {
+    if (props.onChoices) props.onChoices(approval.id, update);
+    else setLocalChoices(update);
+  };
+  const { targets, types } = choices;
+  const shown = props.shownItems ?? approval.items;
+  const partial = shown.length < approval.items.length;
   const approveN = countOf(approval, choices, "approve");
   const rejectN = countOf(approval, choices, "reject");
 
   const send = (action: "approve" | "reject") => {
     setBusy(true);
+    props.onBusy?.(true);
     setError(null);
     const items: ItemDecision[] | undefined =
       action === "approve" ? decisionItems(approval, choices) : undefined;
     approvalsApi.decide(approval.id, action, items).then(
       (a) => {
         setBusy(false);
+        props.onBusy?.(false);
         props.onDecided(a);
       },
       (e: unknown) => {
         setBusy(false);
+        props.onBusy?.(false);
         setError(e);
         // The server closed it (expired, superseded): show the new state.
         if (e instanceof ApiError && (e.status === 409 || e.status === 410)) {
@@ -257,7 +268,13 @@ export function ApprovalCard(props: {
   return (
     <Card className="approval">
       <div className="section-head">
-        <h2>{approval.reason}</h2>
+        <h2 dir="auto">
+          {props.shownItems ? (
+            <a href={approval.path}>{approval.reason}</a>
+          ) : (
+            approval.reason
+          )}
+        </h2>
         <Badge tone={pending ? "accent" : "neutral"}>
           {t(`approval.status.${approval.status}`)}
         </Badge>
@@ -271,26 +288,29 @@ export function ApprovalCard(props: {
         <p className="muted small">{t("approval.archiveNote")}</p>
       )}
       {elsewhere && <p className="muted">{t("approval.elsewhere")}</p>}
-      {pending && all > 1 && (
-        <label className="approval-all">
-          <input
-            type="checkbox"
-            checked={
-              approveN === approval.items.filter((i) => !i.changed).length
-            }
-            onChange={(e) => setAll(e.target.checked)}
-          />
-          {t("approval.selectAll")}
-        </label>
-      )}
+      {pending &&
+        all > 1 &&
+        !partial &&
+        approval.items.some((i) => !i.changed) && (
+          <label className="approval-all">
+            <input
+              type="checkbox"
+              checked={
+                approveN === approval.items.filter((i) => !i.changed).length
+              }
+              onChange={(e) => setAll(e.target.checked)}
+            />
+            {t("approval.selectAll")}
+          </label>
+        )}
       <ul className="approval-items">
-        {approval.items.map((item) => (
+        {shown.map((item) => (
           <ItemRow
             key={item.id}
             item={item}
             pending={pending}
             elsewhere={elsewhere}
-            action={actions[item.id] ?? "skip"}
+            action={actionOf(item, choices)}
             onAction={(a) =>
               setChoices((c) => ({
                 ...c,
@@ -316,6 +336,11 @@ export function ApprovalCard(props: {
         ))}
       </ul>
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
+      {pending && partial && (
+        <p className="muted small">
+          {t("approval.wholeRequest", { count: all })}
+        </p>
+      )}
       {pending && (
         <div className="approval-actions">
           <Button

@@ -9,6 +9,10 @@ import type { AsyncLocalStorage } from "node:async_hooks";
 import type { Actor, AgentProfileRef } from "@sky-brain/shared/actor";
 import { AgentSlugSchema } from "@sky-brain/shared/agents";
 import type { McpServer } from "@modelcontextprotocol/server";
+import {
+  decorateToolRegistration,
+  type ToolHandler,
+} from "./tool-registration.ts";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { DbOrTx } from "@sky-brain/db/client";
@@ -83,12 +87,6 @@ const roleArg = AgentSlugSchema.optional().describe(
     "as the app's fixed role, or as the app when it has none.",
 );
 
-type Handler = (args: Record<string, unknown>, extra: unknown) => unknown;
-type ToolConfig = {
-  inputSchema?: unknown;
-  annotations?: { readOnlyHint?: boolean };
-};
-
 /**
  * Makes every later write tool on `server` take `role`, and run its handler signed as that role:
  * the handler's calls read the signer from `signer` (see server.ts).
@@ -98,16 +96,7 @@ export function addRoleOnRegister(
   sign: (slug: string | undefined) => Promise<Actor | RoleRefusal>,
   signer: AsyncLocalStorage<Actor>,
 ): void {
-  const register = server.registerTool.bind(server) as (
-    name: string,
-    config: ToolConfig,
-    cb: Handler,
-  ) => unknown;
-  (server as unknown as { registerTool: typeof register }).registerTool = (
-    name,
-    config,
-    cb,
-  ) => {
+  decorateToolRegistration(server, (register, name, config, cb) => {
     const schema = config.inputSchema;
     if (
       config.annotations?.readOnlyHint !== false ||
@@ -115,7 +104,7 @@ export function addRoleOnRegister(
     ) {
       return register(name, config, cb);
     }
-    const handler: Handler = async (args, extra) => {
+    const handler: ToolHandler = async (args, extra) => {
       const { role, ...rest } = args;
       const signed = await sign(role as string | undefined);
       if ("code" in signed) {
@@ -131,5 +120,5 @@ export function addRoleOnRegister(
       { ...config, inputSchema: schema.extend({ role: roleArg }) },
       handler,
     );
-  };
+  });
 }

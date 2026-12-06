@@ -2,6 +2,15 @@
 import type { MessageCatalog } from "panel-frame-ui";
 
 export const approvals = {
+  "approval.proposalDetails": "Proposal details",
+  "approval.repeated": "{count} matching requests",
+  "approval.conflict": "Conflicts with an approved decision",
+  "approval.previous": "Previous text",
+  "approval.proposed": "Proposed text",
+  "approval.removed": "Removed",
+  "approval.added": "Added",
+  "approval.wholeRequest":
+    "These buttons apply to all {count} items in this request.",
   "approval.backToChat":
     "You can go back to the chat; the agent will see the answer.",
   "approval.pick": "Pick something",

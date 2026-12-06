@@ -3,15 +3,10 @@
 // the PKCE token swap, to `whoami` on /mcp returning the signed-in person's email; then the same
 // for a client that registered itself (DCR).
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { oauthClient } from "@sky-brain/db/schema";
 import {
-  startAuthTestServer,
-  type AuthTestServer,
-} from "../testing/auth-harness.ts";
-import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
-import {
-  CIMD_DOCUMENTS,
+  useMcpFlowFixture,
   CLAUDE_CODE_CLIENT,
   SCOPE,
   callWhoami,
@@ -23,21 +18,11 @@ import {
   type FlowOptions,
 } from "./test/flow.ts";
 
-let db: Db;
-let server: AuthTestServer;
-
-beforeAll(async () => {
-  db = await createTestDb();
-  server = await startAuthTestServer({ db, cimdDocuments: CIMD_DOCUMENTS });
-}, 60_000);
-
-afterAll(async () => {
-  if (server) await server.close();
-  if (db) await closeTestDb(db);
-});
+const fixture = useMcpFlowFixture();
 
 /** Steps 1 to 3: the challenge and both discovery documents, read as a client reads them. */
 async function discover() {
+  const { server } = fixture;
   const challenged = await mcpPost(server, undefined, "initialize", {
     protocolVersion: "2025-06-18",
     capabilities: {},
@@ -74,6 +59,7 @@ async function discover() {
 
 /** Steps 4 to 8 for one person and client; returns whoami's answer and the token's claims. */
 async function connect(o: FlowOptions) {
+  const { server } = fixture;
   await discover();
   const { accessToken, landed } = await signInAndGetToken(server, o);
   // A first connection of this person and client asks for consent.
@@ -117,6 +103,7 @@ describe("claude.ai flow", () => {
 // A client that registers itself (DCR, D49) walks the same flow and reaches /mcp; the
 // ClientIdentityResolver (D50) names it by the host it returns to, never by the name it chose.
 async function register(name: string, redirectUri: string): Promise<string> {
+  const { server } = fixture;
   const res = await server.browser().request("/api/auth/oauth2/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -136,6 +123,7 @@ async function register(name: string, redirectUri: string): Promise<string> {
 describe("dcr flow", () => {
   it("dcr flow: a self-registered client gets whoami over /mcp, named by its host", async () => {
     const redirectUri = "https://agent.meta.ai/api/hatch/oauth/callback";
+    const { server } = fixture;
     // The name it picks for itself is display only: it cannot pass for claude.ai.
     const clientId = await register("Claude", redirectUri);
     const account = { subjectId: "subject-muse", email: "muse@example.test" };
@@ -151,6 +139,7 @@ describe("dcr flow", () => {
   });
 
   it("dcr flow: a local client on a loopback redirect gets its own local agent id", async () => {
+    const { server } = fixture;
     const redirectUri = "http://localhost:53682/callback";
     const clientId = await register("Some CLI", redirectUri);
     const { accessToken } = await signInAndGetToken(server, {
@@ -163,6 +152,7 @@ describe("dcr flow", () => {
   });
 
   it("dcr flow: a disabled client's token is refused at /mcp", async () => {
+    const { db, server } = fixture;
     const redirectUri = "https://agent.meta.ai/api/hatch/oauth/callback";
     const clientId = await register("Muse", redirectUri);
     const { accessToken } = await signInAndGetToken(server, {

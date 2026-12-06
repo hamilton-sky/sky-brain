@@ -2,7 +2,7 @@
 // whatever order they load in.
 import type { AuthorKind } from "@sky-brain/shared/enums";
 import { sql } from "drizzle-orm";
-import { text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { jsonb, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const id = () => uuid("id").primaryKey().defaultRandom();
 export const at = (name: string) => timestamp(name, { withTimezone: true });
@@ -14,6 +14,10 @@ export const textArray = (name: string) =>
     .array()
     .notNull()
     .default(sql`'{}'`);
+
+/** Structured details shared by the audit and task event logs. */
+export const eventDetails = () =>
+  jsonb("details").$type<Record<string, unknown>>().notNull().default({});
 
 /** Who wrote the row: text with a check, not the `author_kind` enum (see tasks-schema.ts). */
 export const createdBy = () => ({

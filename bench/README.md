@@ -88,3 +88,43 @@ To do: run it again with the production model once the key is set, and grow the 
 
 Step 1's `search` tool runs the same questions over entries in the brain, and reports its
 numbers next to this table.
+
+## Trusted handoffs pilot
+
+The [trial plan](../docs/MEASURE-STEP2.md) gives the enrollment, review and day-14/day-21
+decision procedure. Run the scorer with Node 22. Use the synthetic fixture to see the aggregate
+format or fill a private copy of the empty template for actual measurements.
+
+```sh
+node --test bench/trusted-handoffs/score.test.mjs
+node bench/trusted-handoffs/score.mjs bench/trusted-handoffs/synthetic-input.json
+node bench/trusted-handoffs/score.mjs /path/to/private/input.json
+```
+
+Set `start` and `asOf` to ISO timestamps with an explicit timezone. Set `minimumPairs` to
+the minimum complete pairs agreed before collection. Each `handoffs` record has:
+
+- `pair`, `arm` (`usual` or `sky-brain`), `project`, `model`, `difficulty`,
+  `intendedDecision` and `intendedReason`. Use one record per arm in a pair.
+- `sourceCitation` contains the verified source reference, or null if no valid citation was
+  supplied. Omit the field if unobserved.
+- `followedDecision`, `repeatedMistake` and `reexplained` are true or false when observed.
+- `explainingMinutes`, `correctingMinutes` and `reviewingMinutes` include the time a person
+  spent. Use null or omit an unmeasured field. Zero is a measurement.
+
+Populate `captures` and `reviews` from the private audit export. Supply a read-only connection
+through the usual psql environment or connection service. Use the same `start` and `asOf`
+timestamps as the input file.
+
+```sh
+psql -XqAt -v ON_ERROR_STOP=1 -v workspace_id="$PILOT_WORKSPACE_ID" \
+  -v trial_start="$PILOT_START" -v as_of="$PILOT_AS_OF" \
+  -f bench/trusted-handoffs/review-events.sql > /path/to/private/events.json
+```
+
+Use scorer JSON as the aggregate format. It includes the logged and comparable counts for
+each arm, observed denominators and rates for each outcome, all three time totals and combined
+minutes per measured comparable handoff. Each time total uses rows with all three readings.
+The expansion decision compares pairs with complete time and repeated-mistake observations
+in both arms. Add the run date, release revision, client versions, and a short account of
+exclusions or protocol deviations when publishing the observed aggregate in `bench/results/`.

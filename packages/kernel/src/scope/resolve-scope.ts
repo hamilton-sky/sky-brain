@@ -35,7 +35,9 @@ export async function resolveScope(
         members,
         and(eq(members.workspaceId, workspaces.id), eq(members.userId, person)),
       )
-      .where(and(eq(workspaces.id, ref.workspace_id), isNull(members.identityIds)));
+      .where(
+        and(eq(workspaces.id, ref.workspace_id), isNull(members.identityIds)),
+      );
     if (row) {
       found = { ...row, projectId: null, featureId: null, level: "workspace" };
     }

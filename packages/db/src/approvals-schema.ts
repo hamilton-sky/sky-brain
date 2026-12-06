@@ -15,6 +15,8 @@ export interface PinnedItem {
   kind: ApprovalItemKind;
   id: string;
   pin: string;
+  revises?: { id: string; version: number };
+  contradicts?: { id: string; version: number };
   /** Entries: the memory the asker suggested keeping it in. */
   saveTo?: string;
   /** Entries: the memory type the asker suggested (D57). */
@@ -44,11 +46,27 @@ export const approvalRequests = pgTable(
     status: text("status").$type<ApprovalStatus>().notNull().default("pending"),
     decidedBy: text("decided_by"),
     decidedAt: at("decided_at"),
+    requesterClientId: text("requester_client_id"),
+    requesterProfileId: uuid("requester_profile_id"),
+    requesterHatId: uuid("requester_hat_id"),
+    noticeAcknowledgedAt: at("notice_acknowledged_at"),
     createdAt: createdAt(),
     expiresAt: at("expires_at").notNull(),
   },
   (t) => [
     index("approval_requests_workspace_status_idx").on(t.workspaceId, t.status),
+    index("approval_requests_notice_idx")
+      .on(
+        t.onBehalfOf,
+        t.requesterClientId,
+        t.requesterProfileId,
+        t.requesterHatId,
+        t.decidedAt,
+        t.id,
+      )
+      .where(
+        sql`${t.requesterClientId} is not null and ${t.decidedAt} is not null and ${t.noticeAcknowledgedAt} is null`,
+      ),
     check(
       "approval_requests_status",
       sql`${t.status} in ('pending', 'approved', 'rejected', 'expired', 'superseded')`,

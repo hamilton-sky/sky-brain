@@ -14,11 +14,15 @@ import type {
   ItemAction,
 } from "@sky-brain/shared/approvals";
 import type { Role } from "@sky-brain/shared/enums";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { approvalRequests, type PinnedItem } from "@sky-brain/db/schema";
+import {
+  approvalRequests,
+  entries,
+  type PinnedItem,
+} from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import {
   captureInTx,
@@ -40,6 +44,8 @@ import {
   type ApprovalRow,
 } from "./approvals-service.ts";
 
+import { reviewPinsCurrent } from "./review-evidence.ts";
+
 type Outcome = { row: ApprovalRow } | { refused: HttpError };
 type Human = Actor & { kind: "human" };
 interface Plan {
@@ -48,6 +54,30 @@ interface Plan {
   saveTo?: string;
   /** The type to apply (D57): the person's pick, else the suggestion; null clears it. */
   memoryType?: MemoryType | null;
+}
+
+/** Lock the entries and their evidence in one order before checking any pins. */
+async function lockReviewEntries(
+  tx: DbOrTx,
+  workspaceId: string,
+  plan: Plan[],
+): Promise<void> {
+  const ids = plan.flatMap(({ item, action }) =>
+    action === "skip" || item.kind !== "entry"
+      ? []
+      : [
+          item.id,
+          ...(item.revises ? [item.revises.id] : []),
+          ...(item.contradicts ? [item.contradicts.id] : []),
+        ],
+  );
+  if (ids.length === 0) return;
+  await tx
+    .select({ id: entries.id })
+    .from(entries)
+    .where(and(eq(entries.workspaceId, workspaceId), inArray(entries.id, ids)))
+    .orderBy(asc(entries.id))
+    .for("no key update");
 }
 
 /** What to do with each item: the body's choice, or approve all (with the suggested memory). */
@@ -233,7 +263,7 @@ export async function decideApproval(
   events = new DomainEvents(),
 ): Promise<ApprovalRow> {
   const outcome: Outcome = await db.transaction(async (tx) => {
-    const { row, role } = await findApproval(tx, actor, id, true);
+    const { row, role } = await findApproval(tx, { actor }, id, true);
     assertWriter(role);
     if (row.status !== "pending") {
       throw new HttpError(
@@ -263,9 +293,13 @@ export async function decideApproval(
     let status = to;
     if (to === "approved") {
       const plan = planOf(row, body);
+      await lockReviewEntries(tx, row.workspaceId, plan);
       for (const p of plan) {
         if (p.action === "skip") continue;
-        if ((await pinOf(tx, p.item)) !== p.item.pin) {
+        if (
+          (await pinOf(tx, p.item)) !== p.item.pin ||
+          !(await reviewPinsCurrent(tx, actor, row.workspaceId, p.item))
+        ) {
           return close(
             "superseded",
             new HttpError(

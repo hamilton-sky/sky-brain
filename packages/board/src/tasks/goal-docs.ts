@@ -9,9 +9,19 @@ import {
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { entries, goalDocuments } from "@sky-brain/db/schema";
+import {
+  entries,
+  goalDocuments,
+  memories,
+  members,
+} from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
-import { findEntry } from "@sky-brain/memory/entries-service";
+import {
+  entryInScope,
+  entryTrustVisible,
+  findEntry,
+  memberOfEntryWorkspace,
+} from "@sky-brain/memory/entry-visibility";
 import { audit } from "./goals-service.ts";
 import type { GoalRow } from "./wire.ts";
 
@@ -29,14 +39,15 @@ export async function documentsOf(
     .select({ link: goalDocuments, entry: entries })
     .from(goalDocuments)
     .innerJoin(entries, eq(entries.id, goalDocuments.entryId))
+    .innerJoin(memories, eq(memories.id, entries.memoryId))
+    .innerJoin(members, memberOfEntryWorkspace(actor))
     .where(
       and(
         inArray(goalDocuments.goalId, goalIds),
         // The link and the entry are in the same workspace; this keeps it so even if one moved.
         eq(entries.workspaceId, goalDocuments.workspaceId),
-        actor.kind === "agent"
-          ? inArray(entries.trust, ["proposed", "approved"])
-          : undefined,
+        entryInScope(actor),
+        entryTrustVisible(actor),
       ),
     )
     .orderBy(asc(goalDocuments.createdAt), asc(goalDocuments.entryId));
@@ -125,6 +136,8 @@ export async function detachDocument(
   goal: GoalRow,
   entryId: string,
 ): Promise<void> {
+  const { entry } = await findEntry(tx, actor, entryId);
+  if (entry.workspaceId !== goal.workspaceId) throw noEntry();
   const gone = await tx
     .delete(goalDocuments)
     .where(

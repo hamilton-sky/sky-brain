@@ -35,46 +35,26 @@ export async function onSignIn(
       await createDefaultMemories(tx, ws!.id);
     }
 
-    const pending = await tx
-      .select({
-        id: invites.id,
-        workspaceId: invites.workspaceId,
-        role: invites.role,
-        identityIds: invites.identityIds,
-      })
-      .from(invites)
+    const accepted = await tx
+      .update(invites)
+      .set({ acceptedAt: new Date() })
       .where(
         and(
           sql`lower(${invites.email}) = ${email}`,
           isNull(invites.acceptedAt),
           isNull(invites.revokedAt),
         ),
-      );
-    for (const invite of pending) {
-      const [membership] = await tx
-        .select()
-        .from(members)
-        .where(
-          and(
-            eq(members.workspaceId, invite.workspaceId),
-            eq(members.userId, who.userId),
-          ),
-        );
-      if (!membership) {
-        await tx
-          .insert(members)
-          .values({
-            workspaceId: invite.workspaceId,
-            userId: who.userId,
-            role: invite.role,
-            identityIds: invite.identityIds,
-          })
-          .onConflictDoNothing();
-      }
+      )
+      .returning({
+        workspaceId: invites.workspaceId,
+        role: invites.role,
+        identityIds: invites.identityIds,
+      });
+    for (const invite of accepted) {
       await tx
-        .update(invites)
-        .set({ acceptedAt: new Date() })
-        .where(eq(invites.id, invite.id));
+        .insert(members)
+        .values({ ...invite, userId: who.userId })
+        .onConflictDoNothing();
     }
   });
 }

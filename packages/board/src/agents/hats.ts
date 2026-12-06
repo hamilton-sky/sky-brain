@@ -8,7 +8,14 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { personOf } from "@sky-brain/kernel/actor/keys";
 import { insideMemberIdentity } from "@sky-brain/kernel/scope/member-identity";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { hatBindings, hats, invites, members, memories, projects } from "@sky-brain/db/schema";
+import {
+  hatBindings,
+  hats,
+  invites,
+  members,
+  memories,
+  projects,
+} from "@sky-brain/db/schema";
 import { hasConsented } from "./profiles.ts";
 
 type HatRow = typeof hats.$inferSelect;

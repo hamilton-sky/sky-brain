@@ -76,5 +76,6 @@ export const keepers: MessageCatalog<KeepersKey> = {
   "schedule.text.everyDay": "Todos los días",
   "keepers.viewBoard": "Ver en el tablero",
   "keepers.boardTitle": "Tablero de Guardianes",
-  "keepers.boardDescription": "Los objetivos y tareas en los que trabajan los Guardianes.",
+  "keepers.boardDescription":
+    "Los objetivos y tareas en los que trabajan los Guardianes.",
 };

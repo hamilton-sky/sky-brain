@@ -7,12 +7,18 @@ import type {
   ApprovalRequest,
   ApprovalTarget,
 } from "@sky-brain/shared/approvals";
-import { and, eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { entries, goals } from "@sky-brain/db/schema";
-import { listMemories, workspaceIdentityIds } from "@sky-brain/memory/memories";
+import { findEntry } from "@sky-brain/memory/entries-service";
+import { findGoal } from "@sky-brain/board/tasks/goals-service";
+import { HttpError } from "@sky-brain/kernel/http/http-error";
+import {
+  findMemory,
+  listMemories,
+  workspaceIdentityIds,
+} from "@sky-brain/memory/memories";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
-import { pinOf, type ApprovalRow } from "./approvals-service.ts";
+import { notFound, pinOf, type ApprovalRow } from "./approvals-service.ts";
+import { reviewEvidence } from "./review-evidence.ts";
 
 /** The status a reader sees: a pending request past its time is expired. */
 const statusAt = (row: ApprovalRow, now: Date) =>
@@ -33,8 +39,7 @@ async function targetsFor(
     .filter(
       (m) =>
         m.layer !== "working" &&
-        (allowed === null ||
-          (m.identity_id !== null && allowed.includes(m.identity_id))),
+        (allowed === null || (m.hatId !== null && allowed.includes(m.hatId))),
     )
     .map((m) => ({
       id: m.id,
@@ -44,53 +49,61 @@ async function targetsFor(
     .sort((a, b) => order[a.layer] - order[b.layer]);
 }
 
-async function currentRows(db: DbOrTx, row: ApprovalRow) {
-  const goalIds = row.items.filter((i) => i.kind === "goal").map((i) => i.id);
-  const entryIds = row.items.filter((i) => i.kind === "entry").map((i) => i.id);
-  const goalRows = goalIds.length
-    ? await db
-        .select({
-          id: goals.id,
-          title: goals.title,
-          state: goals.status,
-          held: goals.quarantinedBecause,
-          archivedAt: goals.archivedAt,
-        })
-        .from(goals)
-        .where(
-          and(
-            inArray(goals.id, goalIds),
-            eq(goals.workspaceId, row.workspaceId),
-          ),
-        )
-    : [];
-  const entryRows = entryIds.length
-    ? await db
-        .select({
-          id: entries.id,
-          title: entries.title,
-          state: entries.trust,
-          held: entries.quarantinedBecause,
-          memoryId: entries.memoryId,
-        })
-        .from(entries)
-        .where(
-          and(
-            inArray(entries.id, entryIds),
-            eq(entries.workspaceId, row.workspaceId),
-          ),
-        )
-    : [];
-  return new Map<
-    string,
-    {
-      title: string;
-      state: string;
-      held: string | null;
-      memoryId?: string;
-      archivedAt?: Date | null;
+async function visibleRef(
+  db: DbOrTx,
+  actor: Actor,
+  workspaceId: string,
+  id: string | undefined,
+  kind: "entry" | "memory",
+): Promise<string | null> {
+  if (!id) return null;
+  try {
+    const row =
+      kind === "entry"
+        ? (await findEntry(db, actor, id)).entry
+        : (await findMemory(db, actor, id)).memory;
+    return row.workspaceId === workspaceId ? id : null;
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+async function currentRow(
+  db: DbOrTx,
+  actor: Actor,
+  row: ApprovalRow,
+  item: ApprovalRow["items"][number],
+  requester: boolean,
+) {
+  try {
+    if (item.kind === "goal") {
+      const { goal } = await findGoal(db, actor, item.id);
+      if (goal.workspaceId !== row.workspaceId) throw notFound();
+      return {
+        title: goal.title,
+        state: goal.status,
+        archived: goal.archivedAt !== null,
+        memoryId: null,
+        entry: undefined,
+      };
     }
-  >([...goalRows, ...entryRows].map((r) => [r.id, r]));
+    const { entry } = await findEntry(db, actor, item.id, {
+      rejectedOutcome: requester && item.outcome === "rejected",
+    });
+    if (entry.workspaceId !== row.workspaceId) throw notFound();
+    const hidden = actor.kind === "agent" && entry.trust === "rejected";
+    return {
+      title: hidden ? null : entry.title,
+      state: entry.trust,
+      archived: false,
+      memoryId: hidden ? null : entry.memoryId,
+      entry,
+    };
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 404) throw notFound();
+    throw err;
+  }
 }
 
 /**
@@ -115,42 +128,47 @@ export async function approvalWire(
   actor: Actor,
   row: ApprovalRow,
   now: Date,
+  requester = false,
 ): Promise<ApprovalRequest> {
-  const byId = await currentRows(db, row);
   const items: ApprovalItem[] = [];
   const open = statusAt(row, now) === "pending";
   for (const item of row.items) {
-    const current = byId.get(item.id);
-    const changed = (await pinOf(db, item)) !== item.pin;
+    const current = await currentRow(db, actor, row, item, requester);
+    const itemChanged = (await pinOf(db, item)) !== item.pin;
     // An archive item (D73) reads "archived" once the goal is, here or on the Board.
-    const state = !current
-      ? "gone"
-      : item.archive && current.archivedAt
-        ? "archived"
-        : String(current.state);
+    const state = item.archive && current.archived ? "archived" : current.state;
     // Archived elsewhere reads as done; any other change blocks the ask.
     const elsewhere = item.archive
       ? state === "archived"
         ? "approved"
         : null
       : decidedAs(state);
-    // Agents never see held text (hard rule 6), not even a title.
-    const hidden =
-      !current || (actor.kind === "agent" && current.held !== null);
+    const hidden = current.title === null;
+    const saveTo = hidden
+      ? null
+      : await visibleRef(db, actor, row.workspaceId, item.saveTo, "memory");
+    const review = await reviewEvidence(db, actor, item, current.entry);
     items.push({
+      ...review,
+      ...(item.saveTo && !saveTo && actor.kind === "human"
+        ? { review_incomplete: true }
+        : {}),
       kind: item.kind,
       id: item.id,
-      title: hidden ? "(not available)" : current.title,
+      title: current.title ?? "(not available)",
       state,
-      changed,
-      memory_id: current?.memoryId ?? null,
-      save_to: item.saveTo ?? null,
-      memory_type: item.memoryType ?? null,
-      retype: item.retype ?? false,
-      file: item.file ?? false,
-      archive: item.archive ?? false,
-      outcome: item.outcome ?? (open && changed ? elsewhere : null),
-      saved_as: item.savedAs ?? null,
+      changed: itemChanged || review.review_incomplete === true,
+      memory_id: current.memoryId,
+      save_to: saveTo,
+      memory_type: current.title === null ? null : (item.memoryType ?? null),
+      retype: current.title !== null && (item.retype ?? false),
+      file: current.title !== null && (item.file ?? false),
+      archive: current.title !== null && (item.archive ?? false),
+      outcome: item.outcome ?? (open && itemChanged ? elsewhere : null),
+      saved_as:
+        current.title === null
+          ? null
+          : await visibleRef(db, actor, row.workspaceId, item.savedAs, "entry"),
     });
   }
   const status = open ? settled(items) : statusAt(row, now);

@@ -89,7 +89,7 @@ function Root() {
         ? "board"
         : route.page === "keepers-board"
           ? "board"
-        : route.page;
+          : route.page;
 
   useEffect(() => {
     api.me().then(
@@ -120,9 +120,9 @@ function Root() {
           ? t("shell.document")
           : route.page === "layer"
             ? t(`part.${route.layer}`)
-          : route.page === "keepers-board"
-            ? t("keepers.boardTitle")
-            : undefined
+            : route.page === "keepers-board"
+              ? t("keepers.boardTitle")
+              : undefined
       }
       onPage={(p) => navigate({ page: p })}
       onBrain={() => setBrainOpen(true)}

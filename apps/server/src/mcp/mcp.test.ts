@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { actorMiddleware } from "@sky-brain/kernel/actor/middleware";
 import { requirePerson } from "@sky-brain/kernel/actor/require-human";
-import { invites, members } from "@sky-brain/db/schema";
+import { hats, invites, members } from "@sky-brain/db/schema";
 import { errorHandler } from "@sky-brain/kernel/http/error-handler";
 import {
   startAuthTestServer,
@@ -186,11 +186,20 @@ describe("mcp", () => {
       .select({ id: members.workspaceId })
       .from(members)
       .where(eq(members.userId, ownerId));
+    const [identity] = await db
+      .insert(hats)
+      .values({
+        workspaceId: ownerWs!.id,
+        slug: "shared",
+        name: "Shared",
+      })
+      .returning({ id: hats.id });
     await db.insert(invites).values({
       workspaceId: ownerWs!.id,
       email: editor.email,
       role: "editor",
       invitedBy: ownerId,
+      identityIds: [identity!.id],
     });
 
     // The invite is accepted at the editor's sign-in (ticket 03).
@@ -202,24 +211,28 @@ describe("mcp", () => {
     const o = await callWhoami(server, ownerToken);
     expect(o.email).toBe(owner.email);
     expect(o.workspaces).toEqual([
-      { id: ownerWs!.id, name: owner.email, role: "owner" },
+      { id: ownerWs!.id, name: owner.email, role: "owner", identity_ids: null },
     ]);
 
     const e = await callWhoami(server, editorToken);
     expect(e.email).toBe(editor.email);
     expect(e.workspaces).toHaveLength(2);
     const editorOwn = e.workspaces.find((w) => w.role === "owner");
-    expect(editorOwn?.name).toBe(editor.email);
+    expect(editorOwn).toMatchObject({ name: editor.email, identity_ids: null });
     expect(e.workspaces).toContainEqual({
       id: ownerWs!.id,
       name: owner.email,
       role: "editor",
+      identity_ids: [identity!.id],
     });
 
     const t = await callWhoami(server, thirdToken);
     expect(t.email).toBe(third.email);
     expect(t.workspaces).toHaveLength(1);
-    expect(t.workspaces[0]!.role).toBe("owner");
+    expect(t.workspaces[0]).toMatchObject({
+      role: "owner",
+      identity_ids: null,
+    });
     expect(t.workspaces[0]!.name).toBe(third.email);
     // Refused: nobody sees a workspace they are not a member of (hard rule 4).
     const ids = (r: typeof t) => r.workspaces.map((w) => w.id);

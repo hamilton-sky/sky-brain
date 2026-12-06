@@ -98,6 +98,41 @@ itself through DCR; do not paste a client ID by hand. Sign in with Perminister, 
 then ask Muse to call `whoami`. Its agent shows as `mcp/<the host Muse returns to>` (D50), whatever
 name it gave itself.
 
+## First handoff from Claude to Codex
+
+Use a workspace both clients can access. Start with an in-scope Board project and a real
+source URL you can share. The example uses the seeded-codegen project and a locale-ordering
+decision. Use its actual decision and source when testing with project data.
+
+| Step | Next action | Expected evidence |
+| --- | --- | --- |
+| Connect | Connect Claude Code and Codex using the MCP URL in section 3. In Codex CLI, add it with `codex mcp add sky-brain --url https://sky-brain.vercel.app/mcp` and complete OAuth. Ask both clients to call `whoami`. | Both see the same workspace and their agent identities differ. |
+| Capture in Claude | Ask Claude to use `capture` with kind `decision`, a descriptive title, the decision and reason in the body, a concise summary and the supporting URL in `refs`. Ask it to capture a conflicting decision under the same topic with a draft source. | Each capture has its own entry ID and proposed trust. |
+| Request review | Ask Claude to use `request_approval` for the intended decision and give you the returned link. | The request is pending and the link opens the review in Sky Brain. |
+| Review in the app | Open the link, expand **Proposal details**, check the rationale against the source and approve the intended decision. Leave the conflicting capture pending. | The intended decision shows approved and the conflicting capture remains proposed. |
+| Prepare the task | In Claude, use `list_projects` to find the project, then `propose_goal` and `add_tasks` to create a related task. Put the same distinctive terms as the decision title in the task title and body. Approve the goal in the app. | The task is ready in the Board. |
+| Receive in a fresh Codex session | Provide the project and task topic. Ask Codex to use `next_task` and `claim_task`, read the returned context, look up the topic with `context` if needed, then use `get` with the approved entry ID. | The task is in progress. Codex states the approved decision and reason, cites the supporting URL from `refs` and identifies the competing proposal as unverified. |
+
+A local integration fixture exercises OAuth registrations, the public MCP tools and the same
+human approval endpoint as the web app. Run it with
+`pnpm --filter @sky-brain/server exec vitest run src/mcp/trusted-handoff.test.ts`.
+For live verification, the release owner records the release revision, date, both actual client
+versions and whether Codex followed and cited the decision. The first-time tester repeats the guide
+without coaching once both clients are signed in. Live handoff and first-tester evidence are pending.
+See the [trial plan](MEASURE-STEP2.md) for the observed ordinary-notes baseline.
+
+## Receiving an approval decision
+
+After you review an approval link, the requesting agent receives an `approval_notices` text
+block on its next successful tool call in the same app, role and identity. It can keep working
+while you review. A new session with the same connection can receive the notice too.
+
+The notice gives the request ID and its overall status. Use `approval_status { id }` for the
+individual outcomes. Once the agent has seen the decision, it calls
+`ack_approval_notice { request_id }` in the original role and identity. Until then, the notice
+can appear again. If the app can sign with several roles, an ordinary read can pass
+`notice_role` to receive that role's notices without changing the read itself.
+
 ## Local development
 
 The existing local client `10e163a2-1cfe-408d-a6f5-968aa7f46923` has origin

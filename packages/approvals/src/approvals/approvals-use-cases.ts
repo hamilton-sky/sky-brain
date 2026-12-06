@@ -49,7 +49,7 @@ export function approvalUseCases({
       const { actor } = ctx;
       const row = await createApproval(
         db,
-        actor,
+        ctx,
         body,
         (role) => assertWriter(ctx, role),
         t,
@@ -74,10 +74,12 @@ export function approvalUseCases({
       refuseRunTokens(ctx);
       const { actor } = ctx;
       const rows = sinceHours
-        ? await listRecent(db, actor, t, sinceHours)
-        : await listPending(db, actor, t);
+        ? await listRecent(db, ctx, t, sinceHours)
+        : await listPending(db, ctx, t);
       const approvals = await Promise.all(
-        rows.map((r) => approvalWire(db, actor, r, t)),
+        rows.map(({ row, requester }) =>
+          approvalWire(db, actor, row, t, requester),
+        ),
       );
       // A request whose items were all decided elsewhere has nothing left to ask.
       return {
@@ -89,8 +91,8 @@ export function approvalUseCases({
 
     async get(ctx: CallContext, id: string, t: Date) {
       refuseRunTokens(ctx);
-      const { row } = await findApproval(db, ctx.actor, id);
-      return { approval: await approvalWire(db, ctx.actor, row, t) };
+      const { row, requester } = await findApproval(db, ctx, id);
+      return { approval: await approvalWire(db, ctx.actor, row, t, requester) };
     },
 
     /** Approve (item by item, D39) or reject: people only, owners and editors. */

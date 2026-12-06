@@ -2,19 +2,22 @@
 // CIMD client walks authorize -> Perminister sign-in -> consent -> token, then calls MCP with
 // the access token. Tests only.
 import { createHash, randomBytes } from "node:crypto";
-import { expect } from "vitest";
-import type {
-  AuthTestServer,
-  Browser,
-  BrowserResponse,
-  PerministerAccount,
+import { afterAll, beforeAll, expect } from "vitest";
+import {
+  startAuthTestServer,
+  type AuthTestServer,
+  type Browser,
+  type BrowserResponse,
+  type PerministerAccount,
 } from "../../testing/auth-harness.ts";
+
+import { closeTestDb, createTestDb, type Db } from "../../testing/harness.ts";
 
 // Made-up client_id URLs: the fake CIMD fetch serves these documents and answers 404 for any
 // other URL. claude.ai's real client id is not known offline (map.md Open questions).
 export const CLAUDE_AI_CLIENT =
   "https://claude.ai.test/oauth/sky-brain-client.json";
-export const CLAUDE_AI_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+const CLAUDE_AI_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
 export const CLAUDE_CODE_CLIENT = "https://claude-code.test/oauth/client.json";
 export const SCOPE =
   "openid profile email offline_access brain:read brain:write";
@@ -44,6 +47,28 @@ export const CIMD_DOCUMENTS = {
     "http://127.0.0.1/callback",
   ]),
 };
+
+/** A real MCP HTTP server and database scoped to one Vitest suite. */
+export function useMcpFlowFixture() {
+  let db: Db;
+  let server: AuthTestServer;
+  beforeAll(async () => {
+    db = await createTestDb();
+    server = await startAuthTestServer({ db, cimdDocuments: CIMD_DOCUMENTS });
+  }, 60_000);
+  afterAll(async () => {
+    await server?.close();
+    if (db) await closeTestDb(db);
+  });
+  return {
+    get db() {
+      return db;
+    },
+    get server() {
+      return server;
+    },
+  };
+}
 
 /** The JWT's claims, read without checking the signature. */
 export function decodeJwt(jwt: string): Record<string, unknown> {

@@ -28,12 +28,18 @@ export const APPROVAL_CAPS = {
   listHours: 168,
 } as const;
 
+const approvalEvidenceFields = {
+  revises: IdSchema.optional(),
+  contradicts: IdSchema.optional(),
+};
+
 export const ApprovalItemSchema = z
   .strictObject({
     kind: z.enum(APPROVAL_ITEM_KINDS),
     id: IdSchema,
     /** Entries only: the memory the asker suggests keeping it in. The person may pick another. */
     save_to: IdSchema.optional(),
+    ...approvalEvidenceFields,
     /**
      * Entries only (D57): the memory type the asker suggests. On an approved entry it asks to
      * re-type it; the person's yes is their own new version.
@@ -44,6 +50,9 @@ export const ApprovalItemSchema = z
      * archives it (it leaves the Board); a no leaves it where it is.
      */
     archive: z.literal(true).optional(),
+  })
+  .refine((i) => i.kind === "entry" || (!i.revises && !i.contradicts), {
+    message: "Only entry proposals can identify an approved decision.",
   })
   .refine((i) => i.kind === "goal" || i.archive === undefined, {
     message: "Only a goal is archived.",
@@ -124,6 +133,20 @@ export interface ApprovalTarget {
   layer: "core" | "long" | "short";
 }
 
+export interface ApprovalRevision {
+  previous: string;
+  proposed: string;
+  base_id?: string;
+  base_version?: number;
+}
+
+export interface ApprovalConflict {
+  id: string;
+  title: string;
+  body: string;
+  version?: number;
+}
+
 /** One item as the person sees it: what it is now, pinned to the state that was shown. */
 export interface ApprovalItem {
   kind: ApprovalItemKind;
@@ -133,6 +156,14 @@ export interface ApprovalItem {
   state: string;
   /** True when the item changed since the request was made: approving would be refused. */
   changed: boolean;
+  /** Review metadata is omitted from older responses and from requests the reader cannot compare. */
+  version_pin?: string;
+  operation?: "approve" | "revise" | "retype" | "file" | "archive";
+  proposal?: { body: string; refs: string[] };
+  revision?: ApprovalRevision;
+  conflict?: ApprovalConflict;
+  /** This item has distinguishing parameters outside the reviewer's visible scope. */
+  review_incomplete?: boolean;
   /** Entries: the memory it is in now. */
   memory_id: string | null;
   /** Entries: where the asker suggests keeping it (default: where it is). */

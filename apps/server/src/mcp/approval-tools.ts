@@ -8,11 +8,14 @@ import {
   ApprovalCreateRequestSchema,
   ApprovalListQuerySchema,
 } from "@sky-brain/shared/approvals";
+import { AgentSlugSchema } from "@sky-brain/shared/agents";
 import { MEMORY_TYPES } from "@sky-brain/shared/memory";
 import { IdSchema } from "@sky-brain/shared/scope";
 import { z } from "zod";
 import { parseRequest } from "@sky-brain/kernel/http/request-checks";
 import { asQuery, type BoardResponse, type Core, type Run } from "./core.ts";
+import { identityArgs, identityOf } from "./hat-lens.ts";
+import { acknowledgeApprovalNotice } from "@sky-brain/approvals/approvals/approval-notices";
 import { READ, toToolResult, WRITE } from "./tool-result.ts";
 
 /**
@@ -58,6 +61,10 @@ function withLinks(res: BoardResponse, publicUrl: string): BoardResponse {
   };
 }
 
+const approvalRole = AgentSlugSchema.optional().describe(
+  "The role you signed the request with, if you specified one. Leave out to read as the app's fixed role or as the app when it has none.",
+);
+
 export function registerApprovalTools(
   server: McpServer,
   core: Core,
@@ -73,7 +80,8 @@ export function registerApprovalTools(
         "Asks the person to approve draft goals or proposed entries you made, or to archive done goals. Returns a link: " +
         "send it to the person in the same reply and ask them to open it. They approve on the sky-brain page, " +
         "signed in; you cannot approve, and saying they agreed in the chat does not count. " +
-        "Then call approval_status with the id. The request expires after " +
+        "A later successful tool call carries the decision. Use approval_status for item details and " +
+        "ack_approval_notice once you have seen the decision. The request expires after " +
         `${APPROVAL_CAPS.ttlMinutes} minutes, and if an item changes before they answer, ` +
         "nothing is applied and you must ask again.",
       inputSchema: z.object({
@@ -82,6 +90,12 @@ export function registerApprovalTools(
             z.object({
               kind: z.enum(APPROVAL_ITEM_KINDS),
               id: IdSchema,
+              revises: IdSchema.optional().describe(
+                "For a proposed decision, the approved decision ID whose text this proposal revises.",
+              ),
+              contradicts: IdSchema.optional().describe(
+                "For a proposed decision, the approved decision ID this proposal explicitly contradicts.",
+              ),
               save_to: IdSchema.optional().describe(
                 "Entries only: a memory_id (from list_memories) you suggest keeping it in, " +
                   "such as a part of Long-term memory. The person sees it preselected and may pick another. " +
@@ -105,6 +119,7 @@ export function registerApprovalTools(
           )
           .min(1)
           .max(APPROVAL_CAPS.items),
+        ...identityArgs,
         reason: z
           .string()
           .min(1)
@@ -113,7 +128,7 @@ export function registerApprovalTools(
       }),
       annotations: WRITE,
     },
-    async (args) =>
+    async ({ hat, identity, ...args }) =>
       toToolResult(
         withLink(
           await run(
@@ -123,7 +138,7 @@ export function registerApprovalTools(
                 parseRequest(ApprovalCreateRequestSchema, args),
                 now(),
               ),
-            { write: true },
+            { write: true, hat: identityOf({ hat, identity }) },
           ),
           publicUrl,
           true,
@@ -141,12 +156,22 @@ export function registerApprovalTools(
         "decided elsewhere, such as on the board, shows that outcome. The person decides item by " +
         "item: read each item's outcome (approved, rejected or skipped) and saved_as (the " +
         "copy they kept in another memory).",
-      inputSchema: z.object({ id: IdSchema }),
+      inputSchema: z.object({
+        id: IdSchema,
+        role: approvalRole,
+        ...identityArgs,
+      }),
       annotations: READ,
     },
-    async ({ id }) =>
+    async ({ id, role, ...lens }) =>
       toToolResult(
-        withLink(await run((ctx) => approvals.get(ctx, id, now())), publicUrl),
+        withLink(
+          await run((ctx) => approvals.get(ctx, id, now()), {
+            role,
+            hat: identityOf(lens),
+          }),
+          publicUrl,
+        ),
       ),
   );
 
@@ -159,6 +184,8 @@ export function registerApprovalTools(
         "newest first, whatever their status: pending, approved, rejected, expired or superseded, " +
         "with each item's outcome and requested_by (who asked). Read-only: it never approves.",
       inputSchema: z.object({
+        role: approvalRole,
+        ...identityArgs,
         hours: z
           .number()
           .int()
@@ -169,17 +196,40 @@ export function registerApprovalTools(
       }),
       annotations: READ,
     },
-    async ({ hours }) =>
+    async ({ hours, role, ...lens }) =>
       toToolResult(
         withLinks(
-          await run((ctx) => {
-            const query = parseRequest(
-              ApprovalListQuerySchema,
-              asQuery({ since_hours: hours }),
-            );
-            return approvals.list(ctx, query.since_hours, now());
-          }),
+          await run(
+            (ctx) => {
+              const query = parseRequest(
+                ApprovalListQuerySchema,
+                asQuery({ since_hours: hours }),
+              );
+              return approvals.list(ctx, query.since_hours, now());
+            },
+            { role, hat: identityOf(lens) },
+          ),
           publicUrl,
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "ack_approval_notice",
+    {
+      title: "Acknowledge an approval notice",
+      description:
+        "Marks a decision from approval_notices as seen, so ordinary tool calls stop repeating it. " +
+        "Use the same role and identity as the original request. Safe to repeat. " +
+        "Use approval_status for item details.",
+      inputSchema: z.object({ request_id: IdSchema, ...identityArgs }),
+      annotations: WRITE,
+    },
+    async ({ request_id, ...lens }) =>
+      toToolResult(
+        await run(
+          (ctx) => acknowledgeApprovalNotice(core.db, ctx, request_id, now()),
+          { hat: identityOf(lens) },
         ),
       ),
   );

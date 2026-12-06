@@ -135,7 +135,7 @@ export const api = {
       `/api/v1/invites/${inviteId}/send-email`,
     ),
   revokeInvite: (inviteId: string) =>
-    request<{ invite: WorkspaceInvite }>(
+    request<{ invite: WorkspaceInvite; state: "accepted" | "cancelled" }>(
       "POST",
       `/api/v1/invites/${inviteId}/revoke`,
     ),

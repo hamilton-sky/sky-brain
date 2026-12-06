@@ -36,7 +36,7 @@ import {
 } from "./comments.ts";
 import { listMemories, memoryWire, ownWorkspace } from "./memories.ts";
 import { packetFor } from "./packet.ts";
-import { entryWire, versionWire } from "./wire.ts";
+import { entryResponse, entryWireFor, versionWire } from "./wire.ts";
 
 export interface EntryUseCaseOptions {
   db: Db;
@@ -74,7 +74,7 @@ export function entryUseCases({
           .catch(() => undefined);
       }
       refreshLater(semantic, db, row.workspaceId);
-      return { entry: entryWire(row, true) };
+      return entryResponse(db, ctx.actor, row, true);
     },
 
     async search(ctx: CallContext, query: SearchQuery, t: Date) {
@@ -91,9 +91,14 @@ export function entryUseCases({
           query.workspace_id ?? (await ownWorkspace(db, actor)),
         );
       }
+      const render = await entryWireFor(
+        db,
+        actor,
+        hits.map(({ entry }) => entry),
+      );
       return {
         entries: hits.map((h) => ({
-          ...entryWire(h.entry, false),
+          ...render(h.entry, false),
           rank: h.rank,
         })),
         match,
@@ -120,9 +125,9 @@ export function entryUseCases({
 
     async get(ctx: CallContext, id: string) {
       const { entry } = await findEntry(db, ctx.actor, id);
-      const versions = await entryVersionsOf(db, entry.id);
+      const versions = await entryVersionsOf(db, ctx.actor, entry.id);
       return {
-        entry: entryWire(entry, true),
+        ...(await entryResponse(db, ctx.actor, entry, true)),
         versions: versions.map(versionWire),
         // The person's notes on the text, so the model reading it with `get` sees them too.
         comments: await commentsOf(db, entry),
@@ -153,7 +158,7 @@ export function entryUseCases({
       const actor = personFor(ctx.actor, "revise");
       const row = await reviseEntry(db, actor, id, body, t);
       refreshLater(semantic, db, row.workspaceId);
-      return { entry: entryWire(row, true) };
+      return entryResponse(db, ctx.actor, row, true);
     },
 
     /** Approve or reject an entry. */
@@ -162,7 +167,8 @@ export function entryUseCases({
         ctx.actor,
         to === "approved" ? "approve" : "reject",
       );
-      return { entry: entryWire(await setTrust(db, actor, id, to), false) };
+      const row = await setTrust(db, actor, id, to);
+      return entryResponse(db, actor, row, false);
     },
 
     async resolveComment(

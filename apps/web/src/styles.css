@@ -411,3 +411,37 @@ input[type="search"],
 .doc-rendered :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th) {
   unicode-bidi: plaintext;
 }
+
+.approval-group {
+  margin-block: 0.75rem;
+  border: 1px solid var(--pf-border);
+  border-radius: 10px;
+  padding: 0.75rem;
+}
+.approval-group summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.approval-group summary > * {
+  margin-inline-end: 0.5rem;
+}
+.approval-conflict,
+.approval-versions > div {
+  border: 1px solid var(--pf-border);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+.approval-conflict > strong {
+  display: block;
+  margin-block-start: 0.35rem;
+}
+.approval-versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.5rem;
+}
+.approval-review-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block: 0.25rem;
+}

@@ -257,7 +257,7 @@ describe("menu and roles", () => {
   });
 
   it("role loads the template's instructions and the person's own skills, fenced", async () => {
-    const card = await roleCard(db, "alice", "librarian");
+    const card = await roleCard(db, alice, "librarian");
     expect(card!.instructions.length).toBeGreaterThan(3);
     expect(card!.skills.map((s) => s.title)).toEqual([
       "Link with one line of why",
@@ -265,7 +265,7 @@ describe("menu and roles", () => {
     const text = renderRole(card!);
     expect(text).toContain("Keeper, no identity");
     expect(text).toContain("<sky-brain-context>");
-    expect(await roleCard(db, "bob", "librarian")).toBeUndefined();
+    expect(await roleCard(db, bob, "librarian")).toBeUndefined();
   });
 });
 

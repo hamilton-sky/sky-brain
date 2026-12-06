@@ -14,9 +14,9 @@ import {
 import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { entries, members, memories } from "@sky-brain/db/schema";
-import { memberOfEntryWorkspace, type EntryRow } from "./entries-service.ts";
+import type { EntryRow } from "./entries-service.ts";
+import { entryInScope, memberOfEntryWorkspace } from "./entry-visibility.ts";
 import { dropCopiedOriginals } from "./copies.ts";
-import { entryInHat } from "./hat-reach.ts";
 import { searchEntries } from "./search.ts";
 
 const FENCE_OPEN = "<sky-brain-context>";
@@ -95,7 +95,7 @@ async function approved(
 ): Promise<EntryRow[]> {
   const slug = actor.kind === "agent" ? actor.profile?.slug : undefined;
   const place = {
-    core: and(eq(memories.layer, "core"), eq(members.role, "owner")),
+    core: eq(memories.layer, "core"),
     rules: and(eq(entries.topic, "rule"), ne(memories.layer, "core")),
     // How you work here (D54): approved procedural entries outside Self-memory and the rules. An
     // agent with a profile gets its own skills first, then untagged ones; another profile's
@@ -119,7 +119,7 @@ async function approved(
         eq(entries.workspaceId, workspaceId),
         eq(entries.trust, "approved"),
         place,
-        entryInHat(actor),
+        entryInScope(actor),
       ),
     )
     .orderBy(

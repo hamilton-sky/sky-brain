@@ -19,7 +19,10 @@ const defaultTarget = (item: ApprovalItem) =>
 export function initialChoices(approval: Approval): Choices {
   return {
     actions: Object.fromEntries(
-      approval.items.map((i) => [i.id, i.changed ? "skip" : "approve"]),
+      approval.items.map((i) => [
+        i.id,
+        i.changed || i.conflict ? "skip" : "approve",
+      ]),
     ),
     targets: Object.fromEntries(
       approval.items.map((i) => [i.id, defaultTarget(i)]),
@@ -28,14 +31,18 @@ export function initialChoices(approval: Approval): Choices {
   };
 }
 
+export function actionOf(item: ApprovalItem, choices: Choices): Action {
+  return item.changed ? "skip" : (choices.actions[item.id] ?? "skip");
+}
+
 export function countOf(approval: Approval, c: Choices, a: Action): number {
-  return approval.items.filter((i) => (c.actions[i.id] ?? "skip") === a).length;
+  return approval.items.filter((i) => actionOf(i, c) === a).length;
 }
 
 /** The body of an approve call: one decision per item, with Save to and type where changed. */
 export function decisionItems(approval: Approval, c: Choices): ItemDecision[] {
   return approval.items.map((i) => {
-    const a = c.actions[i.id] ?? "skip";
+    const a = actionOf(i, c);
     const to = c.targets[i.id];
     const type = c.types[i.id] ?? null;
     const entry = a === "approve" && i.kind === "entry";

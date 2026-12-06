@@ -3,7 +3,6 @@
 import {
   bigint,
   index,
-  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -12,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { AUTHOR_KINDS, ROLES } from "@sky-brain/shared/enums";
-import { at, createdAt, id } from "./columns.ts";
+import { at, createdAt, eventDetails, id } from "./columns.ts";
 
 export const roleEnum = pgEnum("role", ROLES);
 export const authorKindEnum = pgEnum("author_kind", AUTHOR_KINDS);
@@ -110,10 +109,7 @@ export const auditLog = pgTable(
     action: text("action").notNull(),
     targetId: uuid("target_id"),
     at: at("at").notNull().defaultNow(),
-    details: jsonb("details")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default({}),
+    details: eventDetails(),
   },
   (t) => [index("audit_log_workspace_seq_idx").on(t.workspaceId, t.seq)],
 );

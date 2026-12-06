@@ -22,6 +22,7 @@ import {
 } from "@sky-brain/kernel/guards/ratelimit";
 import type { Push } from "@sky-brain/approvals/push/push";
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
+import { addApprovalNoticesOnRegister } from "./approval-notice-results.ts";
 import { registerApprovalTools } from "./approval-tools.ts";
 import { mcpCore, runAs, type Run } from "./core.ts";
 import { registerBoardTools } from "./board-tools.ts";
@@ -70,6 +71,7 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     // route.ts only calls the handler with a verified actor; check it again rather than trust it.
     const actor = ActorSchema.parse(ctx.authInfo?.extra?.actor);
     const app = appSigning(actor, ctx.authInfo?.extra?.app);
+    const oauthClientId = ctx.authInfo?.clientId;
     const parts = { guides: true, book: true, context: true, ...options.book };
     const server = new McpServer(
       { name: "sky-brain", version: "0.0.0" },
@@ -79,14 +81,30 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     // A write tool's handler runs signed as the role its call names (D69); every use case it calls
     // reads that signer, so the role is the author.
     const signer = new AsyncLocalStorage<Actor>();
-    addRoleOnRegister(server, (slug) => signAs(db, actor, app, slug), signer);
     const current = () => signer.getStore() ?? actor;
-    const run: Run = (useCase, opts) => runAs(core, current())(useCase, opts);
+    const sign = (slug: string | undefined) => signAs(db, actor, app, slug);
+    const recordActor = oauthClientId
+      ? addApprovalNoticesOnRegister(server, db, oauthClientId, current, sign)
+      : () => {};
+    // Role signing wraps notice delivery so both execute within the signer's scope.
+    addRoleOnRegister(server, sign, signer);
+    const bind = (effectiveActor: Actor) => {
+      const bound = runAs(core, effectiveActor, oauthClientId);
+      return ((useCase, opts) => {
+        recordActor(effectiveActor);
+        return bound(useCase, opts);
+      }) satisfies Run;
+    };
+    const run: Run = async (useCase, opts) => {
+      const signed = await signAs(db, current(), app, opts?.role);
+      if ("code" in signed) return { status: 403, body: { error: signed } };
+      const bound = await hatLens(db, signed, bind)(opts?.hat);
+      return bound(useCase, opts);
+    };
     if (parts.book) registerBookTool(server, core, run, actor);
     registerWhoami(server, db, actor, app);
     registerRoleTool(server, db, actor, app);
-    const runFor: CallFor = (hat) =>
-      hatLens(db, current(), (a) => runAs(core, a))(hat);
+    const runFor: CallFor = (hat) => hatLens(db, current(), bind)(hat);
     registerBoardTools(server, core, run, runFor);
     registerEverydayTools(server, core, run, runFor);
     registerMemoryTools(server, core, runFor);

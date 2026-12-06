@@ -198,6 +198,17 @@ export function expectError(
   });
 }
 
+export function expectOneClaim(
+  results: TestResponse[],
+  conflictCount: number,
+  conflict: string,
+): void {
+  expect(results.filter(({ status }) => status === 200)).toHaveLength(1);
+  const conflicts = results.filter(({ status }) => status !== 200);
+  expect(conflicts).toHaveLength(conflictCount);
+  for (const result of conflicts) expectError(result, 409, conflict);
+}
+
 /**
  * Clients for a route's permission tests: a person, Claude Code acting for a person, and a run
  * token (verbs read and plan) minted on the owner's device for one project.

@@ -367,13 +367,22 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
   another memory than its own (a file item, `file: true`): a yes keeps the person's own copy
   there, exactly as Save to on a proposed entry; a no leaves it where it is, still approved. The
   Secretary routes approved Inbox items and the Librarian files approved lessons this way.
+- **Reviewing proposed decisions.** An approval item for a proposed decision can name the
+  approved decision it `revises` or explicitly `contradicts`. The request pins the related version.
+  The reviewer sees the comparison or conflict if they can read that approved version. An
+  ordinary entry reference stays a source. Approving requires that the related decision still
+  be visible at the pinned version. The transaction locks the proposal and compared decisions
+  before checking pins. Approval applies to the proposed entry.
 - A request expires after 60 minutes (410 `expired`), is decided once (409 after), and one agent
   may have at most 10 open per person (429 `too_many_open`). Every step writes an audit row.
 - Web: an **Approvals** tab lists what is waiting (refreshed every 20 seconds), and `/a/<id>` shows
-  one request with a checkbox, a Reject and (entries) a "Save to" memory per item. A signed-out visit to `/a/<id>` returns there after
+  one request with a checkbox, a Reject and (entries) a "Save to" memory per item. Proposal details
+  opens the pinned entry body and sources in the reviewer’s scope. A signed-out visit to `/a/<id>` returns there after
   sign-in. With two or more requests waiting, an **Approve all** bar (D72; sticky, at the bottom
-  on a phone) sends every request at once as the person left its ticks: everything starts
-  ticked, unticked items are left as they are, a request with nothing picked stays waiting, and
+  on a phone) sends every request at once as the person left its ticks. Current items start
+  ticked unless they explicitly conflict with an approved decision. Matching proposals can
+  be expanded to see their separate sources and choices. Unticked items are left as they are,
+  a request with nothing picked stays waiting, and
   nothing is rejected that the person did not mark. It is the person's click; agents still
   cannot approve.
 - **Home Screen app (D51).** `manifest.webmanifest`, the icons and iOS launch screens under

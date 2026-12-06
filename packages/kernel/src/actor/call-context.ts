@@ -21,6 +21,8 @@ export interface RunContext {
 export interface CallContext {
   /** Verified from the token or session, never from a body (CLAUDE.md hard rule 2). */
   readonly actor: Actor;
+  /** Exact OAuth registration of an authenticated MCP call. */
+  readonly oauthClientId?: string | undefined;
   /** The device or run token the call came with; undefined without one. */
   readonly run?: RunContext | undefined;
 }
