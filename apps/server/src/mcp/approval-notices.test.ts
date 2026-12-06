@@ -19,6 +19,7 @@ import {
   CLAUDE_AI_CLIENT,
   CIMD_DOCUMENTS,
   cimdDocument,
+  expectChallenge,
   listTools,
   mcpInitialize,
   mcpPost,
@@ -385,9 +386,23 @@ it("uses the actual role and lens while preserving the actor of a notice-only re
     account: accountFor("notice-role-name-collision"),
   });
   const otherWho = await call(other, "whoami");
-  const { user_id: otherPerson } = otherWho.structuredContent as {
+  const {
+    user_id: otherPerson,
+    workspaces: [{ id: otherWorkspace }],
+  } = otherWho.structuredContent as {
     user_id: string;
+    workspaces: [{ id: string }];
   };
+  await db.insert(hats).values({
+    workspaceId: otherWorkspace,
+    slug: identity!.slug,
+    name: "Other review",
+  });
+  await db.insert(members).values({
+    workspaceId: otherWorkspace,
+    userId: person,
+    role: "editor",
+  });
   const otherRole = await createProfile(db, otherPerson, {
     slug: "planner",
     display_name: "Planner",
@@ -402,11 +417,16 @@ it("uses the actual role and lens while preserving the actor of a notice-only re
     .where(
       and(eq(members.workspaceId, workspaceId), eq(members.userId, person)),
     );
-  expect(notices(await call(token, "whoami"))).toEqual([]);
+  expectChallenge(server, await mcpInitialize(server, token));
+  const { accessToken: otherBrain } = await signInAndGetToken(server, {
+    account: accountFor("notice-role-lens"),
+  });
+  expect(notices(await call(otherBrain, "whoami"))).toEqual([]);
+  expect(notices(await invoke(otherBrain, "get", matching))).toEqual([]);
   expect(
-    await call(token, "ack_approval_notice", { request_id: byRole }),
+    await call(otherBrain, "ack_approval_notice", { request_id: byRole }),
   ).toEqual(
-    await call(token, "ack_approval_notice", { request_id: randomUUID() }),
+    await call(otherBrain, "ack_approval_notice", { request_id: randomUUID() }),
   );
   const [record] = await db
     .select()
