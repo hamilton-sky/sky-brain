@@ -1,5 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
+import type { McpServer } from "@modelcontextprotocol/server";
+import {
+  decorateToolRegistration,
+  type ToolHandler,
+} from "./tool-registration.ts";
 import type { Actor } from "@sky-brain/shared/actor";
 import { AgentSlugSchema } from "@sky-brain/shared/agents";
 import { z } from "zod";
@@ -7,15 +11,6 @@ import type { RoleRefusal } from "./role-signing.ts";
 import { toToolResult } from "./tool-result.ts";
 import { approvalNotices } from "@sky-brain/approvals/approvals/approval-notices";
 import type { Db } from "@sky-brain/db/client";
-
-type Handler = (
-  args: Record<string, unknown>,
-  extra: unknown,
-) => CallToolResult | Promise<CallToolResult>;
-type ToolConfig = {
-  inputSchema?: unknown;
-  annotations?: { readOnlyHint?: boolean };
-};
 
 const noticeRole = AgentSlugSchema.optional().describe(
   "Receive approval notices for this allowed signing role without changing what this read does.",
@@ -29,21 +24,12 @@ export function addApprovalNoticesOnRegister(
   sign: (slug: string) => Promise<Actor | RoleRefusal>,
 ) {
   const scope = new AsyncLocalStorage<{ actor: Actor }>();
-  const register = server.registerTool.bind(server) as (
-    name: string,
-    config: ToolConfig,
-    cb: Handler,
-  ) => unknown;
-  (server as unknown as { registerTool: typeof register }).registerTool = (
-    name,
-    config,
-    cb,
-  ) => {
+  decorateToolRegistration(server, (register, name, config, cb) => {
     const schema = config.inputSchema;
     const acceptsSelector =
       config.annotations?.readOnlyHint === true &&
       (schema === undefined || schema instanceof z.ZodObject);
-    const handler: Handler = async (args, extra) => {
+    const handler: ToolHandler = async (args, extra) => {
       const { notice_role, ...input } = acceptsSelector ? args : {};
       const selected =
         typeof notice_role === "string" ? await sign(notice_role) : undefined;
@@ -91,7 +77,7 @@ export function addApprovalNoticesOnRegister(
         : config,
       handler,
     );
-  };
+  });
 
   return (actor: Actor) => {
     const call = scope.getStore();

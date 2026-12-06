@@ -2,6 +2,7 @@
 // description at registration. The first bench run (25 Nov) showed these alone fix the traps
 // today's descriptions fall into: writing Self-memory, claiming an approval, offering a delete.
 import type { McpServer } from "@modelcontextprotocol/server";
+import { decorateToolRegistration } from "./tool-registration.ts";
 
 const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
   whoami: {
@@ -155,16 +156,7 @@ export function addGuidesOnRegister(
   server: McpServer,
   hasContext: boolean,
 ): void {
-  const register = server.registerTool.bind(server) as (
-    name: string,
-    config: { description?: string },
-    cb: unknown,
-  ) => unknown;
-  (server as unknown as { registerTool: typeof register }).registerTool = (
-    name,
-    config,
-    cb,
-  ) =>
+  decorateToolRegistration(server, (register, name, config, cb) =>
     register(
       name,
       {
@@ -172,5 +164,6 @@ export function addGuidesOnRegister(
         description: withGuide(name, config.description, hasContext),
       },
       cb,
-    );
+    ),
+  );
 }

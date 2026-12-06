@@ -1,12 +1,7 @@
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { projects } from "@sky-brain/db/schema";
 import {
-  startAuthTestServer,
-  type AuthTestServer,
-} from "../testing/auth-harness.ts";
-import { closeTestDb, createTestDb, type Db } from "../testing/harness.ts";
-import {
-  CIMD_DOCUMENTS,
+  useMcpFlowFixture,
   SCOPE,
   callTool,
   callWhoami,
@@ -14,20 +9,10 @@ import {
   signInAndGetToken,
 } from "./test/flow.ts";
 
-let db: Db;
-let server: AuthTestServer;
-
-beforeAll(async () => {
-  db = await createTestDb();
-  server = await startAuthTestServer({ db, cimdDocuments: CIMD_DOCUMENTS });
-}, 60_000);
-
-afterAll(async () => {
-  await server?.close();
-  if (db) await closeTestDb(db);
-});
+const fixture = useMcpFlowFixture();
 
 it("hands an approved decision and source from Claude to a fresh Codex client", async () => {
+  const { db, server } = fixture;
   const account = { subjectId: "handoff", email: "handoff@example.test" };
   const { accessToken, browser } = await signInAndGetToken(server, { account });
   const claude = await callWhoami(server, accessToken);

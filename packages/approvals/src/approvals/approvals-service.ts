@@ -290,11 +290,12 @@ export async function createApproval(
         authorKind: actor.kind,
         author,
         onBehalfOf: personOf(actor),
-        ...(requester && actor.kind === "agent" && {
-          requesterClientId: requester.requester_client_id,
-          requesterProfileId: requester.requester_profile_id,
-          requesterHatId: actor.hat?.id ?? null,
-        }),
+        ...(requester &&
+          actor.kind === "agent" && {
+            requesterClientId: requester.requester_client_id,
+            requesterProfileId: requester.requester_profile_id,
+            requesterHatId: actor.hat?.id ?? null,
+          }),
         reason: body.reason,
         items: pinned,
         createdAt: now,
