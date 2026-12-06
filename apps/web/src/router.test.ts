@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRoute, routePath } from "./router.ts";
+import { parseRoute, resetRouteOnBrainSwitch, routePath } from "./router.ts";
 
 describe("routes", () => {
   it("reads the board, agents and a document page", () => {
@@ -57,6 +57,15 @@ describe("routes", () => {
     expect(parseRoute(`/goals/${id}`)).toEqual({ page: "board", goal: id });
     expect(routePath({ page: "board", goal: id })).toBe(`/goals/${id}`);
     expect(parseRoute("/goals/not-an-id")).toEqual({ page: "board" });
+  });
+  it("keeps an incoming resource link while switching brains until it opens", () => {
+    const id = "6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f";
+    for (const prefix of ["a", "docs", "goals", "keepers"]) {
+      const route = parseRoute(`/${prefix}/${id}`);
+      expect(resetRouteOnBrainSwitch(route, false)).toBe(false);
+      expect(resetRouteOnBrainSwitch(route, true)).toBe(true);
+    }
+    expect(resetRouteOnBrainSwitch(parseRoute("/team"), false)).toBe(true);
   });
   it("sends anything else to the board", () => {
     expect(parseRoute("/docs/not-an-id")).toEqual({ page: "board" });

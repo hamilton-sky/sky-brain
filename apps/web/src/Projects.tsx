@@ -33,10 +33,12 @@ export function Projects({
   me,
   goal,
   keepersOnly = false,
+  onOpened,
 }: {
   me: Me;
   goal?: string;
   keepersOnly?: boolean;
+  onOpened?: () => void;
 }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [identities, setIdentities] = useState<Hat[]>([]);
@@ -81,6 +83,7 @@ export function Projects({
           return;
         }
         setSelected(r.goal.project_id);
+        onOpened?.();
         // The goal's project must be in the list: switch to its identity, or to all.
         setIdentity((cur) => (cur && p?.identity_id !== cur ? "" : cur));
       },
@@ -89,7 +92,7 @@ export function Projects({
     return () => {
       live = false;
     };
-  }, [goal]);
+  }, [goal, onOpened]);
 
   if (projects === null) {
     return error ? (
@@ -130,12 +133,14 @@ export function Projects({
             {t("project.allProjects")}
           </Button>
         ) : (
-          <Button
-            variant="secondary"
-            onClick={() => navigate({ page: "keepers-board" })}
-          >
-            {t("project.keepersBoard")}
-          </Button>
+          me.workspaces[0]?.identity_ids === null && (
+            <Button
+              variant="secondary"
+              onClick={() => navigate({ page: "keepers-board" })}
+            >
+              {t("project.keepersBoard")}
+            </Button>
+          )
         )}
         {!keepersOnly && identities.length > 0 && (
           <Select
@@ -198,6 +203,7 @@ export function Projects({
         <RenameProject
           project={current}
           identities={identities}
+          allowShared={me.workspaces[0]?.identity_ids === null}
           onDone={(p) => {
             setRenaming(false);
             if (p) load();
@@ -206,7 +212,12 @@ export function Projects({
       )}
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
       {current ? (
-        <Board key={current.id} project={current} openGoal={goal} />
+        <Board
+          key={current.id}
+          project={current}
+          openGoal={goal}
+          canWrite={canEditCurrent}
+        />
       ) : (
         !adding && (
           <EmptyState

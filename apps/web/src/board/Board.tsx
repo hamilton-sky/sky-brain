@@ -44,10 +44,12 @@ const openDoc = (entryId: string) => navigate({ page: "doc", entryId });
 export function Board({
   project,
   openGoal,
+  canWrite,
 }: {
   project: Project;
   /** A goal to open on arrival (/goals/<id>, from the brain view). */
   openGoal?: string;
+  canWrite: boolean;
 }) {
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [docs, setDocs] = useState<Record<string, GoalDocument[]>>({});
@@ -158,7 +160,7 @@ export function Board({
             ["board", t("board.allGoals")],
           ]}
         />
-        {!adding && (
+        {canWrite && !adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
             {t("board.newGoal")}
           </Button>
@@ -186,6 +188,7 @@ export function Board({
               <Digest
                 goals={goals}
                 docs={docs}
+                canWrite={canWrite}
                 onOpenDoc={openDoc}
                 now={now}
                 selected={selected}
@@ -203,14 +206,16 @@ export function Board({
               />
             ) : (
               <>
-                <BulkBar
-                  pool={needs}
-                  selected={selected}
-                  onSelect={setSelected}
-                  busy={busy}
-                  onApprove={(l) => bulk("approve", l)}
-                  onReject={setRejecting}
-                />
+                {canWrite && (
+                  <BulkBar
+                    pool={needs}
+                    selected={selected}
+                    onSelect={setSelected}
+                    busy={busy}
+                    onApprove={(l) => bulk("approve", l)}
+                    onReject={setRejecting}
+                  />
+                )}
                 <div
                   className="tabs"
                   role="tablist"
@@ -261,7 +266,7 @@ export function Board({
                             onOpen={() =>
                               setOpenId(openId === g.id ? null : g.id)
                             }
-                            {...(canReject(g)
+                            {...(canWrite && canReject(g)
                               ? {
                                   picked: selected.has(g.id),
                                   onPick: (on: boolean) => toggle(g.id, on),
@@ -293,6 +298,7 @@ export function Board({
           {open && (
             <GoalPanel
               goal={open}
+              canWrite={canWrite}
               now={now}
               onClose={closeGoal}
               onChanged={load}

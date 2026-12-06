@@ -58,6 +58,7 @@ function targetOptions(targets: ApprovalTarget[], t: T) {
 function ItemRow(props: {
   item: ApprovalItem;
   pending: boolean;
+  canDecide: boolean;
   /** The request was settled outside this page (no one decided it here). */
   elsewhere: boolean;
   action: Action;
@@ -73,8 +74,8 @@ function ItemRow(props: {
   const t = useT();
   const where = props.targets.find((t) => t.id === item.memory_id);
   return (
-    <li className={`approval-item is-${props.pending ? action : "done"}`}>
-      {props.pending ? (
+    <li className={`approval-item is-${props.canDecide ? action : "done"}`}>
+      {props.canDecide ? (
         <input
           type="checkbox"
           className="approval-check"
@@ -101,7 +102,7 @@ function ItemRow(props: {
             {item.title}
           </span>
           {item.kind === "entry" &&
-            (props.pending && action === "approve" ? (
+            (props.canDecide && action === "approve" ? (
               <MemoryTypeChip
                 type={props.type}
                 onChange={(type) => Promise.resolve(props.onType(type))}
@@ -124,7 +125,7 @@ function ItemRow(props: {
           )}
         </div>
         <ReviewEvidence item={item} />
-        {props.pending &&
+        {props.canDecide &&
           !item.changed &&
           action === "approve" &&
           item.kind === "entry" &&
@@ -151,7 +152,7 @@ function ItemRow(props: {
         {props.pending && item.file && action !== "reject" && (
           <p className="muted small">{t("approval.file")}</p>
         )}
-        {props.pending && action === "reject" && (
+        {props.canDecide && action === "reject" && (
           <p className="muted small">
             {t(
               item.archive
@@ -165,7 +166,7 @@ function ItemRow(props: {
           </p>
         )}
       </div>
-      {props.pending && !item.changed && (
+      {props.canDecide && !item.changed && (
         <Button
           variant="quiet"
           className="approval-reject-one"
@@ -190,6 +191,7 @@ function summaryLabel(approve: number, reject: number, t: T): string {
 
 export function ApprovalCard(props: {
   approval: Approval;
+  canWrite?: boolean;
   onDecided: (a: Approval) => void;
   shownItems?: ApprovalItem[];
   reviewChoices?: Choices;
@@ -200,6 +202,7 @@ export function ApprovalCard(props: {
 }) {
   const { approval } = props;
   const pending = approval.status === "pending";
+  const canDecide = pending && props.canWrite !== false;
   // Every item was decided elsewhere (the board's own Approve, say) before this link was used.
   const elsewhere =
     !pending &&
@@ -288,7 +291,7 @@ export function ApprovalCard(props: {
         <p className="muted small">{t("approval.archiveNote")}</p>
       )}
       {elsewhere && <p className="muted">{t("approval.elsewhere")}</p>}
-      {pending &&
+      {canDecide &&
         all > 1 &&
         !partial &&
         approval.items.some((i) => !i.changed) && (
@@ -309,6 +312,7 @@ export function ApprovalCard(props: {
             key={item.id}
             item={item}
             pending={pending}
+            canDecide={canDecide}
             elsewhere={elsewhere}
             action={actionOf(item, choices)}
             onAction={(a) =>
@@ -336,12 +340,12 @@ export function ApprovalCard(props: {
         ))}
       </ul>
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
-      {pending && partial && (
+      {canDecide && partial && (
         <p className="muted small">
           {t("approval.wholeRequest", { count: all })}
         </p>
       )}
-      {pending && (
+      {canDecide && (
         <div className="approval-actions">
           <Button
             disabled={busy || props.busy || approveN + rejectN === 0}

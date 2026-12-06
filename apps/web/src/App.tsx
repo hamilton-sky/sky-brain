@@ -12,7 +12,7 @@ import {
   Skeleton,
   ThemeProvider,
 } from "panel-frame-ui";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
   ApiError,
@@ -43,31 +43,37 @@ import { AboutPage } from "./brain/AboutPage.tsx";
 import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
 import { saveLanguage, useAccountLanguage } from "./i18n/accountLanguage.ts";
 import { useErrorText } from "./i18n/errors.ts";
-import { navigate, parseRoute, useRoute } from "./router.ts";
+import {
+  navigate,
+  parseRoute,
+  resetRouteOnBrainSwitch,
+  resourceLink,
+  useRoute,
+  type Route,
+} from "./router.ts";
 import { Palettes } from "./Palettes.tsx";
 import { Settings } from "./Settings.tsx";
 import { TeamPage } from "./TeamPage.tsx";
 
-// An approval link opened while signed out: where to go back to after sign-in.
 const RETURN_KEY = "sky-brain.return";
 
-/** Remembers an approval link opened while signed out, to return to after sign-in. */
+/** Remembers a resource link opened while signed out, to return to after sign-in. */
 function rememberReturn(): void {
   try {
-    const route = parseRoute(location.pathname);
-    if (route.page === "approval") sessionStorage.setItem(RETURN_KEY, route.id);
+    const path = resourceLink(parseRoute(location.pathname));
+    if (path) sessionStorage.setItem(RETURN_KEY, path);
   } catch {
-    // Storage refused: the person lands on Approvals instead.
+    // Storage refused: the person lands on the Board instead.
   }
 }
 
-/** After sign-in lands on `/`, the approval link's request id that sent the person there. */
-function takeReturn(): string | null {
+function takeReturn(): Route | null {
   try {
-    const id = sessionStorage.getItem(RETURN_KEY);
+    const saved = sessionStorage.getItem(RETURN_KEY) ?? "";
     sessionStorage.removeItem(RETURN_KEY);
-    const route = parseRoute(`/a/${id ?? ""}`);
-    return route.page === "approval" ? route.id : null;
+    // Earlier clients stored only approval ids.
+    const route = parseRoute(saved.startsWith("/") ? saved : `/a/${saved}`);
+    return resourceLink(route) ? route : null;
   } catch {
     return null;
   }
@@ -101,6 +107,12 @@ function Root() {
   const [accepting, setAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState(false);
   const route = useRoute();
+  const link = resourceLink(route);
+  const linkScope = link && active ? `${active.id}${link}` : null;
+  const openedLink = useRef<string | null>(null);
+  const markLinkOpened = useCallback(() => {
+    openedLink.current = linkScope;
+  }, [linkScope]);
   const t = useT();
   const errorText = useErrorText();
   const page: Page =
@@ -122,7 +134,7 @@ function Root() {
       ([account, list]) => {
         if (!live) return;
         const back = location.pathname === "/" ? takeReturn() : null;
-        if (back) navigate({ page: "approval", id: back }, true);
+        if (back) navigate(back, true);
         const selected = initialBrain(
           account,
           savedBrain(account.user_id),
@@ -170,7 +182,16 @@ function Root() {
   ) {
     setApiWorkspace(workspace.id);
     rememberBrain(account.user_id, workspace.id);
-    if (active || fromInvite) navigate({ page: "board" }, true);
+    if (
+      (active || fromInvite) &&
+      resetRouteOnBrainSwitch(
+        route,
+        linkScope !== null && openedLink.current === linkScope,
+      )
+    ) {
+      navigate({ page: "board" }, true);
+    }
+    openedLink.current = null;
     setActive(workspace);
     setBrainOpen(false);
     setChooserOpen(false);
@@ -294,14 +315,24 @@ function Root() {
         ) : route.page === "team" ? (
           <TeamPage me={signedIn} />
         ) : route.page === "doc" ? (
-          <DocPage key={route.entryId} entryId={route.entryId} me={signedIn} />
+          <DocPage
+            key={route.entryId}
+            entryId={route.entryId}
+            me={signedIn}
+            onOpened={markLinkOpened}
+          />
         ) : route.page === "approval" ? (
           <>
             <PageHeader
               title={t("page.approval.title")}
               description={t("page.approval.description")}
             />
-            <ApprovalLink id={route.id} />
+            <ApprovalLink
+              key={route.id}
+              id={route.id}
+              onOpened={markLinkOpened}
+              canWrite={active?.role !== "viewer"}
+            />
           </>
         ) : page === "approvals" ? (
           <>
@@ -310,7 +341,7 @@ function Root() {
               description={t("page.approvals.description")}
             />
             <Notify />
-            <Approvals />
+            <Approvals canWrite={active?.role !== "viewer"} />
           </>
         ) : page === "schedules" ? (
           <>
@@ -326,6 +357,8 @@ function Root() {
             </Button>
             <Schedules
               goal={route.page === "schedules" ? route.goal : undefined}
+              onOpened={markLinkOpened}
+              canWrite={active?.role !== "viewer"}
             />
           </>
         ) : route.page === "keepers-board" ? (
@@ -345,6 +378,7 @@ function Root() {
             <Projects
               me={signedIn}
               goal={route.page === "board" ? route.goal : undefined}
+              onOpened={markLinkOpened}
             />
           </>
         ) : (
@@ -353,7 +387,7 @@ function Root() {
               title={t("page.agents.title")}
               description={t("page.agents.description")}
             />
-            <Agents />
+            <Agents canManageIdentities={active?.role === "owner"} />
           </>
         )}
       </Fragment>

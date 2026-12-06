@@ -158,7 +158,8 @@ export function AppShell(props: {
     brain && layersOpen ? PAGES.filter((p) => p.id !== "board") : PAGES
   ).filter(
     (p) =>
-      p.id !== "team" || props.me?.workspaces.some((w) => w.role === "owner"),
+      (p.id !== "team" || props.me?.workspaces[0]?.role === "owner") &&
+      (p.id !== "schedules" || props.me?.workspaces[0]?.identity_ids === null),
   );
   const link = [...PAGES, SETTINGS].find((p) => p.id === props.page);
   const title = props.title ?? (link ? t(link.label) : "");

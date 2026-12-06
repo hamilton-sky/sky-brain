@@ -13,7 +13,11 @@ import { toSlug } from "./identitySlug.ts";
 /** Quick-add identities; their name and line are `identity.<slug>` in the catalog. */
 const EXAMPLES = ["family", "work", "friends", "health"] as const;
 
-export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
+export function HatsCard(props: {
+  hats: Hat[];
+  onChange: () => void;
+  canManage: boolean;
+}) {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const t = useT();
@@ -25,7 +29,7 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
     <Card>
       <div className="section-head">
         <h2>{t("identities.title")}</h2>
-        {!adding && (
+        {props.canManage && !adding && (
           <Button variant="secondary" onClick={() => setAdding(true)}>
             {t("identities.new")}
           </Button>
@@ -33,7 +37,7 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
       </div>
       <p className="muted">{t("identities.about")}</p>
       {error != null && <Alert tone="error">{errorText(error)}</Alert>}
-      {adding && (
+      {props.canManage && adding && (
         <NewHat
           onDone={(created) => {
             setAdding(false);
@@ -50,29 +54,33 @@ export function HatsCard(props: { hats: Hat[]; onChange: () => void }) {
             <strong dir="auto">{h.name}</strong>
             <span className="muted small">{h.description || h.slug}</span>
           </span>
-          <Button
-            variant="danger"
-            className="small-button"
-            onClick={() => void run(api.deleteHat(h.id))}
-          >
-            {t("roles.delete")}
-          </Button>
+          {props.canManage && (
+            <Button
+              variant="danger"
+              className="small-button"
+              onClick={() => void run(api.deleteHat(h.id))}
+            >
+              {t("roles.delete")}
+            </Button>
+          )}
         </div>
       ))}
-      <QuickAdd
-        items={unused.map((x) => ({
-          key: x,
-          label: t(`identity.${x}`),
-          hint: t(`identity.${x}.about`),
-        }))}
-        onAdd={(slug) => {
-          const x = unused.find((h) => h === slug);
-          if (x)
-            void run(
-              api.createHat(x, t(`identity.${x}`), t(`identity.${x}.about`)),
-            );
-        }}
-      />
+      {props.canManage && (
+        <QuickAdd
+          items={unused.map((x) => ({
+            key: x,
+            label: t(`identity.${x}`),
+            hint: t(`identity.${x}.about`),
+          }))}
+          onAdd={(slug) => {
+            const x = unused.find((h) => h === slug);
+            if (x)
+              void run(
+                api.createHat(x, t(`identity.${x}`), t(`identity.${x}.about`)),
+              );
+          }}
+        />
+      )}
     </Card>
   );
 }

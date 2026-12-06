@@ -21,7 +21,11 @@ import { useT } from "./i18n/index.ts";
 import { roleJob, roleName } from "./i18n/names.ts";
 import { useErrorText } from "./i18n/errors.ts";
 
-export function Agents() {
+export function Agents({
+  canManageIdentities,
+}: {
+  canManageIdentities: boolean;
+}) {
   const t = useT();
   const errorText = useErrorText();
   const [data, setData] = useState<{
@@ -103,13 +107,21 @@ export function Agents() {
           }}
         />
       </Card>
-      <HatsCard hats={data.hats} onChange={load} />
+      <HatsCard
+        hats={data.hats}
+        onChange={load}
+        canManage={canManageIdentities}
+      />
       <ConnectedApps
         apps={data.apps}
         profiles={data.profiles}
         hats={data.hats}
         setRoles={(id, roles) => void run(api.setAppRoles(id, roles))}
-        bindHat={(id, hat) => void run(api.bindHat(id, hat))}
+        bindHat={
+          canManageIdentities
+            ? (id, hat) => void run(api.bindHat(id, hat))
+            : undefined
+        }
       />
     </>
   );

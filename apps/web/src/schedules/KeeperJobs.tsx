@@ -19,7 +19,10 @@ export interface KeeperGoalsState {
 }
 
 /** The Keepers project's standing goals, refreshed with the page. */
-export function useKeeperGoals(openGoal?: string): KeeperGoalsState {
+export function useKeeperGoals(
+  openGoal?: string,
+  onOpened?: () => void,
+): KeeperGoalsState {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [open, setOpen] = useState<string | null>(openGoal ?? null);
   const reload = useCallback(() => {
@@ -32,7 +35,14 @@ export function useKeeperGoals(openGoal?: string): KeeperGoalsState {
       .then(setGoals, () => undefined); // The cards still work without the job counts.
   }, []);
   useEffect(reload, [reload]);
-  return { standing: keeperGoals(goals).standing, open, setOpen, reload };
+  const standing = keeperGoals(goals).standing;
+  const opened =
+    openGoal !== undefined &&
+    Object.values(standing).some((goal) => goal?.id === openGoal);
+  useEffect(() => {
+    if (opened) onOpened?.();
+  }, [opened, onOpened]);
+  return { standing, open, setOpen, reload };
 }
 
 function jobsLine(goal: Goal, k: KeeperWire, t: T): string {
@@ -72,7 +82,13 @@ export function KeeperJobsRow(props: {
 }
 
 /** The opened Keeper's job list, as the Board's goal dialog without archive, send or cancel. */
-export function KeeperJobsDialog({ state }: { state: KeeperGoalsState }) {
+export function KeeperJobsDialog({
+  state,
+  canWrite,
+}: {
+  state: KeeperGoalsState;
+  canWrite: boolean;
+}) {
   const goal = Object.values(state.standing).find((g) => g?.id === state.open);
   if (!goal) return null;
   const close = () => {
@@ -92,6 +108,7 @@ export function KeeperJobsDialog({ state }: { state: KeeperGoalsState }) {
       }}
       onOpenDoc={(entryId) => navigate({ page: "doc", entryId })}
       keeper
+      canWrite={canWrite}
     />
   );
 }
