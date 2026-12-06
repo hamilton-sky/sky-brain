@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  api,
   request,
   setApiWorkspace,
   type BrainWorkspace,
@@ -74,6 +75,7 @@ describe("active brain", () => {
 
     setApiWorkspace(personal.id);
     await request("GET", "/api/v1/projects");
+    await api.members(personal.id);
     setApiWorkspace(shared.id);
     await request("GET", "/api/v1/entries?layer=short");
     await request("POST", "/api/v1/goals", { project_id: "project" });
@@ -85,11 +87,12 @@ describe("active brain", () => {
     );
     expect(headers.map((h) => h.get("x-sky-brain-workspace"))).toEqual([
       personal.id,
+      personal.id,
       shared.id,
       shared.id,
       null,
       null,
     ]);
-    expect(headers[2]?.get("content-type")).toBe("application/json");
+    expect(headers[3]?.get("content-type")).toBe("application/json");
   });
 });

@@ -22,10 +22,12 @@ import type { PersonSettings } from "@sky-brain/shared/settings";
 import type {
   ReceivedWorkspaceInvite,
   WorkspaceInvite,
+  WorkspaceMember,
 } from "@sky-brain/shared/invites";
 export type {
   ReceivedWorkspaceInvite,
   WorkspaceInvite,
+  WorkspaceMember,
 } from "@sky-brain/shared/invites";
 
 export interface BrainWorkspace {
@@ -148,6 +150,11 @@ export const api = {
       "/api/v1/me/settings",
       change,
     ).then((r) => r.settings),
+  members: (workspaceId: string) =>
+    request<{ members: WorkspaceMember[] }>(
+      "GET",
+      `/api/v1/members?workspace_id=${encodeURIComponent(workspaceId)}`,
+    ).then((r) => r.members),
   invites: (workspaceId: string) =>
     request<{ invites: WorkspaceInvite[] }>(
       "GET",

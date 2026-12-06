@@ -8,14 +8,22 @@ import {
   TextField,
 } from "panel-frame-ui";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type Hat, type Me, type WorkspaceInvite } from "./api.ts";
+import {
+  api,
+  type Hat,
+  type Me,
+  type WorkspaceInvite,
+  type WorkspaceMember,
+} from "./api.ts";
 
 import { useT } from "./i18n/index.ts";
 
 export function TeamPage({ me }: { me: Me }) {
   const t = useT();
   const workspaces = me.workspaces.filter((w) => w.role === "owner");
-  const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? "");
+  const workspaceId = workspaces[0]?.id;
+  const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
+  const [membersError, setMembersError] = useState(false);
   const [invites, setInvites] = useState<WorkspaceInvite[] | null>(null);
   const [identities, setIdentities] = useState<Hat[]>([]);
   const [identityIds, setIdentityIds] = useState<string[]>([]);
@@ -37,13 +45,20 @@ export function TeamPage({ me }: { me: Me }) {
       setInvites([]);
     });
   }, [workspaceId]);
+  const loadMembers = useCallback(() => {
+    if (!workspaceId) return;
+    setMembersError(false);
+    api.members(workspaceId).then(setMembers, () => setMembersError(true));
+  }, [workspaceId]);
   useEffect(load, [load]);
+  useEffect(loadMembers, [loadMembers]);
   useEffect(() => {
+    if (!workspaceId) return;
     setIdentityIds([]);
     api.hats(workspaceId).then(setIdentities, () => setIdentities([]));
   }, [workspaceId]);
 
-  if (workspaces.length === 0) {
+  if (!workspaceId) {
     return (
       <EmptyState
         title={t("team.ownerRequired")}
@@ -54,6 +69,7 @@ export function TeamPage({ me }: { me: Me }) {
 
   async function addInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!workspaceId) return;
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -103,6 +119,7 @@ export function TeamPage({ me }: { me: Me }) {
       setMessageTone(state === "accepted" ? "warning" : "success");
       setMessage(t(state === "accepted" ? "team.accepted" : "team.cancelled"));
       load();
+      if (state === "accepted") loadMembers();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -111,14 +128,43 @@ export function TeamPage({ me }: { me: Me }) {
   return (
     <>
       <PageHeader title={t("team.title")} description={t("team.description")} />
-      {workspaces.length > 1 && (
-        <Select
-          label={t("team.workspace")}
-          value={workspaceId}
-          onValueChange={setWorkspaceId}
-          options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-        />
-      )}
+      <section className="pf-card form" aria-labelledby="team-members">
+        <h2 id="team-members">{t("team.members")}</h2>
+        {membersError ? (
+          <Alert tone="error">{t("team.membersFailed")}</Alert>
+        ) : members === null ? (
+          <p>{t("team.loading")}</p>
+        ) : members.length === 0 ? (
+          <p>{t("team.noMembers")}</p>
+        ) : (
+          <ul>
+            {members.map((member) => (
+              <li key={member.user_id}>
+                <strong>
+                  {member.name || member.email || t("team.unnamedMember")}
+                </strong>
+                {member.name &&
+                  member.email &&
+                  member.name !== member.email && (
+                    <span> ({member.email})</span>
+                  )}
+                {" · "}
+                {t(
+                  member.role === "owner"
+                    ? "team.ownerName"
+                    : member.role === "editor"
+                      ? "team.editorName"
+                      : "team.viewerName",
+                )}
+                {" · "}
+                {member.identity_names === null
+                  ? t("team.allIdentities")
+                  : member.identity_names.join(", ") || t("team.noIdentities")}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <form
         className="pf-card form"
         onSubmit={(event) => {
