@@ -35,7 +35,7 @@ export function bookRouter(core: Core): Router {
   router.get("/", async (req, res) => {
     res.json(await answer(req));
   });
-  router.get("/search-index", async (req, res) => {
+  router.get("/search/index", async (req, res) => {
     const actor = actorOf(req);
     const run = runAs(core, actor);
     const chapters = await Promise.all(

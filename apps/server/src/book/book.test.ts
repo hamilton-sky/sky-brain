@@ -72,6 +72,9 @@ describe("the book page", () => {
     expect(board.status).toBe(200);
     expect(board.body.markdown).toMatch(/^# 5\. Layer: Board/);
     expect((await server.as(ann).get("/api/v1/book/nope")).status).toBe(404);
+    expect((await server.as(ann).get("/api/v1/book/search-index")).status).toBe(
+      404,
+    );
     expect((await server.anonymous.get("/api/v1/book")).status).toBe(401);
   });
 
@@ -80,7 +83,7 @@ describe("the book page", () => {
       server
         .as(ann)
         .request(path, { headers: { "x-sky-brain-workspace": workspace } });
-    const path = "/api/v1/book/search-index";
+    const path = "/api/v1/book/search/index";
     const [personal, studio] = await Promise.all([
       request(path, home),
       request(path, shared),

@@ -215,7 +215,7 @@ export const api = {
   bookSearchIndex: () =>
     request<{ chapters: BookChapter[] }>(
       "GET",
-      "/api/v1/book/search-index",
+      "/api/v1/book/search/index",
     ).then((result) => result.chapters),
   renameProject: (projectId: string, name: string) =>
     request<{ project: Project }>(
