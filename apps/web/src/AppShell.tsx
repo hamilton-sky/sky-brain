@@ -96,8 +96,8 @@ const PAGES: PageLink[] = [
   { id: "agents", label: "nav.agents", icon: AGENTS_ICON },
   { id: "schedules", label: "nav.keepers", icon: SCHEDULES_ICON },
   { id: "book", label: "nav.book", icon: BOOK_ICON },
-  { id: "about", label: "nav.about", icon: ABOUT_ICON },
   { id: "team", label: "nav.team", icon: TEAM_ICON },
+  { id: "about", label: "nav.about", icon: ABOUT_ICON },
 ];
 const SETTINGS: PageLink = {
   id: "settings",
