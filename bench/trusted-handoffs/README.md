@@ -1,17 +1,17 @@
 # Approvals review comparison
 
 Start both views from a fresh fixture. The old UI revision is
-`53061ee9ddb6a82f0f2ddbefe2091e3fdaa2e23c`. Both UIs use the same local fixture
-server, initial queue and reviewer identity. Keep the viewport, browser,
+`dbcb5070b25d86a21278e607baf8b0c22a4fd93c`, the published pre-feature revision.
+Both UIs use the same local fixture server, initial queue and reviewer identity. Keep the viewport, browser,
 language and instructions the same.
 
 From the repository root with Node 22 and the pinned pnpm:
 
 ```sh
-mkdir -p node_modules/.trusted-review-before
-git archive 53061ee9ddb6a82f0f2ddbefe2091e3fdaa2e23c | tar -x -C node_modules/.trusted-review-before
-pnpm -C node_modules/.trusted-review-before install --frozen-lockfile
-pnpm -C node_modules/.trusted-review-before --filter @sky-brain/web build
+mkdir -p node_modules/.trusted-review-dbcb507
+git archive dbcb5070b25d86a21278e607baf8b0c22a4fd93c | tar -x -C node_modules/.trusted-review-dbcb507
+pnpm -C node_modules/.trusted-review-dbcb507 install --frozen-lockfile
+pnpm -C node_modules/.trusted-review-dbcb507 --filter @sky-brain/web build
 pnpm --filter @sky-brain/web build
 ```
 
@@ -19,7 +19,7 @@ Run one of the following commands, then open the printed Approvals URL.
 Stop the fixture with Ctrl+C between views. A restart creates a fresh queue.
 
 ```sh
-pnpm --filter @sky-brain/server exec tsx src/testing/review-queue.ts ../../node_modules/.trusted-review-before/apps/web/dist
+pnpm --filter @sky-brain/server exec tsx src/testing/review-queue.ts ../../node_modules/.trusted-review-dbcb507/apps/web/dist
 pnpm --filter @sky-brain/server exec tsx src/testing/review-queue.ts ../../apps/web/dist
 ```
 

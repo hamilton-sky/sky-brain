@@ -2,6 +2,7 @@ import type { MessageCatalog } from "panel-frame-ui";
 import type { ApprovalsKey } from "../en/index.ts";
 
 export const approvals: MessageCatalog<ApprovalsKey> = {
+  "approval.proposalDetails": "Подробности предложения",
   "approval.repeated": "Совпадающих запросов ({count})",
   "approval.conflict": "Противоречит утверждённому решению",
   "approval.previous": "Предыдущий текст",

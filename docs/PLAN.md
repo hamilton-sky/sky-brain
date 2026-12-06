@@ -371,11 +371,13 @@ tool argument is never an approval (hard rule 3). Design: [vision/HATS-AND-APPRO
   approved decision it `revises` or explicitly `contradicts`. The request pins the related version.
   The reviewer sees the comparison or conflict if they can read that approved version. An
   ordinary entry reference stays a source. Approving requires that the related decision still
-  be visible at the pinned version. Approval applies to the proposed entry.
+  be visible at the pinned version. The transaction locks the proposal and compared decisions
+  before checking pins. Approval applies to the proposed entry.
 - A request expires after 60 minutes (410 `expired`), is decided once (409 after), and one agent
   may have at most 10 open per person (429 `too_many_open`). Every step writes an audit row.
 - Web: an **Approvals** tab lists what is waiting (refreshed every 20 seconds), and `/a/<id>` shows
-  one request with a checkbox, a Reject and (entries) a "Save to" memory per item. A signed-out visit to `/a/<id>` returns there after
+  one request with a checkbox, a Reject and (entries) a "Save to" memory per item. Proposal details
+  opens the pinned entry body and sources in the reviewer’s scope. A signed-out visit to `/a/<id>` returns there after
   sign-in. With two or more requests waiting, an **Approve all** bar (D72; sticky, at the bottom
   on a phone) sends every request at once as the person left its ticks. Current items start
   ticked unless they explicitly conflict with an approved decision. Matching proposals can

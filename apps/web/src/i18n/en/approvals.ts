@@ -2,6 +2,7 @@
 import type { MessageCatalog } from "panel-frame-ui";
 
 export const approvals = {
+  "approval.proposalDetails": "Proposal details",
   "approval.repeated": "{count} matching requests",
   "approval.conflict": "Conflicts with an approved decision",
   "approval.previous": "Previous text",

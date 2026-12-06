@@ -5,10 +5,33 @@ import { useT } from "./i18n/index.ts";
 
 export function ReviewEvidence({ item }: { item: ApprovalItem }) {
   const t = useT();
-  const { conflict, revision } = item;
+  const { conflict, proposal, revision } = item;
   const changes = revision && revisionChanges(revision);
   return (
     <>
+      {proposal && (
+        <details className="approval-proposal">
+          <summary>{t("approval.proposalDetails")}</summary>
+          <p className="approval-review-text" dir="auto">
+            {proposal.body}
+          </p>
+          {proposal.refs.length > 0 && (
+            <ul>
+              {proposal.refs.map((ref, index) => (
+                <li key={`${ref}-${index}`} dir="auto">
+                  {/^https?:\/\//i.test(ref) ? (
+                    <a href={ref} target="_blank" rel="noreferrer">
+                      {ref}
+                    </a>
+                  ) : (
+                    ref
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
       {conflict && (
         <div className="approval-conflict">
           <Badge tone="warning">{t("approval.conflict")}</Badge>

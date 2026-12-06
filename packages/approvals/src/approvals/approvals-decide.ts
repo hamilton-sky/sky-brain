@@ -14,11 +14,15 @@ import type {
   ItemAction,
 } from "@sky-brain/shared/approvals";
 import type { Role } from "@sky-brain/shared/enums";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { auditActor } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
-import { approvalRequests, type PinnedItem } from "@sky-brain/db/schema";
+import {
+  approvalRequests,
+  entries,
+  type PinnedItem,
+} from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import {
   captureInTx,
@@ -50,6 +54,30 @@ interface Plan {
   saveTo?: string;
   /** The type to apply (D57): the person's pick, else the suggestion; null clears it. */
   memoryType?: MemoryType | null;
+}
+
+/** Lock the entries and their evidence in one order before checking any pins. */
+async function lockReviewEntries(
+  tx: DbOrTx,
+  workspaceId: string,
+  plan: Plan[],
+): Promise<void> {
+  const ids = plan.flatMap(({ item, action }) =>
+    action === "skip" || item.kind !== "entry"
+      ? []
+      : [
+          item.id,
+          ...(item.revises ? [item.revises.id] : []),
+          ...(item.contradicts ? [item.contradicts.id] : []),
+        ],
+  );
+  if (ids.length === 0) return;
+  await tx
+    .select({ id: entries.id })
+    .from(entries)
+    .where(and(eq(entries.workspaceId, workspaceId), inArray(entries.id, ids)))
+    .orderBy(asc(entries.id))
+    .for("no key update");
 }
 
 /** What to do with each item: the body's choice, or approve all (with the suggested memory). */
@@ -265,6 +293,7 @@ export async function decideApproval(
     let status = to;
     if (to === "approved") {
       const plan = planOf(row, body);
+      await lockReviewEntries(tx, row.workspaceId, plan);
       for (const p of plan) {
         if (p.action === "skip") continue;
         if (

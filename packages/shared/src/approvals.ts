@@ -159,6 +159,7 @@ export interface ApprovalItem {
   /** Review metadata is omitted from older responses and from requests the reader cannot compare. */
   version_pin?: string;
   operation?: "approve" | "revise" | "retype" | "file" | "archive";
+  proposal?: { body: string; refs: string[] };
   revision?: ApprovalRevision;
   conflict?: ApprovalConflict;
   /** This item has distinguishing parameters outside the reviewer's visible scope. */

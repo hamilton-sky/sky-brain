@@ -12,6 +12,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { user } from "@sky-brain/db/schema";
 import * as h from "./harness.ts";
+import { checkBrowser } from "./review-queue-browser.ts";
 
 const browser =
   process.env.CHROME_BIN ??
@@ -71,7 +72,7 @@ export async function seedReviewQueue(
   const alternate = await capture(
     "Archive format",
     "Use TSV for internal archives.",
-    [`entry:${baseline.id}`],
+    [`entry:${baseline.id}`, "https://example.test/archive-format"],
   );
   const stale = await capture("Old cover page", "Use the old cover.");
   const conflict = await capture(
@@ -180,85 +181,11 @@ async function serve(
   }
 }
 
-function checkBrowser() {
-  const observe = () => {
-    const groups = document.querySelectorAll<HTMLDetailsElement>(
-      "details.approval-group",
-    );
-    const group = groups[0];
-    const first = document.querySelector(".approval h2");
-    if (!group || !first || document.body.dataset.fixtureReview) return;
-    group.open = true;
-    const cards = group.querySelectorAll(".approval");
-    const print = [...document.querySelectorAll(".approval")].find(
-      (card) =>
-        card.querySelector("h2")?.textContent === "Print layout approval",
-    );
-    const conflict = document.querySelector(".approval-conflict");
-    if (
-      groups.length !== 1 ||
-      cards.length !== 2 ||
-      first.textContent !== "Switch public exports to TSV" ||
-      conflict?.closest(".approval")?.querySelector("input")?.checked !==
-        false ||
-      print?.querySelectorAll("input:disabled").length !== 1 ||
-      !document.querySelector("del")?.textContent?.includes("Keep CSV") ||
-      !document.querySelector("ins")?.textContent?.includes("Use TSV")
-    ) {
-      document.body.dataset.fixtureReview = "incorrect";
-      return;
-    }
-    document.body.dataset.fixtureReview = "ready";
-    if (new URL(location.href).searchParams.has("submit")) {
-      const checkbox = [...cards]
-        .find(
-          (card) =>
-            card.querySelector("h2")?.textContent ===
-            "Examples follow-up and archive decision",
-        )
-        ?.querySelector<HTMLInputElement>(".approval-check");
-      const printSubmit = print?.querySelector<HTMLButtonElement>(
-        ".approval-actions button",
-      );
-      checkbox?.click();
-      const alternate = [...document.querySelectorAll(".approval")].find(
-        (card) =>
-          card.querySelector("h2")?.textContent ===
-            "Examples follow-up and archive decision" &&
-          card.textContent?.includes("Archive format"),
-      );
-      alternate
-        ?.querySelector<HTMLButtonElement>(".approval-reject-one")
-        ?.click();
-      setTimeout(() => {
-        alternate
-          ?.querySelector<HTMLButtonElement>(".approval-actions button")
-          ?.click();
-        const wait = setInterval(() => {
-          if (alternate?.querySelector(".approval-check")) return;
-          clearInterval(wait);
-          printSubmit?.click();
-          document.body.dataset.fixtureReview = "sending-print";
-          const finished = setInterval(() => {
-            if (print?.querySelector(".approval-check")) return;
-            clearInterval(finished);
-            document.body.dataset.fixtureReview = "submitted";
-          }, 30);
-        }, 30);
-      }, 30);
-    }
-  };
-  new MutationObserver(observe).observe(document.getElementById("root")!, {
-    childList: true,
-    subtree: true,
-  });
-}
-
 async function inspect(
   reviewer: h.TestClient,
   origin: string,
   language: string,
-  submit = false,
+  path = "/approvals",
 ) {
   const setting = await reviewer.patch("/api/v1/me/settings", { language });
   assert.equal(setting.status, 200, setting.text);
@@ -276,7 +203,7 @@ async function inspect(
           `--user-data-dir=${profile}`,
           "--dump-dom",
           "--virtual-time-budget=8000",
-          `${origin}/approvals${submit ? "?submit" : ""}`,
+          `${origin}${path}`,
         ],
         { timeout: 30_000, maxBuffer: 2_000_000 },
       )
@@ -307,6 +234,14 @@ async function run() {
     await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
     const origin = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
     if (mode === "check-new") {
+      const proposalPage = await inspect(
+        reviewer,
+        origin,
+        "en",
+        `/a/${queue.mixed}`,
+      );
+      assert.match(proposalPage, /data-fixture-review="proposal"/);
+      console.log("Approval link proposal body and source passed.");
       for (const [language, label] of Object.entries({
         es: "Texto anterior",
         he: "טקסט קודם",
@@ -318,7 +253,7 @@ async function run() {
           reviewer,
           origin,
           language,
-          language === "en",
+          language === "en" ? "/approvals?submit" : "/approvals",
         );
         assert.match(page, new RegExp(`<html[^>]+lang="${language}"`));
         assert.match(page, new RegExp(label));

@@ -93,6 +93,11 @@ describe("review evidence", () => {
     const read = (approvalId: string) =>
       server.as(alice).get(`/api/v1/approvals/${approvalId}`);
     const plain = await read(ordinary.body.approval.id);
+    expect(plain.body.approval.items[0].proposal).toEqual({
+      body: "Use TSV",
+      refs: [`entry:${baseline.id}`],
+    });
+    expect(ordinary.body.approval.items[0]).not.toHaveProperty("proposal");
     expect(plain.body.approval.items[0]).not.toHaveProperty("conflict");
     expect(plain.body.approval.items[0]).not.toHaveProperty("revision");
     const marked = await read(evidence.body.approval.id);
@@ -134,7 +139,7 @@ describe("review evidence", () => {
   it("refuses a different workspace and withholds a restricted decision from an editor", async () => {
     const hidden = await approved("Private baseline", wsA, "core");
     const outside = await approved("Another workspace", wsB);
-    const id = await proposal();
+    const id = await proposal([`entry:${hidden.id}`]);
     const foreign = await ask([{ kind: "entry", id, revises: outside.id }]);
     expect(foreign.status).toBe(400);
     const request = await server.as(alice).post("/api/v1/approvals", {
@@ -149,6 +154,10 @@ describe("review evidence", () => {
       .get(`/api/v1/approvals/${request.body.approval.id}`);
     expect(response.status).toBe(200);
     expect(response.body.approval.items[0]).not.toHaveProperty("conflict");
+    expect(response.body.approval.items[0].proposal).toEqual({
+      body: "Use TSV",
+      refs: [],
+    });
     expect(response.body.approval.items[0]).not.toHaveProperty("revision");
     expect(response.text).not.toContain(hidden.id);
     expect(response.text).not.toContain("Private baseline");
@@ -177,4 +186,5 @@ it("seeds the same four requests for both review views", async () => {
     { id: queue.independent, changed: false },
     { id: queue.stale, changed: true },
   ]);
+  expect(items(queue.print)[1]).not.toHaveProperty("proposal");
 });

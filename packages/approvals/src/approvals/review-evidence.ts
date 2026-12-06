@@ -2,12 +2,18 @@ import type { DbOrTx } from "@sky-brain/db/client";
 import type { PinnedItem } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { findEntry, type EntryRow } from "@sky-brain/memory/entries-service";
+import { entryResponse } from "@sky-brain/memory/wire";
 import type { Actor } from "@sky-brain/shared/actor";
 import type { ApprovalItem } from "@sky-brain/shared/approvals";
 
 type Review = Pick<
   ApprovalItem,
-  "version_pin" | "operation" | "revision" | "conflict" | "review_incomplete"
+  | "version_pin"
+  | "operation"
+  | "proposal"
+  | "revision"
+  | "conflict"
+  | "review_incomplete"
 >;
 
 export async function pinApprovedDecision(
@@ -69,6 +75,12 @@ export async function reviewEvidence(
           ? "retype"
           : "approve",
   };
+  const proposalCurrent =
+    entry && item.pin === `${entry.trust}|v${entry.version}`;
+  if (entry && proposalCurrent) {
+    const { entry: visible } = await entryResponse(db, actor, entry, true);
+    review.proposal = { body: entry.body, refs: visible.refs };
+  }
   if (!entry || (!item.revises && !item.contradicts)) {
     return review;
   }
@@ -84,7 +96,7 @@ export async function reviewEvidence(
     entry.workspaceId,
     item.contradicts,
   );
-  if (base && item.pin.endsWith(`|v${entry.version}`)) {
+  if (base && proposalCurrent) {
     review.operation = "revise";
     review.revision = {
       previous: reviewText(base),
