@@ -13,6 +13,9 @@ import {
 
 let db: Db;
 let server: TestServer;
+let home: string;
+let shared: string;
+let privateBrain: string;
 const ann = { kind: "human" as const, user_id: "ann" };
 
 beforeAll(async () => {
@@ -25,6 +28,21 @@ beforeAll(async () => {
   const b = await seedWorkspace(db, {
     name: "B",
     members: [{ userId: "bob", role: "owner" }],
+  });
+  const c = await seedWorkspace(db, {
+    name: "Studio",
+    members: [
+      { userId: "bob", role: "owner" },
+      { userId: "ann", role: "viewer" },
+    ],
+  });
+  home = a.id;
+  shared = c.id;
+  privateBrain = b.id;
+  await seedProject(db, {
+    workspaceId: c.id,
+    slug: "studio",
+    name: "Studio project",
   });
   await seedProject(db, { workspaceId: a.id, slug: "garden", name: "Garden" });
   await seedProject(db, { workspaceId: b.id, slug: "secret", name: "Secret" });
@@ -55,5 +73,35 @@ describe("the book page", () => {
     expect(board.body.markdown).toMatch(/^# 5\. Layer: Board/);
     expect((await server.as(ann).get("/api/v1/book/nope")).status).toBe(404);
     expect((await server.anonymous.get("/api/v1/book")).status).toBe(401);
+  });
+
+  it("indexes chapter titles and content with the selected brain's Contents", async () => {
+    const request = (path: string, workspace: string) =>
+      server
+        .as(ann)
+        .request(path, { headers: { "x-sky-brain-workspace": workspace } });
+    const path = "/api/v1/book/search-index";
+    const [personal, studio] = await Promise.all([
+      request(path, home),
+      request(path, shared),
+    ]);
+    for (const response of [personal, studio]) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.body.chapters[1]).toMatchObject({
+        id: "start-here",
+        title: "Start here",
+        markdown: expect.stringContaining("Start here"),
+      });
+    }
+    const current = studio.body.chapters[0].markdown as string;
+    expect(current).toContain("Studio project");
+    expect(current).not.toContain("Garden");
+    expect(current).not.toContain("Secret");
+    expect(personal.body.chapters[0].markdown).toContain("Garden");
+    expect(personal.body.chapters[0].markdown).not.toContain("Studio project");
+    expect((await request("/api/v1/book", shared)).body.markdown).toBe(current);
+    expect((await request(path, privateBrain)).status).toBe(404);
+    expect((await server.anonymous.get(path)).status).toBe(401);
   });
 });

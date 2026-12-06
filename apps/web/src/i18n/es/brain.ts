@@ -165,4 +165,15 @@ export const brain: MessageCatalog<BrainKey> = {
   "book.description":
     "Cómo se enseña a tus agentes a usar tu cerebro: los mismos capítulos que leen ellos.",
   "book.chapters": "Capítulos",
+  "book.search": "Buscar en el libro",
+  "book.clearSearch": "Borrar búsqueda",
+  "book.results": "Resultados de búsqueda del libro",
+  "book.searchLoading": "Cargando capítulos…",
+  "book.searchFailed": "No se pudieron cargar los capítulos para la búsqueda.",
+  "book.searchRetry": "Reintentar",
+  "book.noMatches": "Ningún capítulo coincide con «{query}».",
+  "book.matchCount": {
+    one: "{count} capítulo encontrado",
+    other: "{count} capítulos encontrados",
+  },
 };

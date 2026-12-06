@@ -20,8 +20,12 @@ const BOOK_INDEX = Object.entries(BOOK_CHAPTERS).map(([id, text]) => ({
 
 export function bookRouter(core: Core): Router {
   const router = Router();
+  router.use((_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  });
   const answer = async (req: Request, id?: string) => {
-    if (id !== undefined && !(id in BOOK_CHAPTERS)) {
+    if (id !== undefined && !Object.hasOwn(BOOK_CHAPTERS, id)) {
       throw new HttpError(404, "not_found", "No such chapter.");
     }
     const actor = actorOf(req);
@@ -30,6 +34,22 @@ export function bookRouter(core: Core): Router {
   };
   router.get("/", async (req, res) => {
     res.json(await answer(req));
+  });
+  router.get("/search-index", async (req, res) => {
+    const actor = actorOf(req);
+    const run = runAs(core, actor);
+    const chapters = await Promise.all(
+      BOOK_INDEX.map(async (chapter) => ({
+        ...chapter,
+        markdown: await readBook(
+          core,
+          run,
+          actor,
+          chapter.id === "contents" ? undefined : chapter.id,
+        ),
+      })),
+    );
+    res.json({ chapters });
   });
   router.get("/:id", async (req, res) => {
     res.json(await answer(req, req.params.id));

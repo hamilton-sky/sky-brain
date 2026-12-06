@@ -189,4 +189,12 @@ export const brain: MessageCatalog<BrainKey> = {
   "book.description":
     "كيف يتعلّم وكلاؤك استخدام دماغك: الفصول نفسها التي يقرؤونها.",
   "book.chapters": "الفصول",
+  "book.search": "البحث في الكتاب",
+  "book.clearSearch": "مسح البحث",
+  "book.results": "نتائج البحث في الكتاب",
+  "book.searchLoading": "جارٍ تحميل الفصول…",
+  "book.searchFailed": "تعذّر تحميل الفصول للبحث.",
+  "book.searchRetry": "إعادة المحاولة",
+  "book.noMatches": "لا توجد فصول تطابق «{query}».",
+  "book.matchCount": "عدد الفصول المطابقة: {count}",
 };
