@@ -239,7 +239,7 @@ describe("mcp", () => {
 
     const { accessToken: sharedToken } = await signInAndGetToken(server, {
       account: editor,
-      chooseWorkspace: async () => ownerWs!.id,
+      chooseWorkspace: () => Promise.resolve(ownerWs!.id),
     });
     expect((await callWhoami(server, sharedToken)).workspaces).toEqual([
       {
