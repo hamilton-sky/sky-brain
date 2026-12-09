@@ -1352,3 +1352,21 @@ the wall) instead of 403 `identity_mismatch`, which stays only as a second check
 claim.
 **Keeps:** D30, D44 (identities narrow, never grant), D64 (the name "identity"), D75.
 
+
+### D81. Public privacy policy and docs pages, for the Claude connector directory
+
+**Date:** 2026-12-10. **Decided by:** shammai: asked how to list sky-brain in Claude's connector
+directory, then asked to prepare it.
+**Decision:**
+1. The server serves two public pages, `/privacy` and `/docs`, readable without signing in
+   (`apps/server/src/public-pages`). They use the auth pages' look and headers (`default-src
+   'self'`, no inline script or style) and name `PUBLIC_URL` (the production origin when unset).
+2. `/privacy` says what sky-brain keeps, why, which providers handle it (Vercel, Nanogres,
+   Perminister, Voyage AI, Resend, browser push), how long it stays, and the contact. A new
+   processor, a new kind of data or a change to deletion updates it in the same commit.
+3. `/docs` says how to connect Claude, Claude Code and Codex, and lists every MCP tool as read or
+   write; a test fails when a registered tool is missing from it.
+4. The support and privacy contact is the repository's GitHub issues until shammai names an
+   email. Account deletion is on request, within 30 days.
+5. The pages are English only for now; the app's other languages (D78) can follow.
+**Keeps:** D27, D28 (the look), D16 (Vercel).

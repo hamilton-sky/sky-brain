@@ -40,6 +40,7 @@ These come from the security review behind the plan. Do not weaken them.
 
 ```
 apps/server      API (/api/v1), MCP (/mcp), auth (/api/auth), serves the web build
+apps/server/src/public-pages  /privacy and /docs, public (D81)
 apps/web         React app
 packages/shared  entry types and zod schemas
 packages/db      Drizzle schema, client, migrations (packages/db/drizzle), createTestDb

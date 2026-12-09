@@ -11,6 +11,7 @@ import {
 } from "@sky-brain/kernel/actor/middleware";
 import type { Auth } from "./auth/auth.ts";
 import { mountAuth } from "./auth/routes.ts";
+import { mountPublicPages } from "./public-pages/routes.ts";
 import { sessionActorResolver } from "./auth/session-resolver.ts";
 import type { Db } from "@sky-brain/db/client";
 import { deviceFlowRouter } from "@sky-brain/board/devices/device-flow";
@@ -140,6 +141,10 @@ export function createApp(options: AppOptions): express.Express {
   app.get("/healthz", (_req, res) => {
     res.status(200).json({ ok: true });
   });
+
+  // The privacy policy and docs, public, before the web catch-all that would shadow them (D81).
+  // With no public URL set (tests, bare dev) they name the production origin.
+  mountPublicPages(app, publicBaseUrl ?? "https://www.sky-ai-brain.com");
 
   // Check order step 5: one limiter for every board write, per actor and device, on the app
   // clock; the board's routers and the MCP board tools share it.
