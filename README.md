@@ -122,6 +122,9 @@ This is what sky-brain is for once the memory steps land. Today only the board w
 
 Setup and the verified list: [docs/CONNECT.md](docs/CONNECT.md).
 
+Public pages: [docs](https://www.sky-ai-brain.com/docs) and
+[privacy policy](https://www.sky-ai-brain.com/privacy) (D81).
+
 ## Docs
 
 **The design:**

@@ -34,7 +34,7 @@ const pages: Record<string, Page> = {
 };
 
 /** Pages ship inside the bundle as strings (spec.md Decisions); an empty one is not built yet. */
-function sendPage(
+export function sendPage(
   res: express.Response,
   body: string,
   type: "html" | "text/javascript" | "text/css",

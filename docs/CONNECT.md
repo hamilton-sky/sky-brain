@@ -64,6 +64,9 @@ Perminister client and `PUBLIC_URL` both name it.
 
 ## 3. Connect the clients
 
+The public version of this section, for people and the Claude connector directory, is
+`https://www.sky-ai-brain.com/docs`; the privacy policy is `/privacy` (D81).
+
 ### claude.ai
 
 1. Settings → Connectors → Add custom connector.

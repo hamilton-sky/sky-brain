@@ -27,6 +27,18 @@
       "destination": "/api/index"
     },
     {
+      "source": "/privacy",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/docs",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/public-pages(/.*)?",
+      "destination": "/api/index"
+    },
+    {
       "source": "/sign-in",
       "destination": "/api/index"
     },
