@@ -356,6 +356,10 @@ handoff, pending approvals, changed decisions, agent performance and a fenced `t
 `agent_performance` (`GET /api/v1/insights/agents?days=`) counts each agent's claimed, done,
 failed, released, expired and redone tasks from task events, the person's approved / rejected /
 undecided proposals, approved lessons and failures per claim before and after the newest lesson.
+The web app shows a **Brain health** card above the Board (overall level, one chip per area, the
+headline of each area that is not ok) and a **Briefing** page (`/briefing`: first things, each
+area's findings with a link to the goal, approval or Keepers page, projects, the agents table).
+Both only read; finding and priority text is the server's, in English.
 
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
 identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.

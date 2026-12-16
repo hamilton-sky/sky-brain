@@ -39,6 +39,8 @@ import { DocPage } from "./docs/DocPage.tsx";
 import { BrainView } from "./brain/BrainView.tsx";
 import { LayerPage } from "./brain/LayerPage.tsx";
 import { BookPage } from "./book/BookPage.tsx";
+import { Briefing } from "./briefing/Briefing.tsx";
+import { HealthCard } from "./briefing/HealthCard.tsx";
 import { AboutPage } from "./brain/AboutPage.tsx";
 import { LANGUAGE_PERSISTENCE, LANGUAGES, useT } from "./i18n/index.ts";
 import { saveLanguage, useAccountLanguage } from "./i18n/accountLanguage.ts";
@@ -334,6 +336,14 @@ function Root() {
               canWrite={active?.role !== "viewer"}
             />
           </>
+        ) : route.page === "briefing" ? (
+          <>
+            <PageHeader
+              title={t("nav.briefing")}
+              description={t("page.briefing.description")}
+            />
+            <Briefing />
+          </>
         ) : page === "approvals" ? (
           <>
             <PageHeader
@@ -375,6 +385,7 @@ function Root() {
               title={t("nav.board")}
               description={t("page.board.description")}
             />
+            {route.page === "board" && !route.goal && <HealthCard />}
             <Projects
               me={signedIn}
               goal={route.page === "board" ? route.goal : undefined}

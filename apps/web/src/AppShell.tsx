@@ -18,6 +18,7 @@ import "./rail.css";
 
 export type Page =
   | "board"
+  | "briefing"
   | "approvals"
   | "agents"
   | "schedules"
@@ -38,6 +39,11 @@ const BOARD_ICON = (
     <rect x="2.5" y="3" width="4.5" height="14" rx="1.5" />
     <rect x="8.75" y="3" width="4.5" height="9" rx="1.5" />
     <rect x="15" y="3" width="2.5" height="11.5" rx="1.2" />
+  </svg>
+);
+const BRIEFING_ICON = (
+  <svg viewBox="0 0 20 20" aria-hidden="true" data-icon>
+    <path d="M2.5 10h3l2-4.5 3 9 2-4.5h5" />
   </svg>
 );
 const AGENTS_ICON = (
@@ -92,6 +98,7 @@ type PageLink = { id: Page; label: Key; icon: ReactNode };
 
 const PAGES: PageLink[] = [
   { id: "board", label: "nav.board", icon: BOARD_ICON },
+  { id: "briefing", label: "nav.briefing", icon: BRIEFING_ICON },
   { id: "approvals", label: "nav.approvals", icon: APPROVALS_ICON },
   { id: "agents", label: "nav.agents", icon: AGENTS_ICON },
   { id: "schedules", label: "nav.keepers", icon: SCHEDULES_ICON },

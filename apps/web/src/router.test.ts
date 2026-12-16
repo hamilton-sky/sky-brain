@@ -6,6 +6,8 @@ describe("routes", () => {
     const id = "0b9a6f3e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
     expect(parseRoute("/")).toEqual({ page: "board" });
     expect(parseRoute("/agents")).toEqual({ page: "agents" });
+    expect(parseRoute("/briefing")).toEqual({ page: "briefing" });
+    expect(routePath({ page: "briefing" })).toBe("/briefing");
     expect(parseRoute("/about")).toEqual({ page: "about" });
     expect(routePath({ page: "about" })).toBe("/about");
     expect(parseRoute("/settings")).toEqual({ page: "settings" });

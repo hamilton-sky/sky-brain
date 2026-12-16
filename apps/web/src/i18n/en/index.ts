@@ -7,6 +7,7 @@ import { brain } from "./brain.ts";
 import { common } from "./common.ts";
 import { docs } from "./docs.ts";
 import { guide } from "./guide.ts";
+import { insights } from "./insights.ts";
 import { keepers } from "./keepers.ts";
 import { memory } from "./memory.ts";
 import { settings } from "./settings.ts";
@@ -25,6 +26,7 @@ export const en = {
   ...guide,
   ...settings,
   ...memory,
+  ...insights,
 };
 
 export type Key = keyof typeof en;
@@ -40,3 +42,4 @@ export type BrainKey = keyof typeof brain;
 export type GuideKey = keyof typeof guide;
 export type SettingsKey = keyof typeof settings;
 export type MemoryKey = keyof typeof memory;
+export type InsightsKey = keyof typeof insights;
