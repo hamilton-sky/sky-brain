@@ -43,9 +43,17 @@ const layerRules = serverLayers.map((layer, i) => {
   };
 });
 
-// Package order (docs/PACKAGES.md): shared, db, kernel, memory, board, approvals. A package
+// Package order (docs/PACKAGES.md): shared, db, kernel, memory, board, approvals, insights. A package
 // imports only packages before it, and never apps/*.
-const packageOrder = ["shared", "db", "kernel", "memory", "board", "approvals"];
+const packageOrder = [
+  "shared",
+  "db",
+  "kernel",
+  "memory",
+  "board",
+  "approvals",
+  "insights",
+];
 const packageRules = packageOrder.map((pkg, i) => ({
   files: [`packages/${pkg}/src/**/*.ts`],
   rules: {

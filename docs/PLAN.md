@@ -321,6 +321,18 @@ through the same code as `POST /api/v1/keepers/:slug` (On its own approves the s
 finishes (D77). Every route answers 404 for a
 brain the caller's person is not a member of.
 
+**Health (D82).** `GET /api/v1/insights/health` (MCP `health`; read-only, any member, another brain
+404, `workspace_id` defaults to the connection's brain) returns `level` and five indicators
+(`agents`, `projects`, `approvals`, `memory`, `knowledge`), each `ok` / `warn` / `alert` with a
+headline and up to 8 findings (`code`, `level`, `text`, `refs`). It flags a heartbeat that never
+checked in or is over 12 hours old while a Keeper is on, Keeper jobs ready for 24 hours, failed
+and blocked tasks, goals with no task activity for 14 days, drafts waiting 3 days, new tasks
+waiting for approval, pending/expiring/expired approval requests, an Inbox backlog, old
+proposals, fading Inbox items, duplicate titles, agent claims without refs, old hypotheses and
+unanswered questions. Each area keeps its own visibility rules (D80 for projects). The code lives
+in `packages/insights`, the top package, which composes findings that board, memory and
+approvals compute.
+
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
 identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.
 People and agents see "identity" everywhere; the tables and columns keep the older name hat

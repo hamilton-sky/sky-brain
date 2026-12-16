@@ -1374,3 +1374,29 @@ schedules, propose changes, and keep the heartbeat running" (no Keeper job ran f
    audit). A no marks the proposal rejected; an expired request applies nothing.
 5. `POST /api/v1/keepers/:slug` stays people only; agents still cannot approve (hard rule 3).
 **Keeps:** D31 (approval requests), D65 (modes and schedules), D77 (the Keepers page).
+
+### D82. One health report says what needs the person's attention
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing". Asking the brain what to improve found one memory entry, while the Board held 35 goals
+and a Keeper heartbeat that had been silent for two weeks; nothing surfaced the stop.
+**Decision:**
+1. A new top package, `packages/insights`, above approvals, holds read models across the brain's
+   parts (health, then resume and the briefing). Each part computes its own findings with its own
+   visibility rules (board: projects the caller sees, D80; memory: the entry scope and agents'
+   trust filter; approvals: `listPending` / `listRecent`), and insights only composes them.
+2. `GET /api/v1/insights/health` and MCP `health` (read-only, any member; another brain is 404)
+   return five indicators, each `ok`, `warn` or `alert` with a headline and findings
+   (`code`, `level`, `text`, `refs` such as `goal:<id>`):
+   - agents: the heartbeat never checked in or is older than 12 hours while a Keeper is on
+     (alert); ready Keeper jobs unclaimed for 24 hours (alert); jobs waiting for the person (warn).
+   - projects: failed or blocked tasks of the last 7 days; approved goals with work left and no
+     task touched for 14 days (abandoned); drafts older than 3 days; new tasks waiting for approval.
+   - approvals: pending, expiring within 15 minutes, expired unanswered this week.
+   - memory: more than 20 proposed Inbox items; proposals undecided for 7 days; Inbox items
+     fading within 2 days; entries with the same title (kept copies count once, D76); agent facts
+     or decisions with no refs; approved hypotheses unchanged for 30 days.
+   - knowledge: entries with topic `question` that no `answer` entry refs.
+3. Thresholds live in `HEALTH_LIMITS` (`packages/shared/src/health.ts`). The report only reads;
+   a finding is for the person to act on (hard rule 1).
+**Keeps:** D65/D68 (heartbeat), D76 (copies count once), D80 (identity wall).

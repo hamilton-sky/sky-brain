@@ -83,6 +83,12 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "nothing changes until the person approves: call request_approval with kind keeper_change and send them the link. Never say the change is made before approval_status says approved.",
   },
+  health: {
+    useWhen:
+      "the person asks what needs attention, whether the Keepers are running, or before you plan work: it flags stopped agents, blocked or abandoned work, waiting approvals and memory problems.",
+    pitfalls:
+      "it only reads and reports; a finding is for the person to act on. Pass the refs on (goal:, task:, entry:, approval:) rather than retyping titles.",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:

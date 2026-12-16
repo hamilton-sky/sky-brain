@@ -36,6 +36,7 @@ import { goalsRouter } from "@sky-brain/board/tasks/goals-router";
 import { tasksRouter } from "@sky-brain/board/tasks/tasks-router";
 import { subscribeKeepers } from "@sky-brain/board/keepers/keeper-events";
 import { keepersRouter } from "@sky-brain/board/keepers/keepers-router";
+import { insightsRouter } from "@sky-brain/insights/insights-router";
 import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   invitesRouter,
@@ -235,6 +236,7 @@ export function createApp(options: AppOptions): express.Express {
     "/api/v1/keepers",
     keepersRouter({ db, now, limiter: boardLimiter, events }),
   );
+  app.use("/api/v1/insights", insightsRouter({ db, now }));
   const semantic = options.semantic ? { semantic: options.semantic } : {};
   app.use(
     "/api/v1/tasks",
