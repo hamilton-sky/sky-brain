@@ -10,7 +10,7 @@ import {
   type KeeperSlug,
   type Schedule,
 } from "@sky-brain/shared/keeper-schedule";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { keeperHeartbeats, keeperSettings } from "@sky-brain/db/schema";
 
@@ -52,6 +52,20 @@ export async function keeperState(
   return (await keeperStates(db, workspaceId)).find(
     (s) => s.keeper === keeper,
   )!;
+}
+
+/**
+ * Holds one Keeper of one brain until the transaction ends (D81), so a change on the Schedules
+ * page and a yes to a proposal for the same Keeper can't interleave. Taking it twice is fine.
+ */
+export async function lockKeeper(
+  tx: DbOrTx,
+  workspaceId: string,
+  keeper: KeeperSlug,
+): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`keeper:${workspaceId}:${keeper}`}))`,
+  );
 }
 
 /** Writes a Keeper's row (made from its defaults the first time). People only: the caller checks. */

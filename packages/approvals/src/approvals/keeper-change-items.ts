@@ -13,7 +13,12 @@ import {
   keeperProposalPin,
   keeperProposalText,
 } from "@sky-brain/board/keepers/keeper-proposals";
-import { keeperState } from "@sky-brain/board/keepers/keeper-settings";
+import {
+  keeperState,
+  lockKeeper,
+} from "@sky-brain/board/keepers/keeper-settings";
+import { keeperProposals } from "@sky-brain/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
 import type { KeeperSlug } from "@sky-brain/shared/keeper-schedule";
 
 /** A proposal still waiting, in a brain the caller may see; 404 or 409 otherwise. */
@@ -21,7 +26,12 @@ export async function resolveKeeperItem(
   db: DbOrTx,
   actor: Actor,
   id: string,
-): Promise<{ workspaceId: string; role: Role; item: PinnedItem }> {
+): Promise<{
+  workspaceId: string;
+  role: Role;
+  keeper: KeeperSlug;
+  item: PinnedItem;
+}> {
   const { proposal, role } = await findKeeperProposal(db, actor, id);
   if (proposal.status !== "proposed") {
     throw new HttpError(
@@ -39,6 +49,7 @@ export async function resolveKeeperItem(
   return {
     workspaceId: proposal.workspaceId,
     role,
+    keeper: proposal.keeper as KeeperSlug,
     item: {
       kind: "keeper_change",
       id,
@@ -80,4 +91,28 @@ export async function applyKeeperItem(
 ): Promise<PinnedItem> {
   await decideKeeperProposal(tx, actor, item.id, action === "approve", now);
   return { ...item, outcome: action === "approve" ? "approved" : "rejected" };
+}
+
+/**
+ * Locks the Keepers that the request's Keeper changes touch, in one order, before any pin is
+ * checked: the pin and the change then see the same settings, whatever the Schedules page does.
+ */
+export async function lockKeeperItems(
+  tx: DbOrTx,
+  workspaceId: string,
+  items: PinnedItem[],
+): Promise<void> {
+  const ids = items.filter((i) => i.kind === "keeper_change").map((i) => i.id);
+  if (ids.length === 0) return;
+  const rows = await tx
+    .select({ keeper: keeperProposals.keeper })
+    .from(keeperProposals)
+    .where(
+      and(
+        eq(keeperProposals.workspaceId, workspaceId),
+        inArray(keeperProposals.id, ids),
+      ),
+    );
+  const keepers = [...new Set(rows.map((r) => r.keeper as KeeperSlug))].sort();
+  for (const keeper of keepers) await lockKeeper(tx, workspaceId, keeper);
 }

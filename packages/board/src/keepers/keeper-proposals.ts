@@ -21,6 +21,7 @@ import { KEEPER_NAMES } from "./keeper-catalog.ts";
 import { turnOnKeeper } from "./keeper-jobs.ts";
 import {
   keeperState,
+  lockKeeper,
   saveKeeper,
   type KeeperState,
 } from "./keeper-settings.ts";
@@ -49,6 +50,7 @@ export async function applyKeeperChange(
   change: KeeperSettingsUpdate,
   now: Date,
 ): Promise<void> {
+  await lockKeeper(tx, workspaceId, keeper);
   await saveKeeper(tx, workspaceId, keeper, change, actor.user_id, now);
   if (change.mode === "auto") {
     await turnOnKeeper(tx, actor, workspaceId, keeper, now);

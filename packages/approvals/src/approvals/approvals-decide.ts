@@ -44,7 +44,7 @@ import {
 } from "./approvals-service.ts";
 
 import { pinOf } from "./approval-pins.ts";
-import { applyKeeperItem } from "./keeper-change-items.ts";
+import { applyKeeperItem, lockKeeperItems } from "./keeper-change-items.ts";
 import { reviewPinsCurrent } from "./review-evidence.ts";
 
 type Outcome = { row: ApprovalRow } | { refused: HttpError };
@@ -298,6 +298,11 @@ export async function decideApproval(
     if (to === "approved") {
       const plan = planOf(row, body);
       await lockReviewEntries(tx, row.workspaceId, plan);
+      await lockKeeperItems(
+        tx,
+        row.workspaceId,
+        plan.filter((p) => p.action !== "skip").map((p) => p.item),
+      );
       for (const p of plan) {
         if (p.action === "skip") continue;
         if (

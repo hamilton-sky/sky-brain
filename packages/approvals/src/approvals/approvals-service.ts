@@ -91,9 +91,21 @@ async function resolveItems(
   now: Date,
 ): Promise<{ workspaceId: string; role: Role; pinned: PinnedItem[] }> {
   const found: { workspaceId: string; role: Role; item: PinnedItem }[] = [];
+  const keepers = new Set<string>();
   for (const ref of body.items) {
     if (ref.kind === "keeper_change") {
-      found.push(await resolveKeeperItem(db, actor, ref.id));
+      const k = await resolveKeeperItem(db, actor, ref.id);
+      // Two changes to one Keeper in one request would both apply, the last one winning.
+      if (keepers.has(k.keeper)) {
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Ask about one change per Keeper in a request.",
+          { field: `item:${ref.id}` },
+        );
+      }
+      keepers.add(k.keeper);
+      found.push(k);
       continue;
     }
     if (ref.kind === "goal") {

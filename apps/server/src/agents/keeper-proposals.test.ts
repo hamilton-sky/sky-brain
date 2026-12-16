@@ -197,6 +197,52 @@ describe("proposing a Keeper change (D81)", () => {
       .post(`/api/v1/keepers/secretary?workspace_id=${wsA}`, { paused: false });
   });
 
+  it("refuses two changes to one Keeper in one request", async () => {
+    const first = await propose({ mode: "off" });
+    const second = await propose({ paused: true });
+    clock = new Date(clock.getTime() + 2 * 3_600_000);
+    const res = await server.as(aliceAgent).post("/api/v1/approvals", {
+      items: [
+        { kind: "keeper_change", id: first.proposal.id },
+        { kind: "keeper_change", id: second.proposal.id },
+      ],
+      reason: "Two Secretary changes",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.field).toBe(`item:${second.proposal.id}`);
+    // Different Keepers may share one request.
+    const coach = await propose({ mode: "off" }, aliceAgent, wsA, "coach");
+    clock = new Date(clock.getTime() + 2 * 3_600_000);
+    const both = await server.as(aliceAgent).post("/api/v1/approvals", {
+      items: [
+        { kind: "keeper_change", id: first.proposal.id },
+        { kind: "keeper_change", id: coach.proposal.id },
+      ],
+      reason: "Secretary and Coach off",
+    });
+    expect(both.status).toBe(201);
+    const coachWas = await keeperState(db, wsA, "coach");
+    const done = await server
+      .as(alice)
+      .post(`/api/v1/approvals/${both.body.approval.id}/approve`, {
+        items: [
+          { id: first.proposal.id, action: "approve" },
+          { id: coach.proposal.id, action: "approve" },
+        ],
+      });
+    expect(done.status).toBe(200);
+    expect((await secretary()).mode).toBe("off");
+    expect((await keeperState(db, wsA, "coach")).mode).toBe("off");
+    for (const [slug, mode] of [
+      ["secretary", "ask"],
+      ["coach", coachWas.mode],
+    ] as const) {
+      await server
+        .as(alice)
+        .post(`/api/v1/keepers/${slug}?workspace_id=${wsA}`, { mode });
+    }
+  });
+
   it("refuses a change that changes nothing, a viewer and another brain", async () => {
     await expect(propose({ mode: "ask" })).rejects.toMatchObject({
       status: 409,
