@@ -8,8 +8,9 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
 
 ## How to ask
 
-1. Make the thing first: a draft goal (`propose_goal`) or a proposed entry (`capture`).
-2. `request_approval { items: [{ kind: "goal" | "entry", id, save_to?, memory_type?, archive? }], reason }`.
+1. Make the thing first: a draft goal (`propose_goal`), a proposed entry (`capture`) or a Keeper
+   change (`propose_keeper_change`).
+2. `request_approval { items: [{ kind: "goal" | "entry" | "keeper_change", id, save_to?, memory_type?, archive? }], reason }`.
    Up to 20 items in one request. `reason` is one line: why these should be approved. For an
    entry, `save_to` is a memory_id you suggest keeping it in (a part of Long-term memory, or
    Self-memory for a fact about the person) and `memory_type` the type you suggest; the person
@@ -18,7 +19,10 @@ person's answer. The person answers on sky-brain's own page, signed in, where yo
    part than the one it is in (D70: a yes keeps the person's own copy there, as Save to does).
    A no leaves it as it was, still approved. A goal is asked about as a draft (a yes approves
    it), or, with `archive: true`, as a done goal still on the Board (D73: a yes archives it, a
-   no leaves it there). Only a goal whose tasks are all done can be asked to archive.
+   no leaves it there). Only a goal whose tasks are all done can be asked to archive. A
+   `keeper_change` (D81) shows the Keeper's settings now and as proposed: a yes applies it as the
+   Schedules page would, a no leaves the Keeper as it is, and a change made on that page before
+   the person answers means nothing is applied (ask again).
 3. Send the person the **link** from the reply (`approval.url`, also in `next_step`) **in the
    same reply where you asked**, and ask them to open it. Say what they will see and that it
    expires in 60 minutes. A request the person never sees is never approved.
@@ -62,7 +66,7 @@ requests. Batch items into one request instead of asking one by one.
 
 ## Tools in this chapter (generated)
 
-- **request_approval** · writes · `items[]` (1 to 20, `{kind: goal | entry, id}`), `reason` (one
+- **request_approval** · writes · `items[]` (1 to 20, `{kind: goal | entry | keeper_change, id}`), `reason` (one
   line) → the request with `id`, `status: pending` and `approval.url`.
 - **approval_status** · read-only · `id` → the request and its status.
 - **ack_approval_notice** · writes · `request_id` → acknowledges the notice in its original

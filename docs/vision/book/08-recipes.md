@@ -112,6 +112,20 @@ The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 
 2. For each job in `ready`: `claim_task { task_id }`, follow `keeper-jobs` step 3 and 4.
 3. Nothing ready: stop. `waiting_for_you` jobs wait for the person on the Schedules page.
 
+## change-keeper-schedule: ask the person to change when a Keeper runs (D81)
+Only the person changes a Keeper. You read its settings and propose; their yes applies it.
+1. `list_keeper_schedules {}`: each Keeper's `mode` (ask: Ask me, auto: On its own, off),
+   `schedule_text`, `paused`, `last_run_at`, `next_run_at`, and the brain's `time_zone`.
+2. `propose_keeper_change { keeper, mode?, schedule?, paused? }` with only what should change. A
+   schedule is all four fields: `{ kind: "none" | "hourly" | "daily" | "weekly", every_hours,
+   at: "HH:MM", days }`, in the brain's time zone (days 0 is Sunday).
+3. `request_approval { items: [{ kind: "keeper_change", id }], reason }`, and in the same reply
+   send the person the link and the proposal's `title` (now → proposed). It expires in 60 minutes.
+4. Say it is changed only after `approval_status { id }` reads `approved`; then
+   `list_keeper_schedules` shows the new settings.
+Pitfall: never say the Keeper is changed before the person's yes. If they change it on the
+Schedules page first, the request is superseded: propose again from the new settings.
+
 ## triage-inbox: the Secretary goes through the Inbox
 1. `role { slug: "secretary" }` (if the person has that role)
 2. `search { layer: "short" }` with no `q`: the newest Inbox items

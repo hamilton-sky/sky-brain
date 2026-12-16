@@ -1352,3 +1352,25 @@ the wall) instead of 403 `identity_mismatch`, which stays only as a second check
 claim.
 **Keeps:** D30, D44 (identities narrow, never grant), D64 (the name "identity"), D75.
 
+
+### D81. Agents read Keeper schedules and propose changes; only the person's yes applies one
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Let agents read Keeper
+schedules, propose changes, and keep the heartbeat running" (no Keeper job ran from Dec 2 to Dec
+16, and agents could not see or change the Schedules page).
+**Decision:**
+1. MCP `list_keeper_schedules` (read-only, any member) returns the Schedules page's view: each
+   Keeper's mode, schedule, paused, last and next run, waiting jobs, the time zone and the last
+   heartbeat. Another brain is 404.
+2. MCP `propose_keeper_change` (writers of the brain, agents included) stores a
+   `keeper_proposals` row with only the settings to change and changes nothing. A change that
+   would change nothing is 409.
+3. A proposal is asked about with a new approval item kind, `keeper_change`, through
+   `request_approval` like every other proposal. It is pinned to the proposal's status and the
+   Keeper's mode, schedule and paused at that moment, so a change on the Schedules page before
+   the answer supersedes the request. The item's title reads now → proposed.
+4. The person's yes applies it in the approval's transaction through the Schedules page's own
+   code (`applyKeeperChange`: save, On its own approves the standing goal, `keeper.settings`
+   audit). A no marks the proposal rejected; an expired request applies nothing.
+5. `POST /api/v1/keepers/:slug` stays people only; agents still cannot approve (hard rule 3).
+**Keeps:** D31 (approval requests), D65 (modes and schedules), D77 (the Keepers page).

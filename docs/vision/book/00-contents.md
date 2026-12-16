@@ -37,7 +37,7 @@ procedural), and Keepers and identity Workers look after them (`brain-model`).
 | `about-me` | Self-memory: who the person is | You act for the person | search (core), context |
 | `notebooks` | Long-term memory: what lasts | You need a fact or a past decision | list_memories, search, get |
 | `inbox` | Inbox: what is new | You want to save something, or see what came in | capture, search, comment |
-| `board` | Board: what is being done | You plan or do work | list_projects, create_project, rename_project, list_goals, get_goal, propose_goal, add_tasks, attach_document, next_task, claim_task, renew_task, release_task, report_task |
+| `board` | Board: what is being done | You plan or do work | list_projects, create_project, rename_project, list_goals, get_goal, propose_goal, add_tasks, attach_document, next_task, claim_task, renew_task, release_task, report_task, list_keeper_schedules, propose_keeper_change |
 | **Using the brain** | | | |
 | `across` | Across the brain | You need all layers together | context, search |
 | `approval` | Approval | You need the person to approve something | request_approval, approval_status, ack_approval_notice, list_approvals |
