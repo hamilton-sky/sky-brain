@@ -30,6 +30,7 @@ import {
   setTrustInTx,
 } from "@sky-brain/memory/entries-service";
 import { reviseInTx } from "@sky-brain/memory/revise";
+import { recordApprovedRelation } from "@sky-brain/memory/relations/relations";
 import {
   approveGoal,
   cancelGoal,
@@ -243,11 +244,45 @@ async function apply(
   }
   await setTrustInTx(tx, actor, item.id, "approved");
   await retype(tx, actor, item.id, p, now);
+  // D84: the decision this one revises or contradicts is now part of its history.
+  await recordEvidence(tx, actor, item, now);
   const savedAs =
     p.saveTo === undefined
       ? undefined
       : await keepIn(tx, actor, item.id, p.saveTo, now);
   return kept(item, savedAs);
+}
+
+async function recordEvidence(
+  tx: DbOrTx,
+  actor: Human,
+  item: PinnedItem,
+  now: Date,
+): Promise<void> {
+  if (!item.revises && !item.contradicts) return;
+  const { entry } = await findEntry(tx, actor, item.id);
+  if (item.revises) {
+    await recordApprovedRelation(
+      tx,
+      actor,
+      entry.workspaceId,
+      item.id,
+      "replaces",
+      item.revises.id,
+      now,
+    );
+  }
+  if (item.contradicts) {
+    await recordApprovedRelation(
+      tx,
+      actor,
+      entry.workspaceId,
+      item.id,
+      "contradicts",
+      item.contradicts.id,
+      now,
+    );
+  }
 }
 
 const kept = (item: PinnedItem, savedAs: string | undefined): PinnedItem => ({

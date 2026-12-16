@@ -6,7 +6,17 @@ import {
   HandoffRequestSchema,
   ResumeQuerySchema,
 } from "@sky-brain/shared/handoffs";
+import {
+  DecisionsQuerySchema,
+  RelateRequestSchema,
+  RelationDecideSchema,
+} from "@sky-brain/shared/relations";
+import { IdSchema } from "@sky-brain/shared/scope";
 import express, { type Router } from "express";
+import { requirePerson } from "@sky-brain/kernel/actor/require-human";
+import { validate } from "@sky-brain/kernel/http/validate";
+import { decisionsView } from "@sky-brain/memory/relations/decisions";
+import { decideRelation, relate } from "@sky-brain/memory/relations/relations";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import type { Db } from "@sky-brain/db/client";
 import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
@@ -53,6 +63,29 @@ export function insightsRouter(options: InsightsRouterOptions): Router {
       .status(201)
       .json(await leaveHandoff(db, callContextOf(req), body, now()));
   });
+
+  router.get("/decisions", async (req, res) => {
+    const q = parseRequest(DecisionsQuerySchema, req.query);
+    res.json(await decisionsView(db, callContextOf(req), q, now()));
+  });
+
+  router.post("/relations", limit, async (req, res) => {
+    const body = parseRequest(RelateRequestSchema, req.body ?? {});
+    res.status(201).json(await relate(db, callContextOf(req), body, now()));
+  });
+
+  router.post(
+    "/relations/:id/decide",
+    requirePerson("approve"),
+    limit,
+    async (req, res) => {
+      const id = validate(IdSchema, req.params.id);
+      const body = parseRequest(RelationDecideSchema, req.body ?? {});
+      res.json(
+        await decideRelation(db, callContextOf(req), id, body.decision, now()),
+      );
+    },
+  );
 
   return router;
 }

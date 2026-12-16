@@ -1428,3 +1428,28 @@ same conversation").
    recipes `resume-work`, `handoff` and `check-health`. `POST /api/v1/insights/handoffs` mirrors
    the tool.
 **Keeps:** D45 (everyday actions), D80 (identity wall), the context packet's fence.
+
+### D84. Decisions carry their history: replaces, contradicts, depends on, confirmed by, valid until
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing" ("understand which decisions are current, replaced or contradictory").
+**Decision:**
+1. A new table `entry_relations` (memory owns it; migration 0032) links an entry to another:
+   `replaces`, `contradicts`, `depends_on`, `confirmed_by`, or to a date: `valid_until`. Each has a
+   one-line `reason` and a status. Entries stay append-only; a relation never edits one.
+2. A person's relation is approved at once. An agent's (MCP `relate`, `POST
+   /api/v1/insights/relations`) is `proposed` until a person approves or rejects it (`POST
+   /api/v1/insights/relations/:id/decide`, people only, hard rule 3). Writers only (viewers 403);
+   both entries must be readable by the caller and in one brain (else 404). One live relation per
+   pair and kind (409).
+3. When the person approves a proposed decision whose approval item names `revises` or
+   `contradicts` (D-trusted handoffs review evidence), the relation is recorded in the same
+   transaction, so the history needs no second step.
+4. MCP `decisions` (`GET /api/v1/insights/decisions`, `q?`) returns each decision's state: `current`,
+   `replaced` (by which, and why), `contradicted` (an approved contradiction that no replacement
+   settles), `expired` (past `valid_until`) or `proposed`, with `depends_on`, `confirmed_by` and the
+   relations waiting for the person. Only approved relations between approved entries change a
+   state; a related entry the caller cannot read is left out (D80).
+5. The health report's memory area adds contradicted decisions, expired decisions and agent
+   relations waiting (D82).
+**Keeps:** D31 (only people decide), the append-only entries.

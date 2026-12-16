@@ -17,6 +17,7 @@ import {
   knowledgeFindings,
   memoryFindings,
 } from "@sky-brain/memory/memory-health";
+import { decisionFindings } from "@sky-brain/memory/relations/decisions";
 import {
   agentFindings,
   projectFindings,
@@ -96,22 +97,24 @@ export async function healthReport(
 ): Promise<HealthReport> {
   const ws = await brainFor(db, ctx, workspaceId);
   const projects = await visibleProjects(db, ctx, ws);
-  const [agents, work, approvals, memory, knowledge] = await Promise.all([
-    agentFindings(db, ctx, ws, projects.keepersId, now),
-    projectFindings(
-      db,
-      projects.work.map((p) => p.id),
-      now,
-    ),
-    approvalFindings(db, ctx, ws, now),
-    memoryFindings(db, ctx.actor, ws, now),
-    knowledgeFindings(db, ctx.actor, ws, now),
-  ]);
+  const [agents, work, approvals, memory, decisions, knowledge] =
+    await Promise.all([
+      agentFindings(db, ctx, ws, projects.keepersId, now),
+      projectFindings(
+        db,
+        projects.work.map((p) => p.id),
+        now,
+      ),
+      approvalFindings(db, ctx, ws, now),
+      memoryFindings(db, ctx.actor, ws, now),
+      decisionFindings(db, ctx.actor, ws, now),
+      knowledgeFindings(db, ctx.actor, ws, now),
+    ]);
   const indicators = [
     indicatorOf("agents", agents, "Keepers and heartbeat running"),
     indicatorOf("projects", work, "No blocked or abandoned work"),
     indicatorOf("approvals", approvals, "Nothing waiting for you"),
-    indicatorOf("memory", memory, "Memory in order"),
+    indicatorOf("memory", [...memory, ...decisions], "Memory in order"),
     indicatorOf("knowledge", knowledge, "No open questions"),
   ];
   return {

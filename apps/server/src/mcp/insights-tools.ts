@@ -7,7 +7,13 @@ import {
   HandoffRequestSchema,
   ResumeQuerySchema,
 } from "@sky-brain/shared/handoffs";
+import {
+  DecisionsQuerySchema,
+  RelateRequestSchema,
+} from "@sky-brain/shared/relations";
 import { z } from "zod";
+import { decisionsView } from "@sky-brain/memory/relations/decisions";
+import { relate } from "@sky-brain/memory/relations/relations";
 import { parseRequest } from "@sky-brain/kernel/http/request-checks";
 import { leaveHandoff } from "@sky-brain/board/handoffs/handoffs";
 import { healthReport } from "@sky-brain/insights/health/health";
@@ -101,6 +107,76 @@ export function registerInsightsTools(
               parseRequest(HandoffRequestSchema, args),
               now(),
             ),
+          { write: true },
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "decisions",
+    {
+      title: "What we currently believe",
+      description:
+        "The person's decisions with their state: current, replaced (and by what, with the " +
+        "reason), contradicted (by what), expired (past valid until) or proposed, plus what " +
+        "each depends on or is confirmed by, and relations agents proposed that wait for the " +
+        "person. q narrows by words and meaning; without it, the newest decisions.",
+      inputSchema: z.object({
+        workspace_id: DecisionsQuerySchema.shape.workspace_id,
+        q: DecisionsQuerySchema.shape.q,
+        limit: z.number().int().min(1).max(50).optional(),
+        ...identityArgs,
+      }),
+      annotations: READ,
+    },
+    async ({ identity, hat, ...args }) =>
+      toToolResult(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) =>
+          decisionsView(
+            db,
+            ctx,
+            parseRequest(DecisionsQuerySchema, args),
+            now(),
+          ),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "relate",
+    {
+      title: "Relate two entries",
+      description:
+        "Records how an entry relates to another over time: replaces, contradicts, depends_on, " +
+        "confirmed_by (target_id), or valid_until (until, an ISO date). reason says why in one " +
+        "line. Yours is proposed until the person approves it on sky-brain; a decision you " +
+        "capture that revises or contradicts an approved one is better asked with " +
+        "request_approval { revises | contradicts }, which records the relation on their yes.",
+      inputSchema: z.object({
+        entry_id: z.string(),
+        relation: z.enum([
+          "replaces",
+          "contradicts",
+          "depends_on",
+          "confirmed_by",
+          "valid_until",
+        ]),
+        target_id: z.string().optional(),
+        until: z.string().optional(),
+        reason: z.string().optional(),
+        ...identityArgs,
+      }),
+      annotations: WRITE,
+    },
+    async ({ identity, hat, ...args }) =>
+      toToolResult(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )(
+          (ctx) =>
+            relate(db, ctx, parseRequest(RelateRequestSchema, args), now()),
           { write: true },
         ),
       ),

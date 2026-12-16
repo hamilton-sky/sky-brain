@@ -101,6 +101,18 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "it does not end a claim (report or release your task) and does not keep a decision (capture it). next must be one concrete step.",
   },
+  decisions: {
+    useWhen:
+      "the person asks what we currently believe, why we changed our minds, or which decisions may be outdated or in conflict.",
+    pitfalls:
+      "only approved relations between approved decisions change a state; proposed ones are listed apart. Cite entry ids.",
+  },
+  relate: {
+    useWhen:
+      "you find that one entry replaces, contradicts, depends on or confirms another, or holds only until a date.",
+    pitfalls:
+      "it is proposed until the person approves it; never say it holds before then. Never relate an entry to itself.",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:

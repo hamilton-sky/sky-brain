@@ -149,3 +149,5 @@ export * from "./settings-schema.ts";
 export * from "./mcp-connection-schema.ts";
 // Where a session stopped, for the next one to resume (D83).
 export * from "./handoffs-schema.ts";
+// How entries relate over time: replaces, contradicts... (D84).
+export * from "./relations-schema.ts";

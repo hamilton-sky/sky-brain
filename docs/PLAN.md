@@ -342,6 +342,14 @@ in-progress, failed and ready tasks, what waits for the person, recent decisions
 findings that touch it, `next_action`, `evidence` and a fenced `text` briefing. Another brain or
 a project behind the identity wall is 404.
 
+**Decision history (D84).** `entry_relations` links entries: `replaces`, `contradicts`,
+`depends_on`, `confirmed_by` (to another entry) or `valid_until` (to a date), with a `reason`. MCP
+`relate` (`POST /api/v1/insights/relations`; writers) stores a person's relation approved and an
+agent's proposed; `POST /api/v1/insights/relations/:id/decide` (`approve` | `reject`, people only)
+decides it. Approving an approval item with `revises` / `contradicts` records that relation. MCP
+`decisions` (`GET /api/v1/insights/decisions?q=`) returns each decision's state (`current`,
+`replaced`, `contradicted`, `expired`, `proposed`) and why.
+
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
 identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.
 People and agents see "identity" everywhere; the tables and columns keep the older name hat

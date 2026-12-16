@@ -77,9 +77,19 @@ record made at the end.
 4. Answer, citing the entry and its status
 
 ## save-decision: keep a decision the person just made
-1. `search { q: "<topic>", kind: "decision" }` for an older one
+1. `decisions { q: "<topic>" }` for an older one and its state
 2. `capture { kind: "decision", ..., refs: [<older id>] }`
-3. `request_approval { items: [{ kind: "entry", id }] }` if the person wants it kept now
+3. `request_approval { items: [{ kind: "entry", id, revises: <older id> }] }` when it changes the
+   older decision (`contradicts` when both cannot hold): the person's yes records that the new one
+   replaces it (D84)
+
+## what-we-believe: current decisions and why they changed (D84)
+1. `decisions { q: "<topic>" }`: each decision is current, replaced (by which, and why),
+   contradicted, expired or proposed
+2. Answer with the current ones; for "why did we change", quote the replacing decision's reason
+3. A link you notice (one decision depends on or confirms another, or holds only until a date):
+   `relate { entry_id, relation, target_id | until, reason }`. It is proposed until the person
+   approves it; say so
 
 ## plan-goal: turn a request into a goal with tasks
 1. `list_projects`, then `list_goals { project_id }` to avoid a duplicate

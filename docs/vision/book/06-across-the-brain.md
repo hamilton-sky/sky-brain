@@ -40,6 +40,11 @@ search only for what it does not cover.
   recent_decisions, health, next_action, evidence, text }` (D83).
 - **handoff** · writes · `project_id`, `summary`, `next`; `goal_id?`, `done?`, `in_progress?`,
   `blocked?`, `decisions?`, `refs?`, `branch?` → the handoff. Writers only; no approval (D83).
+- **decisions** · read-only · `q?`, `limit?`, `workspace_id?` → each decision's `state` (current,
+  replaced, contradicted, expired, proposed), `because`, `depends_on`, `confirmed_by`,
+  `proposed_relations` (D84).
+- **relate** · writes · `entry_id`, `relation` (replaces, contradicts, depends_on, confirmed_by,
+  valid_until), `target_id` or `until`, `reason?` → the relation; yours is proposed (D84).
 - **health** · read-only · `workspace_id?` → `{ level, indicators: [{ area, level, headline,
   findings }] }` for agents, projects, approvals, memory and knowledge (D82).
 
