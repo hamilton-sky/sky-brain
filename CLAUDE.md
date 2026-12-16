@@ -55,7 +55,7 @@ vercel.json      Vercel project (build, function, rewrites)
 
 ## Commands
 
-Node 22 (`>=22.12`) and pnpm 10 (`packageManager` in `package.json`).
+Node 26 (`26.x`) and pnpm 10 (`packageManager` in `package.json`).
 
 ```
 pnpm install --frozen-lockfile   install exactly what pnpm-lock.yaml pins
