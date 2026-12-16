@@ -1,6 +1,7 @@
 // Keeper use cases behind `/api/v1/keepers` (D65), the Schedules page, and the heartbeat tool.
 // Members read; only people change a Keeper's mode or schedule, the time zone, or Approve or Skip a
-// waiting job (the router lets only people). The heartbeat is the one write an agent makes here:
+// waiting job (the router lets only people). An agent may propose a change, which applies only on
+// the person's yes to an approval request (D81). The heartbeat is the one write an agent makes here:
 // the routine's check-in, which only queues jobs on the Board. Check order after the router's:
 // membership (404); role (403); state (409).
 import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
@@ -31,9 +32,13 @@ import {
   approveStanding,
   keepersProject,
   standingGoal,
-  turnOnKeeper,
 } from "./keeper-jobs.ts";
-import { keeperStates, saveKeeper, setTimeZone } from "./keeper-settings.ts";
+import {
+  applyKeeperChange,
+  insertKeeperProposal,
+  keeperProposalText,
+} from "./keeper-proposals.ts";
+import { keeperStates, setTimeZone } from "./keeper-settings.ts";
 
 const notFound = () => new HttpError(404, "not_found", "No such job.");
 
@@ -196,20 +201,48 @@ export async function changeKeeper(
   const t = now();
   const ws = await db.transaction(async (tx) => {
     const ws = await brainOf(tx, ctx, workspaceId, true);
-    await saveKeeper(tx, ws, keeper, change, actor.user_id, t);
-    // On its own means the person said yes to this Keeper's standing goal (D65).
-    if (change.mode === "auto") await turnOnKeeper(tx, actor, ws, keeper, t);
-    const who = auditActor(actor);
-    await writeAudit(tx, {
-      workspaceId: ws,
-      actor: who.actor,
-      action: "keeper.settings",
-      targetId: ws,
-      details: { ...who.details, keeper, ...change },
-    });
+    await applyKeeperChange(tx, actor, ws, keeper, change, t);
     return ws;
   });
   return view(db, ws, now());
+}
+
+/**
+ * Proposes a change to a Keeper (D81), by an agent or a person who may write the brain. It
+ * changes nothing: the person applies it by approving the proposal through request_approval.
+ */
+export async function proposeKeeperChange(
+  db: Db,
+  ctx: CallContext,
+  keeper: KeeperSlug,
+  change: KeeperSettingsUpdate,
+  workspaceId: string | undefined,
+  t: Date,
+) {
+  return db.transaction(async (tx) => {
+    const ws = await brainOf(tx, ctx, workspaceId, true);
+    const row = await insertKeeperProposal(
+      tx,
+      ctx.actor,
+      ws,
+      keeper,
+      change,
+      t,
+    );
+    const text = await keeperProposalText(tx, row);
+    return {
+      proposal: {
+        id: row.id,
+        workspace_id: ws,
+        keeper,
+        change: row.change,
+        status: row.status,
+        title: text.title,
+        created_at: row.createdAt.toISOString(),
+      },
+      next: `request_approval { items: [{ kind: "keeper_change", id: "${row.id}" }], reason } and send the person the link`,
+    };
+  });
 }
 
 export async function approveJob(

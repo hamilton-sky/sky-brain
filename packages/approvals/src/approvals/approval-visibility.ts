@@ -5,6 +5,7 @@ import { auditLog } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
 import { findEntry } from "@sky-brain/memory/entries-service";
 import { findGoal } from "@sky-brain/board/tasks/goals-service";
+import { findKeeperProposal } from "@sky-brain/board/keepers/keeper-proposals";
 import { and, eq, sql } from "drizzle-orm";
 import type { ApprovalRow } from "./approvals-service.ts";
 
@@ -60,11 +61,13 @@ export async function approvalVisibility(
       const current =
         item.kind === "goal"
           ? (await findGoal(db, actor, item.id)).goal
-          : (
-              await findEntry(db, actor, item.id, {
-                rejectedOutcome: requester && item.outcome === "rejected",
-              })
-            ).entry;
+          : item.kind === "keeper_change"
+            ? (await findKeeperProposal(db, actor, item.id)).proposal
+            : (
+                await findEntry(db, actor, item.id, {
+                  rejectedOutcome: requester && item.outcome === "rejected",
+                })
+              ).entry;
       if (current.workspaceId !== row.workspaceId) return null;
     } catch (err) {
       if (!(err instanceof HttpError) || err.status !== 404) throw err;

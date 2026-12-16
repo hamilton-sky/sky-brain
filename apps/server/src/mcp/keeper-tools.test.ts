@@ -77,3 +77,44 @@ describe("list_keeper_schedules (D81)", () => {
     expect(res.body.status).toBe(404);
   });
 });
+
+describe("propose_keeper_change (D81)", () => {
+  it("returns a proposal the agent asks about with request_approval; nothing changes yet", async () => {
+    const proposed = await run("ann", "propose_keeper_change", {
+      keeper: "consolidator",
+      schedule: { kind: "daily", every_hours: 1, at: "04:00", days: [] },
+    });
+    expect(proposed.isError).toBe(false);
+    const { proposal } = proposed.body;
+    expect(proposal).toMatchObject({
+      keeper: "consolidator",
+      status: "proposed",
+      title: "Consolidator: Schedule: Daily at 03:00 → Daily at 04:00",
+    });
+    const asked = await run("ann", "request_approval", {
+      items: [{ kind: "keeper_change", id: proposal.id }],
+      reason: "Move the nightly run after the backup",
+    });
+    expect(asked.isError).toBe(false);
+    const listed = await run("ann", "list_keeper_schedules", {});
+    const consolidator = listed.body.keepers.find(
+      (k: { keeper: string }) => k.keeper === "consolidator",
+    );
+    expect(consolidator.schedule.at).toBe("03:00");
+  });
+
+  it("refuses an empty change, and another person's brain with 404", async () => {
+    const empty = await run("ann", "propose_keeper_change", {
+      keeper: "coach",
+    });
+    expect(empty.isError).toBe(true);
+    expect(empty.body.status).toBe(400);
+    const intruder = await run("bob", "propose_keeper_change", {
+      workspace_id: await ownWorkspace("ann"),
+      keeper: "coach",
+      mode: "off",
+    });
+    expect(intruder.isError).toBe(true);
+    expect(intruder.body.status).toBe(404);
+  });
+});

@@ -211,6 +211,13 @@
       "when": 1796564594827,
       "tag": "0029_mcp-connection-generations",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797413972227,
+      "tag": "0030_keeper-proposals",
+      "breakpoints": true
     }
   ]
 }

@@ -40,10 +40,11 @@ import { DomainEvents } from "@sky-brain/kernel/events/domain-events";
 import {
   assertTarget,
   findApproval,
-  pinOf,
   type ApprovalRow,
 } from "./approvals-service.ts";
 
+import { pinOf } from "./approval-pins.ts";
+import { applyKeeperItem } from "./keeper-change-items.ts";
 import { reviewPinsCurrent } from "./review-evidence.ts";
 
 type Outcome = { row: ApprovalRow } | { refused: HttpError };
@@ -207,6 +208,9 @@ async function apply(
 ): Promise<PinnedItem> {
   const { item, action } = p;
   if (action === "skip") return { ...item, outcome: "skipped" };
+  if (item.kind === "keeper_change") {
+    return applyKeeperItem(tx, actor, item, action, now);
+  }
   if (item.kind === "goal") {
     const { goal } = await findGoal(tx, actor, item.id, true);
     if (item.archive) {

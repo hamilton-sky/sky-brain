@@ -17,7 +17,9 @@ import {
   workspaceIdentityIds,
 } from "@sky-brain/memory/memories";
 import { memberRole } from "@sky-brain/kernel/scope/member-role";
-import { notFound, pinOf, type ApprovalRow } from "./approvals-service.ts";
+import { notFound, type ApprovalRow } from "./approvals-service.ts";
+import { pinOf } from "./approval-pins.ts";
+import { keeperItemNow } from "./keeper-change-items.ts";
 import { reviewEvidence } from "./review-evidence.ts";
 
 /** The status a reader sees: a pending request past its time is expired. */
@@ -77,6 +79,9 @@ async function currentRow(
   requester: boolean,
 ) {
   try {
+    if (item.kind === "keeper_change") {
+      return await keeperItemNow(db, actor, row.workspaceId, item.id);
+    }
     if (item.kind === "goal") {
       const { goal } = await findGoal(db, actor, item.id);
       if (goal.workspaceId !== row.workspaceId) throw notFound();
@@ -150,6 +155,8 @@ export async function approvalWire(
     const review = await reviewEvidence(db, actor, item, current.entry);
     items.push({
       ...review,
+      // A Keeper change (D81) shows what would change, now and as proposed.
+      ...("proposal" in current ? { proposal: current.proposal } : {}),
       ...(item.saveTo && !saveTo && actor.kind === "human"
         ? { review_incomplete: true }
         : {}),

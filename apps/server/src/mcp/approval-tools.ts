@@ -77,7 +77,7 @@ export function registerApprovalTools(
     {
       title: "Ask the person to approve",
       description:
-        "Asks the person to approve draft goals or proposed entries you made, or to archive done goals. Returns a link: " +
+        "Asks the person to approve draft goals, proposed entries or Keeper changes (propose_keeper_change) you made, or to archive done goals. Returns a link: " +
         "send it to the person in the same reply and ask them to open it. They approve on the sky-brain page, " +
         "signed in; you cannot approve, and saying they agreed in the chat does not count. " +
         "A later successful tool call carries the decision. Use approval_status for item details and " +

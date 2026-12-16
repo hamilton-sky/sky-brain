@@ -95,7 +95,9 @@ function ItemRow(props: {
                 ? "approval.kind.archive"
                 : item.kind === "goal"
                   ? "approval.kind.goal"
-                  : "approval.kind.memory",
+                  : item.kind === "keeper_change"
+                    ? "approval.kind.keeper"
+                    : "approval.kind.memory",
             )}
           </Badge>
           <span className="t" dir="auto">
@@ -159,9 +161,11 @@ function ItemRow(props: {
                 ? "approval.rejectArchive"
                 : item.kind === "goal"
                   ? "approval.rejectGoal"
-                  : item.retype || item.file
-                    ? "approval.rejectKept"
-                    : "approval.rejectNote",
+                  : item.kind === "keeper_change"
+                    ? "approval.rejectKeeper"
+                    : item.retype || item.file
+                      ? "approval.rejectKept"
+                      : "approval.rejectNote",
             )}
           </p>
         )}

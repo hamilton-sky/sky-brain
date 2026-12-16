@@ -77,6 +77,12 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "it only reads; to change a Keeper use propose_keeper_change and let the person approve it.",
   },
+  propose_keeper_change: {
+    useWhen:
+      "the person asks to change when a Keeper runs, its mode (Ask me, On its own, Off) or to pause it (book recipe change-keeper-schedule).",
+    pitfalls:
+      "nothing changes until the person approves: call request_approval with kind keeper_change and send them the link. Never say the change is made before approval_status says approved.",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:
