@@ -31,7 +31,7 @@ export function handoffWire(row: HandoffRow, actor: Actor): Handoff {
     id: row.id,
     project_id: row.projectId,
     goal_id: row.goalId,
-    author_kind: row.authorKind as Handoff["author_kind"],
+    author_kind: row.authorKind,
     author: row.author,
     summary: text(row.summary),
     done: list(row.done),

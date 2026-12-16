@@ -144,7 +144,7 @@ export async function resume(
     f.level === "alert" ||
     f.refs.some((ref) => state.ids.has(ref.slice(ref.indexOf(":") + 1)));
   const findings = health.indicators.flatMap((i) => i.findings).filter(touches);
-  let decisions: ResumeDecision[] = [];
+  let decisions: ResumeDecision[];
   try {
     const hits = await search(
       ctx,
