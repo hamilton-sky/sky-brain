@@ -1400,3 +1400,31 @@ and a Keeper heartbeat that had been silent for two weeks; nothing surfaced the 
 3. Thresholds live in `HEALTH_LIMITS` (`packages/shared/src/health.ts`). The report only reads;
    a finding is for the person to act on (hard rule 1).
 **Keeps:** D65/D68 (heartbeat), D76 (copies count once), D80 (identity wall).
+
+### D83. Any app resumes where another stopped: `handoff` and `resume`
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing" ("make switching between Claude, Codex, Muse and any future AI feel like continuing the
+same conversation").
+**Decision:**
+1. A new table `handoffs` (board owns it; migration 0031) holds where a session stopped on a
+   project: summary, done, in progress, blocked, decisions, one next step, refs, branch, goal. It
+   is append-only (a trigger refuses UPDATE; deleting the project removes it): the next handoff
+   supersedes the last.
+2. A handoff is working memory, not knowledge, so it needs no approval. Writers of the project
+   leave one (people and agents, an everyday action, D45; viewers 403; another brain or a project
+   behind the identity wall 404). Secrets are refused (422); instruction-like text is stored held
+   and agents read it as withheld (hard rule 6). Lasting decisions still go through capture.
+3. `resume` (MCP; `GET /api/v1/insights/resume`) takes a project by id or by name (`project:
+   "sky brain"`), or the one with the newest activity, and returns the last three handoffs, the
+   Board's recently done, in-progress, failed and ready tasks, drafts and new tasks waiting for the
+   person, recent decisions (memory search, kind decision), the health findings that touch the
+   project plus every alert (D82), one `next_action`, evidence links and `text`: the briefing
+   fenced as quoted data like the context packet (hard rule 7).
+4. `next_action`: the handoff's next step when it is newer than the Board's last change; else a
+   failed task, a ready task, or an approval to ask for. An alert is put first ("First tell the
+   person: ...").
+5. The server instructions and the book's `session-start` point at `resume` and `handoff`; new
+   recipes `resume-work`, `handoff` and `check-health`. `POST /api/v1/insights/handoffs` mirrors
+   the tool.
+**Keeps:** D45 (everyday actions), D80 (identity wall), the context packet's fence.

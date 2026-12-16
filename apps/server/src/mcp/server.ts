@@ -110,7 +110,7 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     registerBoardTools(server, core, run, runFor);
     registerEverydayTools(server, core, run, runFor);
     registerKeeperTools(server, core, run);
-    registerInsightsTools(server, core, run);
+    registerInsightsTools(server, core, run, runFor);
     registerMemoryTools(server, core, runFor);
     if (parts.context) registerContextTool(server, core, runFor);
     registerApprovalTools(

@@ -147,3 +147,5 @@ export * from "./keepers-schema.ts";
 // A person's own interface choices, such as the language (D78).
 export * from "./settings-schema.ts";
 export * from "./mcp-connection-schema.ts";
+// Where a session stopped, for the next one to resume (D83).
+export * from "./handoffs-schema.ts";

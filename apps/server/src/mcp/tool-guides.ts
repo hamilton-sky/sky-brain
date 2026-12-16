@@ -89,6 +89,18 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "it only reads and reports; a finding is for the person to act on. Pass the refs on (goal:, task:, entry:, approval:) rather than retyping titles.",
   },
+  resume: {
+    useWhen:
+      "the person says continue, where were we, or names a project to pick up: it returns the last handoff, the Board's state, recent decisions and the next action (book recipe resume-work).",
+    pitfalls:
+      "a handoff is what the last session believed: check it against the Board before acting, and tell the person any health alert first.",
+  },
+  handoff: {
+    useWhen:
+      "you are ending a session that did real work on a project, finished or not (book recipe handoff).",
+    pitfalls:
+      "it does not end a claim (report or release your task) and does not keep a decision (capture it). next must be one concrete step.",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:

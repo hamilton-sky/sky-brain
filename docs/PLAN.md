@@ -333,6 +333,15 @@ unanswered questions. Each area keeps its own visibility rules (D80 for projects
 in `packages/insights`, the top package, which composes findings that board, memory and
 approvals compute.
 
+**Handoffs and resume (D83).** MCP `handoff` (`POST /api/v1/insights/handoffs`; writers of the
+project, people and agents) stores an append-only `handoffs` row: `summary`, `done`,
+`in_progress`, `blocked`, `decisions` (up to 10 lines each), one `next` step, `refs`, `branch`,
+`goal_id`. No approval; secrets 422; held text is withheld from agents. MCP `resume`
+(`GET /api/v1/insights/resume?project=...`) returns the project's last handoffs, recently done,
+in-progress, failed and ready tasks, what waits for the person, recent decisions, the health
+findings that touch it, `next_action`, `evidence` and a fenced `text` briefing. Another brain or
+a project behind the identity wall is 404.
+
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
 identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.
 People and agents see "identity" everywhere; the tables and columns keep the older name hat

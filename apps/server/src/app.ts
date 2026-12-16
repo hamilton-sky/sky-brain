@@ -236,8 +236,11 @@ export function createApp(options: AppOptions): express.Express {
     "/api/v1/keepers",
     keepersRouter({ db, now, limiter: boardLimiter, events }),
   );
-  app.use("/api/v1/insights", insightsRouter({ db, now }));
   const semantic = options.semantic ? { semantic: options.semantic } : {};
+  app.use(
+    "/api/v1/insights",
+    insightsRouter({ db, now, limiter: boardLimiter, ...semantic }),
+  );
   app.use(
     "/api/v1/tasks",
     tasksRouter({ db, now, limiter: boardLimiter, events, ...semantic }),

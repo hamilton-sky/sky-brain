@@ -5,9 +5,37 @@ prompt with the same name, where the client supports prompts.
 
 ## session-start: start a session in this brain
 1. `book`, then `recipe:pick-role` when the app is not bound to a role
-2. `context { q: "<the person's request>" }`, or open the layer chapter that fits
+2. "Continue X" or "where were we": `recipe:resume-work`. Otherwise `context { q: "<the person's
+   request>" }`, or open the layer chapter that fits
 3. Follow the recipe it finds, or read the chapter.
 4. If the request is real work, not a quick answer: `recipe:track-work`.
+
+## resume-work: continue where another session stopped (D83)
+Any app can pick up any other app's work: Claude yesterday, Codex today.
+1. `resume { project: "<the project's name>" }` (or `project_id`; with neither, the project with
+   the newest activity). Show the person its `text`, or a short version of it.
+2. If `health` in the answer has an alert (a stopped heartbeat, Keeper jobs nobody picks up), tell
+   the person first.
+3. Do the `next_action` unless the person picks something else: claim its task with `claim_task`,
+   or ask for the approval it names. A handoff is what the last session believed; check it
+   against the Board before you act on it.
+4. When you stop: `recipe:handoff`.
+
+## handoff: leave the work for the next session (D83)
+Before you end a session that did real work, even if it is unfinished:
+1. `handoff { project_id, goal_id?, summary, done, in_progress, blocked, decisions, next, refs,
+   branch? }`. `next` is one concrete step. `refs` are the evidence: PR links, commits,
+   `entry:`, `goal:` and `task:` ids.
+2. It needs no approval and is never edited; the next handoff supersedes it. A decision that should
+   last still goes through `capture { kind: "decision" }` and the person's approval.
+3. Report or release any task you still hold; a handoff does not end a claim.
+
+## check-health: what needs attention (D82)
+1. `health {}`: five areas (agents, projects, approvals, memory, knowledge), each ok, warn or
+   alert, with findings and refs.
+2. Tell the person the alerts first, then the warnings that are theirs to act on (drafts and
+   approvals waiting, old proposals). Offer the fix you can do (for example `recipe:sort-long-term`
+   for duplicates), never do a person-only step.
 
 ## track-work: put the work of this session on the Board
 For work that takes more than one answer: a change, a document, research, a plan. Skip it for a

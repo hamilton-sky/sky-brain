@@ -1,23 +1,57 @@
-// `/api/v1/insights` (D82): the brain's health report for the home screen. The rules live in the
-// use cases; this router parses the request and sends the answer. Members read; nothing here writes.
+// `/api/v1/insights` (D82, D83): the brain's health report, a project's resume briefing and its
+// handoffs. The rules live in the use cases; this router parses the request and sends the answer.
+// Members read; leaving a handoff takes the board-write rate limit and a writer of the project.
 import { HealthQuerySchema } from "@sky-brain/shared/health";
+import {
+  HandoffRequestSchema,
+  ResumeQuerySchema,
+} from "@sky-brain/shared/handoffs";
 import express, { type Router } from "express";
 import { callContextOf } from "@sky-brain/kernel/actor/run-context";
 import type { Db } from "@sky-brain/db/client";
-import { parseRequest } from "@sky-brain/kernel/http/request-checks";
+import type { RateLimiter } from "@sky-brain/kernel/guards/ratelimit";
+import {
+  boardWriteLimit,
+  parseRequest,
+} from "@sky-brain/kernel/http/request-checks";
+import type { Semantic } from "@sky-brain/memory/embed/semantic";
+import { entryUseCases } from "@sky-brain/memory/entry-use-cases";
+import { leaveHandoff } from "@sky-brain/board/handoffs/handoffs";
 import { healthReport } from "./health/health.ts";
+import { resume } from "./resume/resume.ts";
 
 export interface InsightsRouterOptions {
   db: Db;
   now: () => Date;
+  limiter: RateLimiter;
+  semantic?: Semantic;
 }
 
-export function insightsRouter({ db, now }: InsightsRouterOptions): Router {
+export function insightsRouter(options: InsightsRouterOptions): Router {
+  const { db, now } = options;
   const router = express.Router();
+  const limit = boardWriteLimit(options.limiter);
+  const entries = entryUseCases({ db, semantic: options.semantic });
 
   router.get("/health", async (req, res) => {
     const q = parseRequest(HealthQuerySchema, req.query);
     res.json(await healthReport(db, callContextOf(req), q.workspace_id, now()));
+  });
+
+  router.get("/resume", async (req, res) => {
+    const q = parseRequest(ResumeQuerySchema, req.query);
+    res.json(
+      await resume(db, callContextOf(req), q, now(), (c, query, t) =>
+        entries.search(c, query, t),
+      ),
+    );
+  });
+
+  router.post("/handoffs", limit, async (req, res) => {
+    const body = parseRequest(HandoffRequestSchema, req.body ?? {});
+    res
+      .status(201)
+      .json(await leaveHandoff(db, callContextOf(req), body, now()));
   });
 
   return router;

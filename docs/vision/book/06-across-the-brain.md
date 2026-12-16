@@ -35,6 +35,13 @@ search only for what it does not cover.
 - **context** · read-only · `q`, `workspace_id?`, `type?` → `{ skills, about_me, rules, relevant,
   not_known, text }`.
 - **search** · read-only · `q`; `layer?`, `memory_id?`, `kind?`, `type?`, `limit?`.
+- **resume** · read-only · `project?` (name) or `project_id?`, `workspace_id?`, `identity?` →
+  `{ project, last_handoff, recently_done, in_progress, blocked, waiting_for_person, ready,
+  recent_decisions, health, next_action, evidence, text }` (D83).
+- **handoff** · writes · `project_id`, `summary`, `next`; `goal_id?`, `done?`, `in_progress?`,
+  `blocked?`, `decisions?`, `refs?`, `branch?` → the handoff. Writers only; no approval (D83).
+- **health** · read-only · `workspace_id?` → `{ level, indicators: [{ area, level, headline,
+  findings }] }` for agents, projects, approvals, memory and knowledge (D82).
 
 ## Recipe: start work without a task
 

@@ -39,7 +39,7 @@ procedural), and Keepers and identity Workers look after them (`brain-model`).
 | `inbox` | Inbox: what is new | You want to save something, or see what came in | capture, search, comment |
 | `board` | Board: what is being done | You plan or do work | list_projects, create_project, rename_project, list_goals, get_goal, propose_goal, add_tasks, attach_document, next_task, claim_task, renew_task, release_task, report_task, list_keeper_schedules, propose_keeper_change |
 | **Using the brain** | | | |
-| `across` | Across the brain | You need all layers together | context, search |
+| `across` | Across the brain | You need all layers together, or to resume work | context, search, resume, handoff, health |
 | `approval` | Approval | You need the person to approve something | request_approval, approval_status, ack_approval_notice, list_approvals |
 | `recipes` | Recipes | You want the right sequence for a common job (Keepers' recipes too) | |
 | `errors` | When things go wrong | A tool returned an error | |
