@@ -2,10 +2,11 @@
 // entries themselves: the person's yes or no is the outside signal the Coach needs (rejections and
 // lessons, never an agent's own report). The caller's entry scope applies (membership, identity).
 import type { Actor } from "@sky-brain/shared/actor";
-import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { eq, gt, isNotNull, sql } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { entries, memories, members } from "@sky-brain/db/schema";
-import { entryInScope, memberOfEntryWorkspace } from "./entry-visibility.ts";
+import { inBrainScope } from "./entry-reads.ts";
+import { memberOfEntryWorkspace } from "./entry-visibility.ts";
 
 export interface ProposalOutcomes {
   agent: string;
@@ -40,11 +41,11 @@ export async function proposalOutcomes(
     .innerJoin(memories, eq(memories.id, entries.memoryId))
     .innerJoin(members, memberOfEntryWorkspace(actor))
     .where(
-      and(
-        eq(entries.workspaceId, workspaceId),
+      inBrainScope(
+        actor,
+        workspaceId,
         eq(entries.authorKind, "agent"),
         gt(entries.createdAt, since),
-        entryInScope(actor),
       ),
     )
     .groupBy(entries.author);
@@ -67,11 +68,11 @@ export async function agentLessons(
     .innerJoin(memories, eq(memories.id, entries.memoryId))
     .innerJoin(members, memberOfEntryWorkspace(actor))
     .where(
-      and(
-        eq(entries.workspaceId, workspaceId),
+      inBrainScope(
+        actor,
+        workspaceId,
         eq(entries.trust, "approved"),
         isNotNull(entries.forAgent),
-        entryInScope(actor),
       ),
     )
     .groupBy(entries.forAgent);

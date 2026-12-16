@@ -39,6 +39,13 @@ export interface VisibleProjects {
 }
 
 /** The projects of one brain the caller may see (membership and identity wall, D80). */
+/** A pending task on an approved goal whose text the person has not approved (yet, or since a change). */
+export const taskNeedsApproval = and(
+  eq(goals.status, "approved"),
+  eq(tasks.status, "pending"),
+  or(isNull(tasks.approvedHash), ne(tasks.approvedHash, tasks.textHash)),
+);
+
 export async function visibleProjects(
   db: DbOrTx,
   ctx: CallContext,
@@ -150,14 +157,7 @@ export async function projectFindings(
     .select({ goalId: goals.id, title: goals.title })
     .from(tasks)
     .innerJoin(goals, eq(goals.id, tasks.goalId))
-    .where(
-      and(
-        live,
-        eq(goals.status, "approved"),
-        eq(tasks.status, "pending"),
-        or(isNull(tasks.approvedHash), ne(tasks.approvedHash, tasks.textHash)),
-      ),
-    );
+    .where(and(live, taskNeedsApproval));
   const byGoal = new Map<string, { title: string; n: number }>();
   for (const r of unapproved) {
     const g = byGoal.get(r.goalId) ?? { title: r.title, n: 0 };

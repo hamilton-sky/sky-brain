@@ -5,12 +5,7 @@ import type { HealthReport } from "@sky-brain/shared/health";
 import { request } from "../api.ts";
 
 export type { Briefing, AgentPerformance } from "@sky-brain/shared/briefing";
-export type {
-  HealthFinding,
-  HealthIndicator,
-  HealthLevel,
-  HealthReport,
-} from "@sky-brain/shared/health";
+export type { HealthIndicator, HealthReport } from "@sky-brain/shared/health";
 
 const BASE = "/api/v1/insights";
 

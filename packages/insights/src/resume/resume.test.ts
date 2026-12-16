@@ -7,7 +7,7 @@ import type { Db } from "@sky-brain/db/client";
 import { handoffs, hats, projects } from "@sky-brain/db/schema";
 import { closeTestDb, createTestDb } from "@sky-brain/db/test-db";
 import { seedProject } from "@sky-brain/db/test-seeds";
-import { seedEntry, seedWorkspace } from "@sky-brain/memory/test-seeds";
+import { seedEntry, seedTwoBrains } from "@sky-brain/memory/test-seeds";
 import { entryUseCases } from "@sky-brain/memory/entry-use-cases";
 import { seedGoal, seedTask } from "@sky-brain/board/test-seeds";
 import { leaveHandoff } from "@sky-brain/board/handoffs/handoffs";
@@ -46,19 +46,7 @@ const search = (
 
 beforeAll(async () => {
   db = await createTestDb();
-  ws = (
-    await seedWorkspace(db, {
-      name: "Ana's brain",
-      members: [
-        { userId: "ana", role: "owner" },
-        { userId: "vic", role: "viewer" },
-      ],
-    })
-  ).id;
-  await seedWorkspace(db, {
-    name: "Zed's brain",
-    members: [{ userId: "zed", role: "owner" }],
-  });
+  ws = (await seedTwoBrains(db)).ws;
   const [w, p] = await db
     .insert(hats)
     .values([

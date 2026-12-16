@@ -3,10 +3,11 @@
 // identity wall); goals behind the agent's wall are still left out here, as everywhere (D80).
 import type { Actor } from "@sky-brain/shared/actor";
 import type { ResumeTask } from "@sky-brain/shared/handoffs";
-import { and, desc, eq, gt, inArray, isNull, max, ne, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, max } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
 import { goals, handoffs, tasks } from "@sky-brain/db/schema";
 import { insideWall } from "@sky-brain/kernel/scope/identity-wall";
+import { taskNeedsApproval } from "../health/board-health.ts";
 
 const DAY = 86_400_000;
 const DONE_DAYS = 7;
@@ -98,14 +99,7 @@ export async function projectState(
     .select({ id: goals.id, title: goals.title })
     .from(tasks)
     .innerJoin(goals, eq(goals.id, tasks.goalId))
-    .where(
-      and(
-        live,
-        eq(goals.status, "approved"),
-        eq(tasks.status, "pending"),
-        or(isNull(tasks.approvedHash), ne(tasks.approvedHash, tasks.textHash)),
-      ),
-    )
+    .where(and(live, taskNeedsApproval))
     .groupBy(goals.id, goals.title);
   const waiting = [
     ...drafts.map((g) => ({

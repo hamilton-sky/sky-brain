@@ -9,46 +9,29 @@ import type {
   DecisionsQuery,
 } from "@sky-brain/shared/relations";
 import type { HealthFinding } from "@sky-brain/shared/health";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { entries, memories, members } from "@sky-brain/db/schema";
+import { entries } from "@sky-brain/db/schema";
 import type { EntryRow } from "../entries-service.ts";
-import {
-  entryInScope,
-  entryTrustVisible,
-  memberOfEntryWorkspace,
-} from "../entry-visibility.ts";
+import { liveEntries } from "../entry-reads.ts";
 import { workspaceRoles, defaultWorkspace } from "../memories.ts";
 import { searchEntries } from "../search.ts";
 import { relationsOf, relationWire, type RelationRow } from "./relations.ts";
 
-/** Entries of one brain the caller may read, by id. */
-async function readable(
+/** Entries of one brain the caller may read, newest change first. */
+const readable = (
   db: DbOrTx,
   actor: Actor,
   workspaceId: string,
-  where: ReturnType<typeof and>,
+  where: SQL | undefined,
   limit: number,
-): Promise<EntryRow[]> {
-  return db
-    .select({ entry: entries })
-    .from(entries)
-    .innerJoin(memories, eq(memories.id, entries.memoryId))
-    .innerJoin(members, memberOfEntryWorkspace(actor))
-    .where(
-      and(
-        eq(entries.workspaceId, workspaceId),
-        inArray(entries.trust, ["proposed", "approved"]),
-        entryInScope(actor),
-        entryTrustVisible(actor),
-        where,
-      ),
-    )
-    .orderBy(desc(entries.updatedAt))
-    .limit(limit)
-    .then((rows) => rows.map((r) => r.entry));
-}
+): Promise<EntryRow[]> =>
+  liveEntries(db, actor, workspaceId, {
+    ...(where ? { where } : {}),
+    order: "updated",
+    limit,
+  });
 
 /** One decision's state from the relations around it. */
 function stateOf(

@@ -111,3 +111,24 @@ export async function seedEntry(
   });
   return { id: row!.id, memoryId };
 }
+
+/**
+ * Ana's brain (Ana owner, Vic viewer) and Zed's brain beside it: the pair isolation tests use to
+ * prove one brain cannot read the other (hard rule 4).
+ */
+export async function seedTwoBrains(
+  db: Db,
+): Promise<{ ws: string; other: string }> {
+  const ws = await seedWorkspace(db, {
+    name: "Ana's brain",
+    members: [
+      { userId: "ana", role: "owner" },
+      { userId: "vic", role: "viewer" },
+    ],
+  });
+  const other = await seedWorkspace(db, {
+    name: "Zed's brain",
+    members: [{ userId: "zed", role: "owner" }],
+  });
+  return { ws: ws.id, other: other.id };
+}

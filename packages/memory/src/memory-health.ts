@@ -7,16 +7,10 @@ import {
   type HealthFinding,
 } from "@sky-brain/shared/health";
 import type { Actor } from "@sky-brain/shared/actor";
-import { and, desc, eq, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@sky-brain/db/client";
-import { entries, memories, members } from "@sky-brain/db/schema";
 import { dropCopiedOriginals } from "./copies.ts";
 import type { EntryRow } from "./entries-service.ts";
-import {
-  entryInScope,
-  entryTrustVisible,
-  memberOfEntryWorkspace,
-} from "./entry-visibility.ts";
+import { liveEntries } from "./entry-reads.ts";
 
 const DAY = 86_400_000;
 const FADE_WARN_DAYS = 2;
@@ -26,31 +20,6 @@ const SCAN = 500;
 const days = (ms: number) => Math.max(1, Math.round(ms / DAY));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** The newest live entries of one brain the caller may read. */
-async function liveEntries(
-  db: DbOrTx,
-  actor: Actor,
-  workspaceId: string,
-): Promise<EntryRow[]> {
-  return db
-    .select({ entry: entries })
-    .from(entries)
-    .innerJoin(memories, eq(memories.id, entries.memoryId))
-    .innerJoin(members, memberOfEntryWorkspace(actor))
-    .where(
-      and(
-        eq(entries.workspaceId, workspaceId),
-        inArray(entries.trust, ["proposed", "approved"]),
-        entryInScope(actor),
-        entryTrustVisible(actor),
-      ),
-    )
-    .orderBy(desc(entries.seq))
-    .limit(SCAN)
-    .then((rows) => rows.map((r) => r.entry));
-}
-
-/** Findings about what is stored: backlog, stale proposals, fading items, duplicates, evidence. */
 export async function memoryFindings(
   db: DbOrTx,
   actor: Actor,
@@ -58,7 +27,7 @@ export async function memoryFindings(
   now: Date,
 ): Promise<HealthFinding[]> {
   const rows = dropCopiedOriginals(
-    await liveEntries(db, actor, workspaceId),
+    await liveEntries(db, actor, workspaceId, { order: "seq", limit: SCAN }),
     (e) => e,
   );
   const out: HealthFinding[] = [];
@@ -156,7 +125,10 @@ export async function knowledgeFindings(
   workspaceId: string,
   now: Date,
 ): Promise<HealthFinding[]> {
-  const rows = await liveEntries(db, actor, workspaceId);
+  const rows = await liveEntries(db, actor, workspaceId, {
+    order: "seq",
+    limit: SCAN,
+  });
   const answered = new Set<string>();
   for (const e of rows) {
     if (e.topic !== "answer") continue;

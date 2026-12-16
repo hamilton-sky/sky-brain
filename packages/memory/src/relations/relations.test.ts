@@ -5,7 +5,7 @@ import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Db } from "@sky-brain/db/client";
 import { closeTestDb, createTestDb } from "@sky-brain/db/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { seedEntry, seedWorkspace } from "../test-seeds.ts";
+import { seedEntry, seedTwoBrains } from "../test-seeds.ts";
 import { decideRelation, relate } from "./relations.ts";
 import { decisionFindings, decisionsView } from "./decisions.ts";
 
@@ -24,19 +24,7 @@ const ids: Record<string, string> = {};
 
 beforeAll(async () => {
   db = await createTestDb();
-  ws = (
-    await seedWorkspace(db, {
-      name: "Ana's brain",
-      members: [
-        { userId: "ana", role: "owner" },
-        { userId: "vic", role: "viewer" },
-      ],
-    })
-  ).id;
-  await seedWorkspace(db, {
-    name: "Zed's",
-    members: [{ userId: "zed", role: "owner" }],
-  });
+  ws = (await seedTwoBrains(db)).ws;
   for (const [key, title] of [
     ["render", "Host on Render"],
     ["vercel", "Host everything on Vercel"],

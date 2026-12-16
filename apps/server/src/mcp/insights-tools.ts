@@ -24,6 +24,7 @@ import { parseRequest } from "@sky-brain/kernel/http/request-checks";
 import { leaveHandoff } from "@sky-brain/board/handoffs/handoffs";
 import { healthReport } from "@sky-brain/insights/health/health";
 import { resume } from "@sky-brain/insights/resume/resume";
+import type { CallContext } from "@sky-brain/kernel/actor/call-context";
 import type { Core, Run } from "./core.ts";
 import { identityArgs, identityOf, type CallFor } from "./hat-lens.ts";
 import { READ, toToolResult, WRITE } from "./tool-result.ts";
@@ -35,6 +36,17 @@ export function registerInsightsTools(
   runFor: CallFor,
 ): void {
   const { db, now } = core;
+  /** Runs a use case under the identity the call names, as a tool result. */
+  const under = async <T>(
+    lens: { identity?: string; hat?: string },
+    useCase: (ctx: CallContext) => Promise<T>,
+    write = false,
+  ) =>
+    toToolResult(
+      await (
+        await runFor(identityOf(lens))
+      )(useCase, write ? { write: true } : undefined),
+    );
   server.registerTool(
     "health",
     {
@@ -73,17 +85,13 @@ export function registerInsightsTools(
       annotations: READ,
     },
     async ({ identity, hat, ...args }) =>
-      toToolResult(
-        await (
-          await runFor(identityOf({ identity, hat }))
-        )((ctx) =>
-          resume(
-            db,
-            ctx,
-            parseRequest(ResumeQuerySchema, args),
-            now(),
-            (c, q, t) => core.entries.search(c, q, t),
-          ),
+      under({ identity, hat }, (ctx) =>
+        resume(
+          db,
+          ctx,
+          parseRequest(ResumeQuerySchema, args),
+          now(),
+          (c, q, t) => core.entries.search(c, q, t),
         ),
       ),
   );
@@ -102,19 +110,16 @@ export function registerInsightsTools(
       annotations: WRITE,
     },
     async ({ identity, hat, ...args }) =>
-      toToolResult(
-        await (
-          await runFor(identityOf({ identity, hat }))
-        )(
-          (ctx) =>
-            leaveHandoff(
-              db,
-              ctx,
-              parseRequest(HandoffRequestSchema, args),
-              now(),
-            ),
-          { write: true },
-        ),
+      under(
+        { identity, hat },
+        (ctx) =>
+          leaveHandoff(
+            db,
+            ctx,
+            parseRequest(HandoffRequestSchema, args),
+            now(),
+          ),
+        true,
       ),
   );
 
@@ -136,17 +141,8 @@ export function registerInsightsTools(
       annotations: READ,
     },
     async ({ identity, hat, ...args }) =>
-      toToolResult(
-        await (
-          await runFor(identityOf({ identity, hat }))
-        )((ctx) =>
-          decisionsView(
-            db,
-            ctx,
-            parseRequest(DecisionsQuerySchema, args),
-            now(),
-          ),
-        ),
+      under({ identity, hat }, (ctx) =>
+        decisionsView(db, ctx, parseRequest(DecisionsQuerySchema, args), now()),
       ),
   );
 
@@ -177,14 +173,11 @@ export function registerInsightsTools(
       annotations: WRITE,
     },
     async ({ identity, hat, ...args }) =>
-      toToolResult(
-        await (
-          await runFor(identityOf({ identity, hat }))
-        )(
-          (ctx) =>
-            relate(db, ctx, parseRequest(RelateRequestSchema, args), now()),
-          { write: true },
-        ),
+      under(
+        { identity, hat },
+        (ctx) =>
+          relate(db, ctx, parseRequest(RelateRequestSchema, args), now()),
+        true,
       ),
   );
 
@@ -205,12 +198,8 @@ export function registerInsightsTools(
       annotations: READ,
     },
     async ({ identity, hat, ...args }) =>
-      toToolResult(
-        await (
-          await runFor(identityOf({ identity, hat }))
-        )((ctx) =>
-          briefing(db, ctx, parseRequest(BriefingQuerySchema, args), now()),
-        ),
+      under({ identity, hat }, (ctx) =>
+        briefing(db, ctx, parseRequest(BriefingQuerySchema, args), now()),
       ),
   );
 
@@ -231,16 +220,12 @@ export function registerInsightsTools(
       annotations: READ,
     },
     async ({ identity, hat, ...args }) =>
-      toToolResult(
-        await (
-          await runFor(identityOf({ identity, hat }))
-        )((ctx) =>
-          agentPerformance(
-            db,
-            ctx,
-            parseRequest(PerformanceQuerySchema, args),
-            now(),
-          ),
+      under({ identity, hat }, (ctx) =>
+        agentPerformance(
+          db,
+          ctx,
+          parseRequest(PerformanceQuerySchema, args),
+          now(),
         ),
       ),
   );
