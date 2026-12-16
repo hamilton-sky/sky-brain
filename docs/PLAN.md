@@ -350,6 +350,13 @@ decides it. Approving an approval item with `revises` / `contradicts` records th
 `decisions` (`GET /api/v1/insights/decisions?q=`) returns each decision's state (`current`,
 `replaced`, `contradicted`, `expired`, `proposed`) and why.
 
+**Briefing and agent performance (D85).** MCP `briefing` (`GET /api/v1/insights/briefing?days=`)
+returns priorities, per-project done / in progress / blocked / waiting for the person and the last
+handoff, pending approvals, changed decisions, agent performance and a fenced `text`. MCP
+`agent_performance` (`GET /api/v1/insights/agents?days=`) counts each agent's claimed, done,
+failed, released, expired and redone tasks from task events, the person's approved / rejected /
+undecided proposals, approved lessons and failures per claim before and after the newest lesson.
+
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
 identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.
 People and agents see "identity" everywhere; the tables and columns keep the older name hat

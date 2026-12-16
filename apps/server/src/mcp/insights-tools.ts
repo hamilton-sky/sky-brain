@@ -11,7 +11,13 @@ import {
   DecisionsQuerySchema,
   RelateRequestSchema,
 } from "@sky-brain/shared/relations";
+import {
+  BriefingQuerySchema,
+  PerformanceQuerySchema,
+} from "@sky-brain/shared/briefing";
 import { z } from "zod";
+import { briefing } from "@sky-brain/insights/briefing/briefing";
+import { agentPerformance } from "@sky-brain/insights/briefing/performance";
 import { decisionsView } from "@sky-brain/memory/relations/decisions";
 import { relate } from "@sky-brain/memory/relations/relations";
 import { parseRequest } from "@sky-brain/kernel/http/request-checks";
@@ -178,6 +184,63 @@ export function registerInsightsTools(
           (ctx) =>
             relate(db, ctx, parseRequest(RelateRequestSchema, args), now()),
           { write: true },
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "briefing",
+    {
+      title: "Daily briefing",
+      description:
+        "A briefing across every project you may see: what matters now (alerts, approvals, " +
+        "failed tasks, contradictions), per project what was done, runs, is blocked and waits " +
+        "for the person, the last handoff, decisions that changed, and each agent's " +
+        "performance; plus `text` ready to show. days (default 1) is how far back.",
+      inputSchema: z.object({
+        workspace_id: BriefingQuerySchema.shape.workspace_id,
+        days: z.number().int().min(1).max(30).optional(),
+        ...identityArgs,
+      }),
+      annotations: READ,
+    },
+    async ({ identity, hat, ...args }) =>
+      toToolResult(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) =>
+          briefing(db, ctx, parseRequest(BriefingQuerySchema, args), now()),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "agent_performance",
+    {
+      title: "Agent performance",
+      description:
+        "How each agent (app and signing role) did in the last `days` (default 30): tasks " +
+        "claimed, done, failed, redone, released and left to expire; proposals the person " +
+        "approved, rejected or has not decided; approved lessons; and failures per claim before " +
+        "and after its newest lesson, to see whether a lesson stopped a repeated mistake.",
+      inputSchema: z.object({
+        workspace_id: PerformanceQuerySchema.shape.workspace_id,
+        days: z.number().int().min(1).max(90).optional(),
+        ...identityArgs,
+      }),
+      annotations: READ,
+    },
+    async ({ identity, hat, ...args }) =>
+      toToolResult(
+        await (
+          await runFor(identityOf({ identity, hat }))
+        )((ctx) =>
+          agentPerformance(
+            db,
+            ctx,
+            parseRequest(PerformanceQuerySchema, args),
+            now(),
+          ),
         ),
       ),
   );

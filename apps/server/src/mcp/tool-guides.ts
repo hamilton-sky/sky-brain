@@ -113,6 +113,18 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "it is proposed until the person approves it; never say it holds before then. Never relate an entry to itself.",
   },
+  briefing: {
+    useWhen:
+      "the person asks for their day, a morning summary, what happened, or what needs them across projects.",
+    pitfalls:
+      "it only reads; lead with its priorities and keep it short. Approvals still go through their links.",
+  },
+  agent_performance: {
+    useWhen:
+      "the person or the Coach asks which agents save time, repeat mistakes or need better instructions.",
+    pitfalls:
+      "small numbers prove little; a change to an agent's instructions needs at least 2 independent signals (recipe coach-instructions).",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:

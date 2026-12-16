@@ -45,6 +45,11 @@ search only for what it does not cover.
   `proposed_relations` (D84).
 - **relate** · writes · `entry_id`, `relation` (replaces, contradicts, depends_on, confirmed_by,
   valid_until), `target_id` or `until`, `reason?` → the relation; yours is proposed (D84).
+- **briefing** · read-only · `days?` (1), `workspace_id?` → `{ priorities, projects, attention,
+  pending_approvals, recent_decisions, agents, text }` (D85).
+- **agent_performance** · read-only · `days?` (30) → per agent: claimed, done, failed, redone,
+  expired, proposals approved/rejected/pending, lessons, failure rate before/after its newest
+  lesson (D85).
 - **health** · read-only · `workspace_id?` → `{ level, indicators: [{ area, level, headline,
   findings }] }` for agents, projects, approvals, memory and knowledge (D82).
 

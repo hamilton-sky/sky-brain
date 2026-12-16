@@ -30,6 +30,11 @@ Before you end a session that did real work, even if it is unfinished:
    last still goes through `capture { kind: "decision" }` and the person's approval.
 3. Report or release any task you still hold; a handoff does not end a claim.
 
+## daily-briefing: the person's day across projects (D85)
+1. `briefing { days: 1 }`: priorities first, then each project that moved or waits for the person.
+2. Show its `text` or a short version: lead with the priorities and the approvals they owe.
+3. Do not act on a priority without the person; offer the step (a link, a claim, a recipe).
+
 ## check-health: what needs attention (D82)
 1. `health {}`: five areas (agents, projects, approvals, memory, knowledge), each ok, warn or
    alert, with findings and refs.
@@ -232,7 +237,9 @@ Run it in the same session as the report of the goal's last task.
 
 ## coach-instructions: the Coach proposes better instructions (weekly)
 1. `role { slug: "coach" }`
-2. For each agent: `search { q: "<its slug>" }` and gather the outside signals: its proposals
+2. For each agent: `agent_performance {}` gives its failed, redone and expired tasks, rejected
+   proposals and whether failures dropped after its newest lesson; then `search { q: "<its slug>" }`
+   and gather the rest of the outside signals: its proposals
    the person rejected (with the reasons), its tasks that failed or were redone, and the person's
    comments. Do not use the approval rate: people approve most of what they see.
 3. A change needs at least 2 independent signals (one incident makes a lesson, not a change), and

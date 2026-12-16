@@ -27,6 +27,12 @@ import {
 import type { Semantic } from "@sky-brain/memory/embed/semantic";
 import { entryUseCases } from "@sky-brain/memory/entry-use-cases";
 import { leaveHandoff } from "@sky-brain/board/handoffs/handoffs";
+import {
+  BriefingQuerySchema,
+  PerformanceQuerySchema,
+} from "@sky-brain/shared/briefing";
+import { briefing } from "./briefing/briefing.ts";
+import { agentPerformance } from "./briefing/performance.ts";
 import { healthReport } from "./health/health.ts";
 import { resume } from "./resume/resume.ts";
 
@@ -62,6 +68,16 @@ export function insightsRouter(options: InsightsRouterOptions): Router {
     res
       .status(201)
       .json(await leaveHandoff(db, callContextOf(req), body, now()));
+  });
+
+  router.get("/briefing", async (req, res) => {
+    const q = parseRequest(BriefingQuerySchema, req.query);
+    res.json(await briefing(db, callContextOf(req), q, now()));
+  });
+
+  router.get("/agents", async (req, res) => {
+    const q = parseRequest(PerformanceQuerySchema, req.query);
+    res.json(await agentPerformance(db, callContextOf(req), q, now()));
   });
 
   router.get("/decisions", async (req, res) => {

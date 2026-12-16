@@ -1453,3 +1453,25 @@ briefing" ("understand which decisions are current, replaced or contradictory").
 5. The health report's memory area adds contradicted decisions, expired decisions and agent
    relations waiting (D82).
 **Keeps:** D31 (only people decide), the append-only entries.
+
+### D85. A daily briefing across projects, and agent performance from outside signals
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing" (sprint 4: "build the daily briefing and measure cross-agent performance"; "measure
+whether the mistake happens again").
+**Decision:**
+1. MCP `briefing` (`GET /api/v1/insights/briefing?days=1`) reads every project the caller may see
+   (up to 8, newest activity first, only those that moved or have something waiting): done,
+   in-progress, blocked, waiting for the person, the last handoff; plus up to 7 priorities (health
+   alerts, approvals about to expire, approvals the person owes, a failed task per project,
+   contradicted decisions), decisions changed in the window, agent performance and a fenced `text`.
+2. MCP `agent_performance` (`GET /api/v1/insights/agents?days=30`) counts, per agent id with its
+   signing role (D69), from the append-only task events: claimed, done, failed, released, leases
+   left to expire (counted against the holder that lost it, from the `reclaimed` event's
+   `from_actor`) and redone (failed, then done); from entries: the person's approved, rejected and
+   undecided proposals; and approved lessons tagged for the agent's role (D54).
+3. Lesson recurrence: failures per claim before and after the agent's newest approved lesson, in
+   the window. This is the Coach's evidence that a lesson stopped a repeated mistake; small
+   numbers prove little and the Coach's rule of two independent signals stays (coach-instructions).
+4. Both only read. Neither ranks agents by their own reports or by approval rate alone.
+**Keeps:** D54 (skills), D69 (writes signed by role), the Coach recipe's evidence rules.
