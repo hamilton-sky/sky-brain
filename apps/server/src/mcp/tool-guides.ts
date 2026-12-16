@@ -71,6 +71,12 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "it starts nothing; claim each ready job with claim_task and follow its recipe. Jobs waiting for the person stay waiting: never try to approve them.",
   },
+  list_keeper_schedules: {
+    useWhen:
+      "the person asks how their Keepers are set up, when one last ran or is next due, or before you propose a schedule change.",
+    pitfalls:
+      "it only reads; to change a Keeper use propose_keeper_change and let the person approve it.",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:
