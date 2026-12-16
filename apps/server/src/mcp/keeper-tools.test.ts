@@ -1,33 +1,14 @@
 // The Keeper schedule tools (D81) end to end with real OAuth tokens: an agent reads its person's
 // Keepers as the Schedules page shows them; another person's brain is 404.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, toolNames } from "./test/flow.ts";
-import { startWithPeople } from "./test/people.ts";
+import { describe, expect, it } from "vitest";
+import { toolNames } from "./test/flow.ts";
+import { usePeople } from "./test/people.ts";
 
-let mcp: Awaited<ReturnType<typeof startWithPeople>>;
-
-beforeAll(async () => {
-  mcp = await startWithPeople(["ann", "bob"]);
-}, 60_000);
-
-afterAll(async () => {
-  await mcp?.close();
-});
-
-async function run(who: string, name: string, args: Record<string, unknown>) {
-  const res = await callTool(mcp.server, mcp.tokens[who]!, name, args);
-  expect(res.status).toBe(200);
-  return res;
-}
-
-async function ownWorkspace(who: string): Promise<string> {
-  const me = await run(who, "whoami", {});
-  return me.body.workspaces[0].id;
-}
+const { started, run, ownWorkspace } = usePeople(["ann", "bob"]);
 
 describe("list_keeper_schedules (D81)", () => {
   it("is listed as a read-only tool", async () => {
-    const names = await toolNames(mcp.server, mcp.tokens.ann!);
+    const names = await toolNames(started().server, started().tokens.ann!);
     expect(names).toContain("list_keeper_schedules");
   });
 
