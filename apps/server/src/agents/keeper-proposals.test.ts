@@ -127,7 +127,11 @@ describe("proposing a Keeper change (D81)", () => {
 
     const done = await decide(request.id, proposal.id, "approve");
     expect(done.status).toBe(200);
-    expect(done.body.approval.items[0].outcome).toBe("approved");
+    expect(done.body.approval.items[0]).toMatchObject({
+      outcome: "approved",
+      // The record still reads as the person saw it, not "09:00 → 09:00".
+      title: proposal.title,
+    });
     expect((await secretary()).schedule).toMatchObject({
       kind: "daily",
       at: "09:00",

@@ -4,6 +4,7 @@ import type {
   ApprovalItemKind,
   ApprovalStatus,
 } from "@sky-brain/shared/approvals";
+import type { KeeperMode, Schedule } from "@sky-brain/shared/keeper-schedule";
 import type { MemoryType } from "@sky-brain/shared/memory";
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
@@ -27,6 +28,8 @@ export interface PinnedItem {
   file?: boolean;
   /** A done goal: the item asks to archive it (D73). */
   archive?: boolean;
+  /** A Keeper change (D81): the Keeper's settings when it was asked, shown as "now". */
+  keeperWas?: { mode: KeeperMode; schedule: Schedule; paused: boolean };
   /** Set when decided: what the person did with this item. */
   outcome?: "approved" | "rejected" | "skipped";
   /** When kept in another memory: the person's new entry there. */

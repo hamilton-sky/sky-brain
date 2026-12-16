@@ -162,9 +162,11 @@ export async function keeperProposalPin(
 export async function keeperProposalText(
   db: DbOrTx,
   row: KeeperProposalRow,
+  was?: Pick<KeeperState, "mode" | "schedule" | "paused">,
 ): Promise<{ title: string; body: string }> {
   const keeper = row.keeper as KeeperSlug;
-  const now = await keeperState(db, row.workspaceId, keeper);
+  // Once asked, "now" is the settings the person was shown, not what a yes made them.
+  const now = was ?? (await keeperState(db, row.workspaceId, keeper));
   const c = row.change;
   const lines: string[] = [];
   if (c.mode !== undefined) {

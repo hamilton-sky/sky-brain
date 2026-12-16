@@ -80,7 +80,7 @@ async function currentRow(
 ) {
   try {
     if (item.kind === "keeper_change") {
-      return await keeperItemNow(db, actor, row.workspaceId, item.id);
+      return await keeperItemNow(db, actor, row.workspaceId, item);
     }
     if (item.kind === "goal") {
       const { goal } = await findGoal(db, actor, item.id);

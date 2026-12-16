@@ -13,6 +13,8 @@ import {
   keeperProposalPin,
   keeperProposalText,
 } from "@sky-brain/board/keepers/keeper-proposals";
+import { keeperState } from "@sky-brain/board/keepers/keeper-settings";
+import type { KeeperSlug } from "@sky-brain/shared/keeper-schedule";
 
 /** A proposal still waiting, in a brain the caller may see; 404 or 409 otherwise. */
 export async function resolveKeeperItem(
@@ -29,6 +31,11 @@ export async function resolveKeeperItem(
       { field: `item:${id}` },
     );
   }
+  const { mode, schedule, paused } = await keeperState(
+    db,
+    proposal.workspaceId,
+    proposal.keeper as KeeperSlug,
+  );
   return {
     workspaceId: proposal.workspaceId,
     role,
@@ -36,6 +43,7 @@ export async function resolveKeeperItem(
       kind: "keeper_change",
       id,
       pin: (await keeperProposalPin(db, id))!,
+      keeperWas: { mode, schedule, paused },
     },
   };
 }
@@ -45,13 +53,13 @@ export async function keeperItemNow(
   db: DbOrTx,
   actor: Actor,
   workspaceId: string,
-  id: string,
+  item: PinnedItem,
 ) {
-  const { proposal } = await findKeeperProposal(db, actor, id);
+  const { proposal } = await findKeeperProposal(db, actor, item.id);
   if (proposal.workspaceId !== workspaceId) {
     throw new HttpError(404, "not_found", "No such approval request.");
   }
-  const text = await keeperProposalText(db, proposal);
+  const text = await keeperProposalText(db, proposal, item.keeperWas);
   return {
     title: text.title,
     state: proposal.status,
