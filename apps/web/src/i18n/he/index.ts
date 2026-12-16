@@ -10,6 +10,7 @@ import { brain } from "./brain.ts";
 import { common } from "./common.ts";
 import { docs } from "./docs.ts";
 import { guide } from "./guide.ts";
+import { insights } from "./insights.ts";
 import { keepers } from "./keepers.ts";
 import { memory } from "./memory.ts";
 import { settings } from "./settings.ts";
@@ -28,4 +29,5 @@ export const he: MessageCatalog<Key> = {
   ...guide,
   ...settings,
   ...memory,
+  ...insights,
 };

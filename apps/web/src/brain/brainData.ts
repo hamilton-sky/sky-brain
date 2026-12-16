@@ -143,7 +143,8 @@ function waitingByPart(pending: Approval[]): Record<Part, number> {
     if (a.status !== "pending") continue;
     for (const i of a.items) {
       if (i.changed) continue;
-      out[i.kind === "goal" ? "work" : "short"]++;
+      // Goals and Keeper changes (D81) wait on the Board's side; entries in the Inbox.
+      out[i.kind === "entry" ? "short" : "work"]++;
     }
   }
   return out;

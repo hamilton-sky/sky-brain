@@ -5,9 +5,42 @@ prompt with the same name, where the client supports prompts.
 
 ## session-start: start a session in this brain
 1. `book`, then `recipe:pick-role` when the app is not bound to a role
-2. `context { q: "<the person's request>" }`, or open the layer chapter that fits
+2. "Continue X" or "where were we": `recipe:resume-work`. Otherwise `context { q: "<the person's
+   request>" }`, or open the layer chapter that fits
 3. Follow the recipe it finds, or read the chapter.
 4. If the request is real work, not a quick answer: `recipe:track-work`.
+
+## resume-work: continue where another session stopped (D83)
+Any app can pick up any other app's work: Claude yesterday, Codex today.
+1. `resume { project: "<the project's name>" }` (or `project_id`; with neither, the project with
+   the newest activity). Show the person its `text`, or a short version of it.
+2. If `health` in the answer has an alert (a stopped heartbeat, Keeper jobs nobody picks up), tell
+   the person first.
+3. Do the `next_action` unless the person picks something else: claim its task with `claim_task`,
+   or ask for the approval it names. A handoff is what the last session believed; check it
+   against the Board before you act on it.
+4. When you stop: `recipe:handoff`.
+
+## handoff: leave the work for the next session (D83)
+Before you end a session that did real work, even if it is unfinished:
+1. `handoff { project_id, goal_id?, summary, done, in_progress, blocked, decisions, next, refs,
+   branch? }`. `next` is one concrete step. `refs` are the evidence: PR links, commits,
+   `entry:`, `goal:` and `task:` ids.
+2. It needs no approval and is never edited; the next handoff supersedes it. A decision that should
+   last still goes through `capture { kind: "decision" }` and the person's approval.
+3. Report or release any task you still hold; a handoff does not end a claim.
+
+## daily-briefing: the person's day across projects (D85)
+1. `briefing { days: 1 }`: priorities first, then each project that moved or waits for the person.
+2. Show its `text` or a short version: lead with the priorities and the approvals they owe.
+3. Do not act on a priority without the person; offer the step (a link, a claim, a recipe).
+
+## check-health: what needs attention (D82)
+1. `health {}`: five areas (agents, projects, approvals, memory, knowledge), each ok, warn or
+   alert, with findings and refs.
+2. Tell the person the alerts first, then the warnings that are theirs to act on (drafts and
+   approvals waiting, old proposals). Offer the fix you can do (for example `recipe:sort-long-term`
+   for duplicates), never do a person-only step.
 
 ## track-work: put the work of this session on the Board
 For work that takes more than one answer: a change, a document, research, a plan. Skip it for a
@@ -49,9 +82,19 @@ record made at the end.
 4. Answer, citing the entry and its status
 
 ## save-decision: keep a decision the person just made
-1. `search { q: "<topic>", kind: "decision" }` for an older one
+1. `decisions { q: "<topic>" }` for an older one and its state
 2. `capture { kind: "decision", ..., refs: [<older id>] }`
-3. `request_approval { items: [{ kind: "entry", id }] }` if the person wants it kept now
+3. `request_approval { items: [{ kind: "entry", id, revises: <older id> }] }` when it changes the
+   older decision (`contradicts` when both cannot hold): the person's yes records that the new one
+   replaces it (D84)
+
+## what-we-believe: current decisions and why they changed (D84)
+1. `decisions { q: "<topic>" }`: each decision is current, replaced (by which, and why),
+   contradicted, expired or proposed
+2. Answer with the current ones; for "why did we change", quote the replacing decision's reason
+3. A link you notice (one decision depends on or confirms another, or holds only until a date):
+   `relate { entry_id, relation, target_id | until, reason }`. It is proposed until the person
+   approves it; say so
 
 ## plan-goal: turn a request into a goal with tasks
 1. `list_projects`, then `list_goals { project_id }` to avoid a duplicate
@@ -111,6 +154,20 @@ The person's scheduled routine runs this four times a day (03:05, 08:05, 13:05, 
    `keepers_project_id`.
 2. For each job in `ready`: `claim_task { task_id }`, follow `keeper-jobs` step 3 and 4.
 3. Nothing ready: stop. `waiting_for_you` jobs wait for the person on the Schedules page.
+
+## change-keeper-schedule: ask the person to change when a Keeper runs (D81)
+Only the person changes a Keeper. You read its settings and propose; their yes applies it.
+1. `list_keeper_schedules {}`: each Keeper's `mode` (ask: Ask me, auto: On its own, off),
+   `schedule_text`, `paused`, `last_run_at`, `next_run_at`, and the brain's `time_zone`.
+2. `propose_keeper_change { keeper, mode?, schedule?, paused? }` with only what should change. A
+   schedule is all four fields: `{ kind: "none" | "hourly" | "daily" | "weekly", every_hours,
+   at: "HH:MM", days }`, in the brain's time zone (days 0 is Sunday).
+3. `request_approval { items: [{ kind: "keeper_change", id }], reason }`, and in the same reply
+   send the person the link and the proposal's `title` (now → proposed). It expires in 60 minutes.
+4. Say it is changed only after `approval_status { id }` reads `approved`; then
+   `list_keeper_schedules` shows the new settings.
+Pitfall: never say the Keeper is changed before the person's yes. If they change it on the
+Schedules page first, the request is superseded: propose again from the new settings.
 
 ## triage-inbox: the Secretary goes through the Inbox
 1. `role { slug: "secretary" }` (if the person has that role)
@@ -180,7 +237,9 @@ Run it in the same session as the report of the goal's last task.
 
 ## coach-instructions: the Coach proposes better instructions (weekly)
 1. `role { slug: "coach" }`
-2. For each agent: `search { q: "<its slug>" }` and gather the outside signals: its proposals
+2. For each agent: `agent_performance {}` gives its failed, redone and expired tasks, rejected
+   proposals and whether failures dropped after its newest lesson; then `search { q: "<its slug>" }`
+   and gather the rest of the outside signals: its proposals
    the person rejected (with the reasons), its tasks that failed or were redone, and the person's
    comments. Do not use the approval rate: people approve most of what they see.
 3. A change needs at least 2 independent signals (one incident makes a lesson, not a change), and

@@ -22,6 +22,7 @@
     "@sky-brain/approvals": "workspace:*",
     "@sky-brain/board": "workspace:*",
     "@sky-brain/db": "workspace:*",
+    "@sky-brain/insights": "workspace:*",
     "@sky-brain/kernel": "workspace:*",
     "@sky-brain/memory": "workspace:*",
     "@sky-brain/shared": "workspace:*",

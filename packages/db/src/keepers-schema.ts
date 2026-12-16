@@ -1,7 +1,12 @@
 // Keeper settings and the heartbeat (D65), one brain at a time. Only people write settings; the
 // heartbeat row is written by the connected routine's check-in. A Keeper with no settings row
 // runs on its defaults (KEEPER_DEFAULTS in packages/shared/src/keeper-schedule.ts).
-import type { KeeperMode, Schedule } from "@sky-brain/shared/keeper-schedule";
+import type {
+  KeeperMode,
+  KeeperProposalStatus,
+  KeeperSettingsUpdate,
+  Schedule,
+} from "@sky-brain/shared/keeper-schedule";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -14,7 +19,7 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
-import { at } from "./columns.ts";
+import { at, createdAt, createdBy, id } from "./columns.ts";
 import { workspaces } from "./schema.ts";
 
 export const keeperSettings = pgTable(
@@ -50,3 +55,37 @@ export const keeperHeartbeats = pgTable("keeper_heartbeats", {
   pushDay: date("push_day"),
   pushCount: integer("push_count").notNull().default(0),
 });
+
+/**
+ * A change to a Keeper's settings that an agent proposed (D81). It changes nothing by itself: the
+ * person's yes on an approval request applies it, through the same code as the Schedules page.
+ */
+export const keeperProposals = pgTable(
+  "keeper_proposals",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    keeper: text("keeper").notNull(),
+    change: jsonb("change").$type<KeeperSettingsUpdate>().notNull(),
+    status: text("status")
+      .$type<KeeperProposalStatus>()
+      .notNull()
+      .default("proposed"),
+    ...createdBy(),
+    createdAt: createdAt(),
+    decidedBy: text("decided_by"),
+    decidedAt: at("decided_at"),
+  },
+  (t) => [
+    check(
+      "keeper_proposals_status",
+      sql`${t.status} in ('proposed', 'approved', 'rejected')`,
+    ),
+    check(
+      "keeper_proposals_author_kind",
+      sql`${t.authorKind} in ('human', 'agent')`,
+    ),
+  ],
+);

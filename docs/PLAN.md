@@ -312,10 +312,54 @@ jobs and how many wait for the person. The recommended routine runs four times a
 08:05, 13:05 and 18:05 (D68); the Schedules page calls it stale after 10 hours. People
 only: `POST /api/v1/keepers/:slug` (`mode`, `schedule`, `paused`), `POST /time-zone`,
 `POST /jobs/:id/approve` (pins the job and approves the standing goal) and `POST /jobs/:id/skip`
-(deletes a waiting job). `GET /api/v1/keepers` is the page view. The Keepers project is not listed on the Board: the page (sidebar "Keepers",
+(deletes a waiting job). `GET /api/v1/keepers` is the page view (MCP `list_keeper_schedules`).
+Agents propose Keeper changes (D81): MCP `propose_keeper_change` (writers of the brain) stores a
+`keeper_proposals` row and changes nothing; an approval item `{ kind: "keeper_change", id }`
+is pinned to the proposal's status and the Keeper's settings, and the person's yes applies it
+through the same code as `POST /api/v1/keepers/:slug` (On its own approves the standing goal). The Keepers project is not listed on the Board: the page (sidebar "Keepers",
 `/schedules`) shows each Keeper's jobs and opens their list, because a standing goal never
 finishes (D77). Every route answers 404 for a
 brain the caller's person is not a member of.
+
+**Health (D82).** `GET /api/v1/insights/health` (MCP `health`; read-only, any member, another brain
+404, `workspace_id` defaults to the connection's brain) returns `level` and five indicators
+(`agents`, `projects`, `approvals`, `memory`, `knowledge`), each `ok` / `warn` / `alert` with a
+headline and up to 8 findings (`code`, `level`, `text`, `refs`). It flags a heartbeat that never
+checked in or is over 12 hours old while a Keeper is on, Keeper jobs ready for 24 hours, failed
+and blocked tasks, goals with no task activity for 14 days, drafts waiting 3 days, new tasks
+waiting for approval, pending/expiring/expired approval requests, an Inbox backlog, old
+proposals, fading Inbox items, duplicate titles, agent claims without refs, old hypotheses and
+unanswered questions. Each area keeps its own visibility rules (D80 for projects). The code lives
+in `packages/insights`, the top package, which composes findings that board, memory and
+approvals compute.
+
+**Handoffs and resume (D83).** MCP `handoff` (`POST /api/v1/insights/handoffs`; writers of the
+project, people and agents) stores an append-only `handoffs` row: `summary`, `done`,
+`in_progress`, `blocked`, `decisions` (up to 10 lines each), one `next` step, `refs`, `branch`,
+`goal_id`. No approval; secrets 422; held text is withheld from agents. MCP `resume`
+(`GET /api/v1/insights/resume?project=...`) returns the project's last handoffs, recently done,
+in-progress, failed and ready tasks, what waits for the person, recent decisions, the health
+findings that touch it, `next_action`, `evidence` and a fenced `text` briefing. Another brain or
+a project behind the identity wall is 404.
+
+**Decision history (D84).** `entry_relations` links entries: `replaces`, `contradicts`,
+`depends_on`, `confirmed_by` (to another entry) or `valid_until` (to a date), with a `reason`. MCP
+`relate` (`POST /api/v1/insights/relations`; writers) stores a person's relation approved and an
+agent's proposed; `POST /api/v1/insights/relations/:id/decide` (`approve` | `reject`, people only)
+decides it. Approving an approval item with `revises` / `contradicts` records that relation. MCP
+`decisions` (`GET /api/v1/insights/decisions?q=`) returns each decision's state (`current`,
+`replaced`, `contradicted`, `expired`, `proposed`) and why.
+
+**Briefing and agent performance (D85).** MCP `briefing` (`GET /api/v1/insights/briefing?days=`)
+returns priorities, per-project done / in progress / blocked / waiting for the person and the last
+handoff, pending approvals, changed decisions, agent performance and a fenced `text`. MCP
+`agent_performance` (`GET /api/v1/insights/agents?days=`) counts each agent's claimed, done,
+failed, released, expired and redone tasks from task events, the person's approved / rejected /
+undecided proposals, approved lessons and failures per claim before and after the newest lesson.
+The web app shows a **Brain health** card above the Board (overall level, one chip per area, the
+headline of each area that is not ok) and a **Briefing** page (`/briefing`: first things, each
+area's findings with a link to the goal, approval or Keepers page, projects, the agents table).
+Both only read; finding and priority text is the server's, in English.
 
 **Identities (D30, D42, D44, D64).** A person is one self with several identities; they name the
 identities of the brain they own (Parent, Husband, Engineer...) and bind a connected app to one.

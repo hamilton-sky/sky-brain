@@ -211,6 +211,27 @@
       "when": 1796564594827,
       "tag": "0029_mcp-connection-generations",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797413972227,
+      "tag": "0030_keeper-proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797426287390,
+      "tag": "0031_handoffs",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797426780273,
+      "tag": "0032_entry-relations",
+      "breakpoints": true
     }
   ]
 }

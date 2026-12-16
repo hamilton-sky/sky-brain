@@ -75,6 +75,9 @@ export const KeeperSettingsUpdateSchema = z
   .strict();
 export type KeeperSettingsUpdate = z.infer<typeof KeeperSettingsUpdateSchema>;
 
+/** A proposed change (D81) waits as `proposed` until the person approves or rejects it. */
+export type KeeperProposalStatus = "proposed" | "approved" | "rejected";
+
 export const TimeZoneSchema = z
   .string()
   .min(1)

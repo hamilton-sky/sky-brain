@@ -47,6 +47,7 @@ packages/kernel  actor, guards (secret scan), scope, http helpers, run tokens
 packages/memory  memories, entries, comments, the context packet, the memory router
 packages/board   goals, tasks (claim, report), goal documents, projects, devices
 packages/approvals approval requests and web push
+packages/insights  read models across the parts: health, handoffs' resume, the briefing
 docs/PACKAGES.md the package split (db, kernel, memory, board, approvals) and border rules
 docs/            plan, roadmap, decisions, tickets
 vercel.json      Vercel project (build, function, rewrites)

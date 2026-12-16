@@ -65,6 +65,7 @@ export const approvals: MessageCatalog<ApprovalsKey> = {
   "approval.approveItem": "Одобрить «{title}»",
   "approval.kind.archive": "Архив",
   "approval.kind.goal": "Цель",
+  "approval.kind.keeper": "Хранитель",
   "approval.kind.memory": "Память",
   "approval.inPart": "в разделе «{part}»",
   "approval.changed": "изменилось после запроса",
@@ -74,6 +75,7 @@ export const approvals: MessageCatalog<ApprovalsKey> = {
     "Уже сохранено: здесь просят сохранить это ещё и в выбранном разделе.",
   "approval.rejectArchive": "Останется на доске как есть.",
   "approval.rejectGoal": "Цель будет отменена.",
+  "approval.rejectKeeper": "Хранитель останется как есть.",
   "approval.rejectKept": "Останется на месте и сохранённым.",
   "approval.rejectNote":
     "Заметка будет отклонена, агенты перестанут её видеть.",

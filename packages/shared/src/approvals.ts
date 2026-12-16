@@ -5,7 +5,8 @@ import { z } from "zod";
 import { MEMORY_TYPES, type MemoryType } from "./memory.ts";
 import { IdSchema } from "./scope.ts";
 
-export const APPROVAL_ITEM_KINDS = ["goal", "entry"] as const;
+/** keeper_change: a proposed change to a Keeper's settings (D81). */
+export const APPROVAL_ITEM_KINDS = ["goal", "entry", "keeper_change"] as const;
 export type ApprovalItemKind = (typeof APPROVAL_ITEM_KINDS)[number];
 
 export const APPROVAL_STATUSES = [

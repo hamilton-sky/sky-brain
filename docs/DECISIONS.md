@@ -1352,3 +1352,126 @@ the wall) instead of 403 `identity_mismatch`, which stays only as a second check
 claim.
 **Keeps:** D30, D44 (identities narrow, never grant), D64 (the name "identity"), D75.
 
+
+### D81. Agents read Keeper schedules and propose changes; only the person's yes applies one
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Let agents read Keeper
+schedules, propose changes, and keep the heartbeat running" (no Keeper job ran from Dec 2 to Dec
+16, and agents could not see or change the Schedules page).
+**Decision:**
+1. MCP `list_keeper_schedules` (read-only, any member) returns the Schedules page's view: each
+   Keeper's mode, schedule, paused, last and next run, waiting jobs, the time zone and the last
+   heartbeat. Another brain is 404.
+2. MCP `propose_keeper_change` (writers of the brain, agents included) stores a
+   `keeper_proposals` row with only the settings to change and changes nothing. A change that
+   would change nothing is 409.
+3. A proposal is asked about with a new approval item kind, `keeper_change`, through
+   `request_approval` like every other proposal. It is pinned to the proposal's status and the
+   Keeper's mode, schedule and paused at that moment, so a change on the Schedules page before
+   the answer supersedes the request. The item's title reads now → proposed.
+4. The person's yes applies it in the approval's transaction through the Schedules page's own
+   code (`applyKeeperChange`: save, On its own approves the standing goal, `keeper.settings`
+   audit). A no marks the proposal rejected; an expired request applies nothing.
+5. `POST /api/v1/keepers/:slug` stays people only; agents still cannot approve (hard rule 3).
+**Keeps:** D31 (approval requests), D65 (modes and schedules), D77 (the Keepers page).
+
+### D82. One health report says what needs the person's attention
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing". Asking the brain what to improve found one memory entry, while the Board held 35 goals
+and a Keeper heartbeat that had been silent for two weeks; nothing surfaced the stop.
+**Decision:**
+1. A new top package, `packages/insights`, above approvals, holds read models across the brain's
+   parts (health, then resume and the briefing). Each part computes its own findings with its own
+   visibility rules (board: projects the caller sees, D80; memory: the entry scope and agents'
+   trust filter; approvals: `listPending` / `listRecent`), and insights only composes them.
+2. `GET /api/v1/insights/health` and MCP `health` (read-only, any member; another brain is 404)
+   return five indicators, each `ok`, `warn` or `alert` with a headline and findings
+   (`code`, `level`, `text`, `refs` such as `goal:<id>`):
+   - agents: the heartbeat never checked in or is older than 12 hours while a Keeper is on
+     (alert); ready Keeper jobs unclaimed for 24 hours (alert); jobs waiting for the person (warn).
+   - projects: failed or blocked tasks of the last 7 days; approved goals with work left and no
+     task touched for 14 days (abandoned); drafts older than 3 days; new tasks waiting for approval.
+   - approvals: pending, expiring within 15 minutes, expired unanswered this week.
+   - memory: more than 20 proposed Inbox items; proposals undecided for 7 days; Inbox items
+     fading within 2 days; entries with the same title (kept copies count once, D76); agent facts
+     or decisions with no refs; approved hypotheses unchanged for 30 days.
+   - knowledge: entries with topic `question` that no `answer` entry refs.
+3. Thresholds live in `HEALTH_LIMITS` (`packages/shared/src/health.ts`). The report only reads;
+   a finding is for the person to act on (hard rule 1).
+**Keeps:** D65/D68 (heartbeat), D76 (copies count once), D80 (identity wall).
+
+### D83. Any app resumes where another stopped: `handoff` and `resume`
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing" ("make switching between Claude, Codex, Muse and any future AI feel like continuing the
+same conversation").
+**Decision:**
+1. A new table `handoffs` (board owns it; migration 0031) holds where a session stopped on a
+   project: summary, done, in progress, blocked, decisions, one next step, refs, branch, goal. It
+   is append-only (a trigger refuses UPDATE; deleting the project removes it): the next handoff
+   supersedes the last.
+2. A handoff is working memory, not knowledge, so it needs no approval. Writers of the project
+   leave one (people and agents, an everyday action, D45; viewers 403; another brain or a project
+   behind the identity wall 404). Secrets are refused (422); instruction-like text is stored held
+   and agents read it as withheld (hard rule 6). Lasting decisions still go through capture.
+3. `resume` (MCP; `GET /api/v1/insights/resume`) takes a project by id or by name (`project:
+   "sky brain"`), or the one with the newest activity, and returns the last three handoffs, the
+   Board's recently done, in-progress, failed and ready tasks, drafts and new tasks waiting for the
+   person, recent decisions (memory search, kind decision), the health findings that touch the
+   project plus every alert (D82), one `next_action`, evidence links and `text`: the briefing
+   fenced as quoted data like the context packet (hard rule 7).
+4. `next_action`: the handoff's next step when it is newer than the Board's last change; else a
+   failed task, a ready task, or an approval to ask for. An alert is put first ("First tell the
+   person: ...").
+5. The server instructions and the book's `session-start` point at `resume` and `handoff`; new
+   recipes `resume-work`, `handoff` and `check-health`. `POST /api/v1/insights/handoffs` mirrors
+   the tool.
+**Keeps:** D45 (everyday actions), D80 (identity wall), the context packet's fence.
+
+### D84. Decisions carry their history: replaces, contradicts, depends on, confirmed by, valid until
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing" ("understand which decisions are current, replaced or contradictory").
+**Decision:**
+1. A new table `entry_relations` (memory owns it; migration 0032) links an entry to another:
+   `replaces`, `contradicts`, `depends_on`, `confirmed_by`, or to a date: `valid_until`. Each has a
+   one-line `reason` and a status. Entries stay append-only; a relation never edits one.
+2. A person's relation is approved at once. An agent's (MCP `relate`, `POST
+   /api/v1/insights/relations`) is `proposed` until a person approves or rejects it (`POST
+   /api/v1/insights/relations/:id/decide`, people only, hard rule 3). Writers only (viewers 403);
+   both entries must be readable by the caller and in one brain (else 404). One live relation per
+   pair and kind (409).
+3. When the person approves a proposed decision whose approval item names `revises` or
+   `contradicts` (D-trusted handoffs review evidence), the relation is recorded in the same
+   transaction, so the history needs no second step.
+4. MCP `decisions` (`GET /api/v1/insights/decisions`, `q?`) returns each decision's state: `current`,
+   `replaced` (by which, and why), `contradicted` (an approved contradiction that no replacement
+   settles), `expired` (past `valid_until`) or `proposed`, with `depends_on`, `confirmed_by` and the
+   relations waiting for the person. Only approved relations between approved entries change a
+   state; a related entry the caller cannot read is left out (D80).
+5. The health report's memory area adds contradicted decisions, expired decisions and agent
+   relations waiting (D82).
+**Keeps:** D31 (only people decide), the append-only entries.
+
+### D85. A daily briefing across projects, and agent performance from outside signals
+
+**Date:** 2026-12-16. **Decided by:** shammai: approved the goal "Continuity, health and daily
+briefing" (sprint 4: "build the daily briefing and measure cross-agent performance"; "measure
+whether the mistake happens again").
+**Decision:**
+1. MCP `briefing` (`GET /api/v1/insights/briefing?days=1`) reads every project the caller may see
+   (up to 8, newest activity first, only those that moved or have something waiting): done,
+   in-progress, blocked, waiting for the person, the last handoff; plus up to 7 priorities (health
+   alerts, approvals about to expire, approvals the person owes, a failed task per project,
+   contradicted decisions), decisions changed in the window, agent performance and a fenced `text`.
+2. MCP `agent_performance` (`GET /api/v1/insights/agents?days=30`) counts, per agent id with its
+   signing role (D69), from the append-only task events: claimed, done, failed, released, leases
+   left to expire (counted against the holder that lost it, from the `reclaimed` event's
+   `from_actor`) and redone (failed, then done); from entries: the person's approved, rejected and
+   undecided proposals; and approved lessons tagged for the agent's role (D54).
+3. Lesson recurrence: failures per claim before and after the agent's newest approved lesson, in
+   the window. This is the Coach's evidence that a lesson stopped a repeated mistake; small
+   numbers prove little and the Coach's rule of two independent signals stays (coach-instructions).
+4. Both only read. Neither ranks agents by their own reports or by approval rate alone.
+**Keeps:** D54 (skills), D69 (writes signed by role), the Coach recipe's evidence rules.

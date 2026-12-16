@@ -1,0 +1,92 @@
+/* The health card and the Briefing page (D82, D85): cards in a grid that is one column on a phone. */
+.health-card {
+  margin-block-end: 14px;
+}
+.health-card .section-head,
+.briefing-section .section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.health-checked {
+  color: var(--pf-muted);
+  font-size: 0.85em;
+  margin-inline-start: auto;
+}
+.health-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+.health-headlines,
+.briefing-list {
+  margin: 0 0 12px;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+}
+.briefing {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.briefing-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+}
+.briefing-grid > .pf-card + .pf-card {
+  margin-top: 0;
+}
+.briefing-section h3 {
+  margin: 12px 0 4px;
+  font-size: 0.95em;
+  color: var(--pf-muted);
+}
+.finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.finding > span {
+  flex: 1 1 200px;
+}
+.briefing-handoff {
+  color: var(--pf-muted);
+  font-size: 0.9em;
+}
+.briefing-table-wrap {
+  overflow-x: auto;
+}
+.briefing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.briefing-table th,
+.briefing-table td {
+  padding: 6px 8px;
+  text-align: start;
+  border-block-end: 1px solid var(--pf-border);
+  vertical-align: top;
+}
+.briefing-table th {
+  vertical-align: bottom;
+}
+.briefing-table td.num {
+  white-space: nowrap;
+}
+.briefing-table .note {
+  color: var(--pf-muted);
+}
+/* Grid items default to their content's width; the agents table scrolls inside its own box. */
+.briefing > *,
+.briefing-grid > * {
+  min-width: 0;
+}

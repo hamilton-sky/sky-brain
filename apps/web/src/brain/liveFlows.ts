@@ -38,7 +38,7 @@ export function moving({ pending, tasks, inbox, now }: MovingInput): Moving {
   for (const a of pending) {
     if (a.status !== "pending") continue;
     for (const i of a.items) {
-      if (i.kind === "goal" || i.changed || i.retype) continue;
+      if (i.kind !== "entry" || i.changed || i.retype) continue;
       const where = i.save_to ?? i.memory_id;
       const layer = a.targets.find((t) => t.id === where)?.layer;
       add("short", layer === "core" ? "core" : "long", 1);

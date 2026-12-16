@@ -10,16 +10,13 @@ import {
   type ApprovalCreateRequest,
 } from "@sky-brain/shared/approvals";
 import type { Role } from "@sky-brain/shared/enums";
-import { and, count, desc, eq, gt, max, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gt, type SQL } from "drizzle-orm";
 import { auditActor, authorOf, personOf } from "@sky-brain/kernel/actor/keys";
 import { writeAudit } from "@sky-brain/db/audit";
 import type { Db, DbOrTx } from "@sky-brain/db/client";
 import {
   approvalRequests,
-  entries,
-  goals,
   members,
-  tasks,
   type PinnedItem,
 } from "@sky-brain/db/schema";
 import { HttpError } from "@sky-brain/kernel/http/http-error";
@@ -34,37 +31,14 @@ import {
 } from "@sky-brain/memory/memories";
 
 import { approvalVisibility, requesterDetails } from "./approval-visibility.ts";
+import { goalPin } from "./approval-pins.ts";
+import { resolveKeeperItem } from "./keeper-change-items.ts";
 import { pinApprovedDecision } from "./review-evidence.ts";
 
 export type ApprovalRow = typeof approvalRequests.$inferSelect;
 
 export const notFound = () =>
   new HttpError(404, "not_found", "No such approval request.");
-
-/** The state a goal is in, as one string: its status, its last change, and its tasks'. */
-async function goalPin(db: DbOrTx, goalId: string): Promise<string | null> {
-  const [goal] = await db
-    .select({ status: goals.status, updatedAt: goals.updatedAt })
-    .from(goals)
-    .where(eq(goals.id, goalId));
-  if (!goal) return null;
-  const [t] = await db
-    .select({ n: count(), last: max(tasks.updatedAt) })
-    .from(tasks)
-    .where(eq(tasks.goalId, goalId));
-  return `${goal.status}|${goal.updatedAt.getTime()}|${t?.n ?? 0}|${t?.last?.getTime() ?? 0}`;
-}
-
-async function entryPin(db: DbOrTx, entryId: string): Promise<string | null> {
-  const [entry] = await db
-    .select({ version: entries.version, trust: entries.trust })
-    .from(entries)
-    .where(eq(entries.id, entryId));
-  return entry ? `${entry.trust}|v${entry.version}` : null;
-}
-
-export const pinOf = (db: DbOrTx, item: { kind: string; id: string }) =>
-  item.kind === "goal" ? goalPin(db, item.id) : entryPin(db, item.id);
 
 /** A memory an entry can be kept in: in the same brain, one the caller may read. Else 400. */
 export async function assertTarget(
@@ -117,7 +91,23 @@ async function resolveItems(
   now: Date,
 ): Promise<{ workspaceId: string; role: Role; pinned: PinnedItem[] }> {
   const found: { workspaceId: string; role: Role; item: PinnedItem }[] = [];
+  const keepers = new Set<string>();
   for (const ref of body.items) {
+    if (ref.kind === "keeper_change") {
+      const k = await resolveKeeperItem(db, actor, ref.id);
+      // Two changes to one Keeper in one request would both apply, the last one winning.
+      if (keepers.has(k.keeper)) {
+        throw new HttpError(
+          400,
+          "invalid_request",
+          "Ask about one change per Keeper in a request.",
+          { field: `item:${ref.id}` },
+        );
+      }
+      keepers.add(k.keeper);
+      found.push(k);
+      continue;
+    }
     if (ref.kind === "goal") {
       const { goal, role } = await findGoal(db, actor, ref.id);
       if (ref.archive) {

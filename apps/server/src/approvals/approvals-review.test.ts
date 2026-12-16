@@ -188,3 +188,40 @@ it("seeds the same four requests for both review views", async () => {
   ]);
   expect(items(queue.print)[1]).not.toHaveProperty("proposal");
 });
+
+it("records the replaced decision when the person approves a revision (D84)", async () => {
+  const old = await h.seedEntry(db, {
+    workspaceId: wsA,
+    kind: "decision",
+    layer: "long",
+    title: "Ship on Render",
+    body: "Render hosts the server",
+  });
+  const created = await server.as(aliceAgent).post("/api/v1/entries", {
+    workspace_id: wsA,
+    kind: "decision",
+    title: "Ship on Vercel",
+    body: "Vercel hosts everything",
+    summary: "Vercel hosts everything",
+    refs: [`entry:${old.id}`],
+  });
+  const asked = await ask([
+    { kind: "entry", id: created.body.entry.id, revises: old.id },
+  ]);
+  expect(asked.status).toBe(201);
+  const yes = await server
+    .as(alice)
+    .post(`/api/v1/approvals/${asked.body.approval.id}/approve`, {});
+  expect(yes.status).toBe(200);
+  const view = await server
+    .as(alice)
+    .get(`/api/v1/insights/decisions?workspace_id=${wsA}&limit=50`);
+  expect(view.status).toBe(200);
+  const state = (id: string) =>
+    view.body.decisions.find((d: { entry_id: string }) => d.entry_id === id);
+  expect(state(old.id)).toMatchObject({
+    state: "replaced",
+    because: [{ entry_id: created.body.entry.id }],
+  });
+  expect(state(created.body.entry.id).state).toBe("current");
+});

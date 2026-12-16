@@ -16,6 +16,11 @@ for their Approve), On its own, or Off. You take ready jobs like any task (`reci
 or from the hourly routine (`recipe:heartbeat`). Only the person archives a done goal or sends
 it to Long-term memory, from the goal's card.
 
+**Keeper schedules (D81).** `list_keeper_schedules` shows each Keeper as the Schedules page does:
+its mode, schedule, last run and next run. You cannot change a Keeper yourself. When the person
+asks for a change, `propose_keeper_change` stores it and changes nothing; it applies only when
+the person approves it on sky-brain's page (`recipe:change-keeper-schedule`).
+
 ## How to use it
 
 A **project** holds **goals**. A goal holds **tasks**, which may depend on each other. The board
@@ -74,6 +79,14 @@ block each other, because git merges them. A claim with no branch locks against 
 - **release_task** · writes · `task_id`, `claim_seq` → back to ready, no attempt counted.
 - **report_task** · writes · `task_id`, `claim_seq`, `outcome`; `proof` if done, `reason` if
   failed; `lessons?` (≤3, done only).
+- **list_keeper_schedules** · read-only · `workspace_id?` → `time_zone`, `heartbeat_at` and each
+  Keeper's `mode` (ask, auto, off), `schedule` and `schedule_text`, `paused`, `last_run_at`,
+  `next_run_at` and the jobs waiting for the person.
+- **propose_keeper_change** · writes · `keeper` (secretary, librarian, coach, consolidator),
+  `workspace_id?` and at least one of `mode`, `schedule`, `paused` → a `proposal` with its `id` and
+  a `title` that reads now → proposed. It changes nothing until the person approves an approval
+  request with `{ kind: "keeper_change", id }`. A change that changes nothing is 409; a viewer
+  is 403.
 
 ## Recipe: do the next ready task
 

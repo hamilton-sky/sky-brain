@@ -29,6 +29,8 @@ import { registerBoardTools } from "./board-tools.ts";
 import { registerBookTool, serverInstructions } from "./book-tool.ts";
 import { registerContextTool } from "./context-tool.ts";
 import { registerEverydayTools } from "./everyday-tools.ts";
+import { registerInsightsTools } from "./insights-tools.ts";
+import { registerKeeperTools } from "./keeper-tools.ts";
 import { hatLens, type CallFor } from "./hat-lens.ts";
 import { registerMemoryTools } from "./memory-tools.ts";
 import { addGuidesOnRegister } from "./tool-guides.ts";
@@ -107,6 +109,8 @@ export function mcpServerFactory(db: Db, options: McpServerOptions = {}) {
     const runFor: CallFor = (hat) => hatLens(db, current(), bind)(hat);
     registerBoardTools(server, core, run, runFor);
     registerEverydayTools(server, core, run, runFor);
+    registerKeeperTools(server, core, run);
+    registerInsightsTools(server, core, run, runFor);
     registerMemoryTools(server, core, runFor);
     if (parts.context) registerContextTool(server, core, runFor);
     registerApprovalTools(

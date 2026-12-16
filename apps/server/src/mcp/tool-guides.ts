@@ -71,6 +71,60 @@ const TOOL_GUIDES: Record<string, { useWhen: string; pitfalls?: string }> = {
     pitfalls:
       "it starts nothing; claim each ready job with claim_task and follow its recipe. Jobs waiting for the person stay waiting: never try to approve them.",
   },
+  list_keeper_schedules: {
+    useWhen:
+      "the person asks how their Keepers are set up, when one last ran or is next due, or before you propose a schedule change.",
+    pitfalls:
+      "it only reads; to change a Keeper use propose_keeper_change and let the person approve it.",
+  },
+  propose_keeper_change: {
+    useWhen:
+      "the person asks to change when a Keeper runs, its mode (Ask me, On its own, Off) or to pause it (book recipe change-keeper-schedule).",
+    pitfalls:
+      "nothing changes until the person approves: call request_approval with kind keeper_change and send them the link. Never say the change is made before approval_status says approved.",
+  },
+  health: {
+    useWhen:
+      "the person asks what needs attention, whether the Keepers are running, or before you plan work: it flags stopped agents, blocked or abandoned work, waiting approvals and memory problems.",
+    pitfalls:
+      "it only reads and reports; a finding is for the person to act on. Pass the refs on (goal:, task:, entry:, approval:) rather than retyping titles.",
+  },
+  resume: {
+    useWhen:
+      "the person says continue, where were we, or names a project to pick up: it returns the last handoff, the Board's state, recent decisions and the next action (book recipe resume-work).",
+    pitfalls:
+      "a handoff is what the last session believed: check it against the Board before acting, and tell the person any health alert first.",
+  },
+  handoff: {
+    useWhen:
+      "you are ending a session that did real work on a project, finished or not (book recipe handoff).",
+    pitfalls:
+      "it does not end a claim (report or release your task) and does not keep a decision (capture it). next must be one concrete step.",
+  },
+  decisions: {
+    useWhen:
+      "the person asks what we currently believe, why we changed our minds, or which decisions may be outdated or in conflict.",
+    pitfalls:
+      "only approved relations between approved decisions change a state; proposed ones are listed apart. Cite entry ids.",
+  },
+  relate: {
+    useWhen:
+      "you find that one entry replaces, contradicts, depends on or confirms another, or holds only until a date.",
+    pitfalls:
+      "it is proposed until the person approves it; never say it holds before then. Never relate an entry to itself.",
+  },
+  briefing: {
+    useWhen:
+      "the person asks for their day, a morning summary, what happened, or what needs them across projects.",
+    pitfalls:
+      "it only reads; lead with its priorities and keep it short. Approvals still go through their links.",
+  },
+  agent_performance: {
+    useWhen:
+      "the person or the Coach asks which agents save time, repeat mistakes or need better instructions.",
+    pitfalls:
+      "small numbers prove little; a change to an agent's instructions needs at least 2 independent signals (recipe coach-instructions).",
+  },
   create_project: {
     useWhen: "the person asks for a new project (a place for goals and tasks).",
     pitfalls:

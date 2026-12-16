@@ -57,6 +57,8 @@ packages/board       goals, tasks, projects, goal documents, devices, agents (Ke
       ▲
 packages/approvals   approval requests and web push
       ▲
+packages/insights    read models across the parts: health, resume, briefing (D82)
+      ▲
 apps/server          auth, MCP, config, app wiring, Vercel entry, migrate CLI
 apps/web             React app; talks to the server over HTTP only
 ```

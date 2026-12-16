@@ -1,34 +1,15 @@
 // The everyday MCP tools (D45) end to end with real OAuth tokens: an agent creates and renames a
 // project and comments on an entry for its person; another person's project and entry are 404,
 // and there is still no tool that resolves or deletes a comment (hard rule 3).
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, toolNames } from "./test/flow.ts";
-import { startWithPeople } from "./test/people.ts";
+import { describe, expect, it } from "vitest";
+import { toolNames } from "./test/flow.ts";
+import { usePeople } from "./test/people.ts";
 
-let mcp: Awaited<ReturnType<typeof startWithPeople>>;
-
-beforeAll(async () => {
-  mcp = await startWithPeople(["ann", "bob"]);
-}, 60_000);
-
-afterAll(async () => {
-  await mcp?.close();
-});
-
-async function run(who: string, name: string, args: Record<string, unknown>) {
-  const res = await callTool(mcp.server, mcp.tokens[who]!, name, args);
-  expect(res.status).toBe(200);
-  return res;
-}
-
-async function ownWorkspace(who: string): Promise<string> {
-  const me = await run(who, "whoami", {});
-  return me.body.workspaces[0].id;
-}
+const { started, run, ownWorkspace } = usePeople(["ann", "bob"]);
 
 describe("mcp everyday tools (D45)", () => {
   it("lists create_project, rename_project and comment, and nothing that resolves or deletes", async () => {
-    const names = await toolNames(mcp.server, mcp.tokens.ann!);
+    const names = await toolNames(started().server, started().tokens.ann!);
     expect(names).toEqual(
       expect.arrayContaining(["create_project", "rename_project", "comment"]),
     );
