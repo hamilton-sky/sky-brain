@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect } from "vitest";
 import { callTool, CIMD_DOCUMENTS, tokensFor } from "./flow.ts";
 
 /** A fresh database and auth server with `names` signed in; `close` stops both. */
-export async function startWithPeople(names: string[]) {
+async function startWithPeople(names: string[]) {
   const db = await createTestDb();
   const server = await startAuthTestServer({
     db,
