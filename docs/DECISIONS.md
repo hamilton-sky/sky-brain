@@ -1475,3 +1475,17 @@ whether the mistake happens again").
    numbers prove little and the Coach's rule of two independent signals stays (coach-instructions).
 4. Both only read. Neither ranks agents by their own reports or by approval rate alone.
 **Keeps:** D54 (skills), D69 (writes signed by role), the Coach recipe's evidence rules.
+
+### D86. The web app polls only while it is visible, and at most once every 30 to 60 seconds
+
+**Date:** 2026-12-17. **Decided by:** proposed (PR); shammai to approve on merge. The Vercel free
+plan's 4 hours of Fluid Active CPU a month ran out on 2026-12-17.
+**Decision:**
+1. Every poll is a function run on Vercel. The Board, the Approvals page, the brain view and its
+   focus mode poll through one hook (`apps/web/src/usePolling.ts`) that stops while the page is
+   hidden (another tab, a minimised window, the phone app in the background) and reads at once when
+   the person comes back after a full interval.
+2. Intervals: Board 30 s (was 15), Approvals 30 s (was 20), brain view and focus mode 60 s (was
+   20). One brain-view read fans out to up to 15 requests and focus mode to up to 22 more, so the
+   brain view was the costliest page to leave open.
+**Keeps:** D16 (Express on one Vercel function), live agent signals in the brain view (D53).

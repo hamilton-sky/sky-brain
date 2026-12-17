@@ -15,6 +15,7 @@ import { api, type Goal, type GoalDocument, type Project } from "../api.ts";
 import { useT } from "../i18n/index.ts";
 import { useErrorText } from "../i18n/errors.ts";
 import { navigate } from "../router.ts";
+import { POLL, usePolling } from "../usePolling.ts";
 import { ViewSwitch } from "../ViewSwitch.tsx";
 import { type BulkAction, describeBulk, runBulk } from "./bulk.ts";
 import { BulkBar } from "./BulkBar.tsx";
@@ -27,7 +28,6 @@ import "./board.css";
 import "./docs.css";
 import "./review.css";
 
-const REFRESH_MS = 15_000;
 const VIEW_KEY = "sky-brain.board-view";
 type View = "today" | "board";
 
@@ -89,11 +89,7 @@ export function Board({
     );
   }, [project.id]);
 
-  useEffect(() => {
-    load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  usePolling(load, POLL.board, true, project.id);
 
   // Arriving again from the brain view while this board is up opens the new goal too.
   useEffect(() => {

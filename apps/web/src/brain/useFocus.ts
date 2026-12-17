@@ -1,7 +1,8 @@
 // What Focus mode needs besides the brain data: the person's agents with what each is doing now,
 // and their hats. Read when Focus opens and every 20 seconds while it stays open, so a Worker
 // that picks up a task starts sending sparks without a reload.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { POLL, usePolling } from "../usePolling.ts";
 import {
   api,
   type AgentActivity,
@@ -10,7 +11,6 @@ import {
 } from "../api.ts";
 import { focusAgents, type FocusAgent } from "./focusModel.ts";
 
-const REFRESH_MS = 20_000;
 /** Activity is one request per agent, so only the first 20 agents are read. */
 const MAX_AGENTS = 20;
 
@@ -32,20 +32,20 @@ async function loadFocus(): Promise<FocusData> {
 
 export function useFocus(on: boolean): FocusData | null {
   const [data, setData] = useState<FocusData | null>(null);
+  const mounted = useRef(true);
   useEffect(() => {
-    if (!on) return;
-    let live = true;
-    const read = () =>
-      loadFocus().then(
-        (d) => live && setData(d),
-        () => live && setData((old) => old ?? { agents: [], hats: [] }),
-      );
-    void read();
-    const t = setInterval(() => void read(), REFRESH_MS);
+    mounted.current = true;
     return () => {
-      live = false;
-      clearInterval(t);
+      mounted.current = false;
     };
-  }, [on]);
+  }, []);
+  const read = useCallback(() => {
+    loadFocus().then(
+      (d) => mounted.current && setData(d),
+      () =>
+        mounted.current && setData((old) => old ?? { agents: [], hats: [] }),
+    );
+  }, []);
+  usePolling(read, POLL.brain, on);
   return data;
 }

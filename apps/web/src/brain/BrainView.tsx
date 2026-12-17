@@ -7,6 +7,7 @@ import { Alert, Button } from "panel-frame-ui";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { navigate } from "../router.ts";
+import { POLL, usePolling } from "../usePolling.ts";
 import { BrainPanel } from "./BrainPanel.tsx";
 import {
   activeColours,
@@ -45,7 +46,6 @@ interface BrainCanvas extends HTMLCanvasElement {
 }
 
 const SPLIT_AFTER_MS = 900;
-const REFRESH_MS = 20_000;
 
 export function BrainView({
   name,
@@ -139,21 +139,22 @@ export function BrainView({
     };
   }, [pick, splitTo]);
 
-  // Read again every 20 seconds, so agents that start or stop working show up while it is open.
+  // Read again every minute while the page is visible, so agents that start or stop working
+  // show up while it is open (D86).
+  const mounted = useRef(true);
   useEffect(() => {
-    let live = true;
-    const read = () =>
-      loadBrain().then(
-        (d) => live && (setData(d), setError(null)),
-        (e: unknown) => live && setError(e),
-      );
-    void read();
-    const t = setInterval(() => void read(), REFRESH_MS);
+    mounted.current = true;
     return () => {
-      live = false;
-      clearInterval(t);
+      mounted.current = false;
     };
   }, []);
+  const read = useCallback(() => {
+    loadBrain().then(
+      (d) => mounted.current && (setData(d), setError(null)),
+      (e: unknown) => mounted.current && setError(e),
+    );
+  }, []);
+  usePolling(read, POLL.brain);
 
   useEffect(() => {
     if (!data) return;
