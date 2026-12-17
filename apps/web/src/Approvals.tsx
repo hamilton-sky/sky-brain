@@ -15,8 +15,7 @@ import {
 } from "./approvalDecision.ts";
 import { useT, type T } from "./i18n/index.ts";
 import { useErrorText } from "./i18n/errors.ts";
-
-const POLL_MS = 20_000;
+import { POLL, usePolling } from "./usePolling.ts";
 
 /** The page an approval link opens: one request. */
 export function ApprovalLink({
@@ -156,11 +155,7 @@ export function Approvals({ canWrite }: { canWrite: boolean }) {
       (e: unknown) => setError(e),
     );
   }, []);
-  useEffect(() => {
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  usePolling(load, POLL.approvals);
   const updateChoices = (
     approval: Approval,
     update: (choices: Choices) => Choices,
